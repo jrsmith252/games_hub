@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Trickle — Game Hub</title>
+    <link rel="stylesheet" href="../../shared/fonts.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --sky: #dff1fb; --sky2: #fbf3e2; --ink: #1d3346; --soft: #5b7186; --accent: #1f8fd6; --accent-ink: #fff;
+            --soil: #c9a97c; --soil2: #bf9e70; --line: rgba(29,51,70,0.14); --card: #ffffff; --water: #2a9df4; --water2: #7cc8ff;
+            --ok: #2f9e57; --low: #d99a17; --high: #d6453d;
+        }
+        html, body.fs { height: 100%; }
+        body { font-family: 'DM Sans', -apple-system, sans-serif; background: linear-gradient(180deg, var(--sky), var(--sky2)); color: var(--ink); }
+        body.fs { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0 !important; user-select: none; -webkit-user-select: none; }
+        button { font: inherit; color: inherit; }
+        .top-bar { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); }
+        .icon-btn { width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(255,255,255,0.75); color: var(--ink); display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; flex: none; box-shadow: 0 1px 3px rgba(29,51,70,0.12); }
+        .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .title-block { flex: 1; text-align: center; min-width: 0; }
+        .game-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.45rem; color: var(--accent); letter-spacing: 0.3px; }
+        .game-title span { display: inline-block; transform: translateY(-1px); }
+        .sub { font-size: 0.76rem; color: var(--soft); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 0 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+        .bars { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 6px; flex: none; }
+        .seg { display: flex; background: rgba(255,255,255,0.6); border-radius: 12px; padding: 3px; gap: 3px; }
+        .seg button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: transparent; font-weight: 700; font-size: 0.88rem; color: var(--soft); cursor: pointer; }
+        .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(29,51,70,0.15); }
+        .seg button .tick { color: var(--ok); }
+        .stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+        #board { display: block; touch-action: manipulation; overflow: visible; }
+        .cell { cursor: pointer; }
+        .cell:focus { outline: none; }
+        .cell:focus-visible .bg { stroke: var(--accent); stroke-width: 6; }
+        .water, #marks { pointer-events: none; }
+        .water path { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dashoffset 0.16s linear; }
+        .water .badge { transition: opacity 0.2s; }
+        .status { min-height: 22px; font-size: 0.9rem; font-weight: 700; text-align: center; flex: none; max-width: 460px; }
+        .status .ok { color: var(--ok); } .status .bad { color: var(--high); }
+        .info { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 460px; flex: none; font-size: 0.86rem; font-weight: 700; color: var(--soft); }
+        .ramps-left b { color: var(--ink); font-size: 1rem; }
+        .history { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+        .history .row { display: flex; gap: 1px; padding: 2px; border-radius: 4px; background: rgba(255,255,255,0.6); }
+        .history i { width: 8px; height: 8px; border-radius: 2px; display: block; }
+        .actions { display: flex; gap: 8px; width: 100%; max-width: 460px; flex: none; }
+        .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: 16px; font-weight: 800; font-size: 1rem; cursor: pointer; text-decoration: none; background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(29,51,70,0.15); }
+        .btn.main { flex: 2; background: var(--accent); color: var(--accent-ink); font-size: 1.1rem; box-shadow: 0 4px 14px rgba(31,143,214,0.35); }
+        .btn.main:disabled { background: #9fc5e0; box-shadow: none; cursor: default; }
+        .btn.side { flex: 1; font-size: 0.9rem; }
+        .btn:disabled { opacity: 0.55; cursor: default; }
+        .quit { border: 0; background: none; color: var(--soft); font-weight: 700; font-size: 0.86rem; text-decoration: underline; cursor: pointer; min-height: 30px; flex: none; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(20,35,50,0.45); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+        .modal-overlay.on { display: flex; }
+        .modal { width: 100%; max-width: 390px; background: var(--card); border-radius: 22px; padding: 20px; text-align: center; box-shadow: 0 20px 50px rgba(20,35,50,0.35); }
+        .modal h2 { font-family: 'Fraunces', serif; font-size: 1.45rem; margin-bottom: 6px; }
+        .modal p { color: var(--soft); font-size: 0.92rem; line-height: 1.45; margin: 6px 0; }
+        .modal .btn { width: 100%; margin-top: 10px; }
+        .modal .btn.ghost { background: #eef4f8; box-shadow: none; }
+        .grid-preview { font-size: 1.15rem; line-height: 1.25; margin: 8px 0; letter-spacing: 1px; }
+        .how { text-align: left; margin: 8px 0; }
+        .how li { margin: 0 0 8px 18px; color: var(--soft); font-size: 0.9rem; line-height: 1.4; }
+        .how li b { color: var(--ink); }
+        .switch-row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-weight: 700; font-size: 0.9rem; }
+        .switch-row button { min-width: 64px; min-height: 36px; border-radius: 10px; border: 0; background: #eef4f8; font-weight: 700; cursor: pointer; }
+        .switch-row button.on { background: var(--accent); color: #fff; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+        .stats div { background: #eef4f8; border-radius: 12px; padding: 8px 2px; font-weight: 800; font-size: 1.2rem; }
+        .stats small { display: block; font-size: 0.66rem; font-weight: 600; color: var(--soft); }
+        .dist { text-align: left; font-size: 0.8rem; font-weight: 700; }
+        .dist div { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+        .dist span { width: 22px; text-align: right; color: var(--soft); }
+        .dist i { display: block; height: 18px; background: var(--accent); border-radius: 4px; color: #fff; font-style: normal; font-size: 0.72rem; padding: 1px 6px; min-width: 22px; }
+        .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(20,35,50,0.92); color: #fff; padding: 9px 16px; border-radius: 18px; font-size: 0.9rem; font-weight: 600; z-index: 3000; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+        .toast.on { opacity: 1; }
+        :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .water path { transition: none !important; } }
+    </style>
+    <meta name="theme-color" content="#dff1fb">
+    <meta name="hub-root" content="../../">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icons/icon-192.png">
+    <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+    <link rel="stylesheet" href="../../shared/base.css">
+    <script src="../../shared/hub.js"></script>
+</head>
+<body class="fs">
+    <header class="top-bar">
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <div class="title-block"><div class="game-title"><span>💧</span> Trickle</div><div class="sub" id="sub"></div></div>
+        <button class="icon-btn" id="statsBtn" aria-label="Your stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+        <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5v.01"/></svg></button>
+    </header>
+    <main>
+        <div class="bars">
+            <div class="seg" id="modeSeg"><button data-m="daily">Daily</button><button data-m="practice">Practice</button></div>
+            <div class="seg" id="lvSeg"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div>
+        </div>
+        <div class="stage" id="stage"><svg id="board" role="group" aria-label="The board"></svg></div>
+        <div class="status" id="status" aria-live="polite"></div>
+        <div class="info"><div class="ramps-left" id="rampsLeft"></div><div class="history" id="history" aria-label="Your pours so far"></div></div>
+        <div class="actions">
+            <button class="btn side" id="clearBtn">Clear</button>
+            <button class="btn main" id="pourBtn">💧 Pour</button>
+            <button class="btn side" id="hintBtn">Hint</button>
+        </div>
+        <button class="quit" id="quitBtn">Quit and try another</button>
+    </main>
+
+    <div class="modal-overlay" id="doneM"><div class="modal">
+        <h2 id="dTitle"></h2>
+        <div class="grid-preview" id="dGrid"></div>
+        <p id="dText"></p>
+        <button class="btn main" id="dShare">Share</button>
+        <button class="btn ghost" id="dNext"></button>
+        <button class="btn ghost" id="dClose">Look at the board</button>
+    </div></div>
+
+    <div class="modal-overlay" id="helpM"><div class="modal">
+        <h2>How to play</h2>
+        <svg id="helpPic" viewBox="0 0 300 300" width="180" height="180" aria-hidden="true"></svg>
+        <ul class="how">
+            <li>Clouds pour an <b>exact</b> amount of water straight down.</li>
+            <li><b>Tap a square</b> to put a ramp there. Tap again to flip it, and again to take it away. Ramps move water one column across as it falls.</li>
+            <li><b>Rocks</b> split water in half, down both sides. <b>Houses</b> must stay dry. Water off the side is lost.</li>
+            <li>Every <b>garden</b> needs exactly its number. Gaps without a garden are drains, so any amount there is fine.</li>
+            <li>Press <b>Pour</b> to see what happens. Fewer pours is better: try to work it out first.</li>
+            <li>Every puzzle has been checked by a solver: it can always be done with the ramps you're given.</li>
+        </ul>
+        <div class="switch-row"><span>Sound</span><button id="soundBtn"></button></div>
+        <button class="btn main" id="helpClose">Let's go</button>
+    </div></div>
+
+    <div class="modal-overlay" id="statsM"><div class="modal">
+        <h2>Your stats</h2>
+        <div class="seg" id="statSeg"><button data-s="daily" class="on">Daily</button><button data-s="practice">Practice</button></div>
+        <div class="seg" id="statLv" style="margin-top:6px"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div>
+        <div id="statBody"></div>
+        <button class="btn main" id="statsClose">Close</button>
+    </div></div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="engine.js"></script>
+    <script src="puzzles.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var T = window.Trickle, BANK = window.TRICKLE_BANK, S = window.HubStorage;
+        var $ = function (id) { return document.getElementById(id); };
+        function getJSON(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+        function setJSON(k, v) { S.setString(k, JSON.stringify(v)); }
+        var LV = ['easy', 'medium', 'hard'], LNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+        var today = Math.max(1, T.dayNumber()), DAILY_POOL = 120;
+        function dailyNum(lv) { var n = Math.min(DAILY_POOL, BANK[lv].length); return ((today - 1) * 37 + LV.indexOf(lv) * 11) % n + 1; }
+
+        // ---------- state ----------
+        var q = new URLSearchParams(location.search);
+        var mode = q.get('mode') === 'practice' ? 'practice' : q.get('mode') === 'daily' ? 'daily' : S.getString('trickle_mode', 'daily');
+        if (mode !== 'daily' && mode !== 'practice') mode = 'daily';
+        var level = S.getString('trickle_level', 'easy'); if (LV.indexOf(level) < 0) level = 'easy';
+        var P = null, num = 1, placed = {}, pours = [], hints = 0, won = false, lastPour = null, pouring = false, lastKey = '';
+
+        function dailyStore() { var d = getJSON('trickle_daily', null); if (!d || d.day !== today) d = { day: today, levels: {} }; return d; }
+        function curKey() { return mode === 'daily' ? 'd' : 'p'; }
+        // what's saved for the puzzle you're on: { num, placed, pours, hints, won }
+        function loadRec() {
+            if (mode === 'daily') { var d = dailyStore(); return d.levels[level] || null; }
+            return getJSON('trickle_cur_' + level, null);
+        }
+        function saveRec() {
+            var rec = { num: num, placed: placed, pours: pours, hints: hints, won: won };
+            if (mode === 'daily') { var d = dailyStore(); d.levels[level] = rec; setJSON('trickle_daily', d); }
+            else setJSON('trickle_cur_' + level, rec);
+        }
+        function solvedPractice(lv) { return getJSON('trickle_psolved_' + lv, {}); }
+        function pickPractice() {
+            var done = solvedPractice(level), n = BANK[level].length, left = [];
+            for (var i = 1; i <= n; i++) if (!done[i] && i !== dailyNum(level)) left.push(i);
+            if (!left.length) for (var j = 1; j <= n; j++) left.push(j);
+            return left[Math.floor(Math.random() * left.length)];
+        }
+
+        function load(fresh) {
+            closeAll();
+            S.setString('trickle_mode', mode); S.setString('trickle_level', level);
+            var rec = fresh ? null : loadRec();
+            if (mode === 'daily') num = dailyNum(level);
+            else num = rec && rec.num >= 1 && rec.num <= BANK[level].length ? rec.num : pickPractice();
+            if (rec && rec.num !== num) rec = null;
+            P = T.decode(BANK[level][num - 1]);
+            placed = rec && rec.placed && typeof rec.placed === 'object' ? rec.placed : {};
+            pours = rec && Array.isArray(rec.pours) ? rec.pours : [];
+            hints = rec ? rec.hints | 0 : 0; won = !!(rec && rec.won);
+            lastPour = null; lastKey = won ? key() : '';
+            saveRec(); drawBars(); layout(); render();
+            if (won) { lastPour = T.pour(P, placed); animate(lastPour, true); }
+            updateUi();
+        }
+        function key() { return Object.keys(placed).sort().map(function (k) { return k + placed[k]; }).join(';'); }
+        function used() { return Object.keys(placed).length; }
+
+        // ---------- the top bars ----------
+        function drawBars() {
+            document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === mode); });
+            var d = dailyStore();
+            document.querySelectorAll('#lvSeg button').forEach(function (b) {
+                var l = b.dataset.l, done = mode === 'daily' && d.levels[l] && d.levels[l].won;
+                b.classList.toggle('on', l === level);
+                b.innerHTML = LNAME[l] + (done ? ' <span class="tick" aria-label="done">✓</span>' : '');
+            });
+            $('sub').textContent = mode === 'daily' ? 'Daily #' + today + ' · ' + LNAME[level] : 'Practice · ' + LNAME[level] + ' #' + num;
+            $('quitBtn').style.display = mode === 'practice' ? '' : 'none';
+        }
+        $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || pouring || b.dataset.m === mode) return; mode = b.dataset.m; load(false); });
+        $('lvSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || pouring || b.dataset.l === level) return; level = b.dataset.l; load(false); });
+
+        // ---------- drawing the board ----------
+        var NS = 'http://www.w3.org/2000/svg', U = 100, TOP = 110, BOTTOM = 130;
+        function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+        function layout() {
+            var st = $('stage'), aw = st.clientWidth, ah = st.clientHeight;
+            var vw = P.w * U + 20, vh = TOP + P.h * U + BOTTOM;
+            var k = Math.min(aw / vw, ah / vh, 1.1);
+            var svg = $('board'); svg.setAttribute('viewBox', '-10 0 ' + vw + ' ' + vh);
+            svg.style.width = Math.floor(vw * k) + 'px'; svg.style.height = Math.floor(vh * k) + 'px';
+        }
+        window.addEventListener('resize', function () { if (P) layout(); });
+        function cx(c) { return c * U + U / 2; }
+        function rowTop(r) { return TOP + r * U; }
+
+        function render() {
+            var svg = $('board'); svg.innerHTML = '';
+            var defs = el('defs', {}, svg);
+            var gr = el('linearGradient', { id: 'soilG', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+            el('stop', { offset: 0, 'stop-color': '#d8bb8f' }, gr); el('stop', { offset: 1, 'stop-color': '#b98f5f' }, gr);
+            // the ground
+            el('rect', { x: 0, y: TOP, width: P.w * U, height: P.h * U, rx: 18, fill: 'url(#soilG)' }, svg);
+            // squares
+            for (var r = 0; r < P.h; r++) for (var c = 0; c < P.w; c++) {
+                var ch = P.grid[r][c], g = el('g', { class: 'cell', 'data-r': r, 'data-c': c }, svg);
+                el('rect', { class: 'bg', x: c * U + 3, y: rowTop(r) + 3, width: U - 6, height: U - 6, rx: 12, fill: (r + c) % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.03)', stroke: 'none' }, g);
+                if (ch === '.') {
+                    g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+                    var p = placed[r + ',' + c];
+                    g.setAttribute('aria-label', 'Row ' + (r + 1) + ', column ' + (c + 1) + ': ' + (p === '\\' ? 'ramp sloping right' : p === '/' ? 'ramp sloping left' : 'empty'));
+                    if (p) drawRamp(g, r, c, p);
+                } else if (ch === 'o') drawRock(g, r, c);
+                else if (ch === 'H') drawHouse(g, r, c);
+            }
+            // clouds
+            P.springs.forEach(function (n, c) { if (n) drawCloud(svg, c, n); });
+            // gardens and drains
+            P.pots.forEach(function (t, c) { drawPot(svg, c, t); });
+            el('g', { class: 'water', id: 'water' }, svg);
+            el('g', { id: 'marks' }, svg);
+        }
+        function drawRamp(g, r, c, d) {
+            var x0 = c * U + 20, x1 = c * U + U - 20, y0 = rowTop(r) + 24, y1 = rowTop(r) + U - 24;
+            var a = d === '\\' ? [x0, y0, x1, y1] : [x1, y0, x0, y1];
+            el('line', { x1: a[0], y1: a[1] + 6, x2: a[2], y2: a[3] + 6, stroke: 'rgba(0,0,0,0.18)', 'stroke-width': 16, 'stroke-linecap': 'round' }, g);
+            el('line', { x1: a[0], y1: a[1], x2: a[2], y2: a[3], stroke: '#8a5a2b', 'stroke-width': 16, 'stroke-linecap': 'round' }, g);
+            el('line', { x1: a[0], y1: a[1] - 2, x2: a[2], y2: a[3] - 2, stroke: '#b67b42', 'stroke-width': 6, 'stroke-linecap': 'round' }, g);
+            // an arrow showing which way it sends water
+            var ax = d === '\\' ? x1 + 2 : x0 - 2, dir = d === '\\' ? 1 : -1;
+            el('path', { d: 'M' + (ax - dir * 14) + ' ' + (y1 + 4) + ' L' + ax + ' ' + (y1 + 6) + ' L' + (ax - dir * 6) + ' ' + (y1 - 8), stroke: '#5b3a1a', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+        }
+        function drawRock(g, r, c) {
+            var x = cx(c), y = rowTop(r) + 52;
+            el('ellipse', { cx: x, cy: y + 6, rx: 32, ry: 22, fill: 'rgba(0,0,0,0.18)' }, g);
+            el('ellipse', { cx: x, cy: y, rx: 32, ry: 24, fill: '#8d96a0' }, g);
+            el('ellipse', { cx: x - 8, cy: y - 8, rx: 14, ry: 8, fill: '#b5bdc6' }, g);
+            el('text', { x: x, y: y + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: '#3e4650' }, g).textContent = '½';
+        }
+        function drawHouse(g, r, c) {
+            var x = c * U, y = rowTop(r);
+            el('rect', { x: x + 24, y: y + 46, width: 52, height: 40, rx: 4, fill: '#f4e6cf', stroke: '#7b5a3a', 'stroke-width': 4 }, g);
+            el('path', { d: 'M' + (x + 16) + ' ' + (y + 50) + ' L' + (x + 50) + ' ' + (y + 18) + ' L' + (x + 84) + ' ' + (y + 50) + ' Z', fill: '#d0573f', stroke: '#7b3a2a', 'stroke-width': 4, 'stroke-linejoin': 'round' }, g);
+            el('rect', { x: x + 44, y: y + 62, width: 14, height: 24, fill: '#7b5a3a' }, g);
+            el('rect', { x: x + 30, y: y + 56, width: 10, height: 10, fill: '#8fd0ff' }, g);
+        }
+        function drawCloud(svg, c, n) {
+            var x = cx(c), y = 50, g = el('g', {}, svg);
+            [[-20, 8, 18], [0, -2, 24], [20, 8, 18]].forEach(function (b) { el('circle', { cx: x + b[0], cy: y + b[1], r: b[2], fill: '#fff', stroke: '#b8d7ea', 'stroke-width': 3 }, g); });
+            el('rect', { x: x - 36, y: y + 6, width: 72, height: 24, rx: 12, fill: '#fff' }, g);
+            el('text', { x: x, y: y + 20, 'text-anchor': 'middle', 'font-size': 36, 'font-weight': 800, fill: '#1f8fd6' }, g).textContent = n;
+        }
+        function drawPot(svg, c, t) {
+            var x = c * U, y = TOP + P.h * U + 12, g = el('g', { id: 'pot' + c }, svg);
+            if (t < 0) {
+                // a drain: a grate
+                el('rect', { x: x + 22, y: y + 4, width: 56, height: 22, rx: 6, fill: '#6d7781' }, g);
+                for (var i = 0; i < 4; i++) el('rect', { x: x + 28 + i * 13, y: y + 8, width: 6, height: 14, rx: 2, fill: '#3f474f' }, g);
+                el('text', { x: x + 50, y: y + 50, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#7a8b9a' }, g).textContent = 'drain';
+                return;
+            }
+            el('path', { d: 'M' + (x + 10) + ' ' + y + ' h80 l-8 62 a8 8 0 0 1 -8 7 h-48 a8 8 0 0 1 -8 -7 z', fill: '#a3603a', stroke: '#6d3b20', 'stroke-width': 4, 'stroke-linejoin': 'round' }, g);
+            el('rect', { class: 'fill', x: x + 18, y: y + 66, width: 64, height: 0, fill: '#2a9df4', opacity: 0.85 }, g);
+            el('rect', { x: x + 6, y: y - 4, width: 88, height: 14, rx: 6, fill: '#c27848', stroke: '#6d3b20', 'stroke-width': 4 }, g);
+            el('text', { class: 'num', x: x + 50, y: y + 50, 'text-anchor': 'middle', 'font-size': 38, 'font-weight': 800, fill: '#fff' }, g).textContent = t;
+            el('text', { class: 'plant', x: x + 50, y: y - 8, 'text-anchor': 'middle', 'font-size': 34 }, g).textContent = '';
+        }
+
+        // ---------- tapping squares ----------
+        $('board').addEventListener('click', function (e) {
+            var g = e.target.closest('.cell'); if (!g) return;
+            tapCell(+g.dataset.r, +g.dataset.c);
+        });
+        $('board').addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            var g = e.target.closest('.cell'); if (!g) return; e.preventDefault(); tapCell(+g.dataset.r, +g.dataset.c, true);
+        });
+        function tapCell(r, c, kb) {
+            if (pouring || won || P.grid[r][c] !== '.') return;
+            var k = r + ',' + c, cur = placed[k];
+            if (!cur) { if (used() >= P.ramps) { toast('All ' + P.ramps + ' ramps are out. Tap one to flip it or take it away.', 2400); return; } placed[k] = '\\'; }
+            else if (cur === '\\') placed[k] = '/';
+            else delete placed[k];
+            clearWater(); saveRec(); render(); updateUi(); sfx('tap');
+            if (kb) { var g = document.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]'); if (g) g.focus(); }
+        }
+
+        // ---------- pouring ----------
+        var STEP = 170;
+        function clearWater() { lastPour = null; $('status').innerHTML = ''; }
+        $('pourBtn').onclick = function () {
+            if (pouring || won) return;
+            if (key() === lastKey && pours.length) { toast('Change something first: that would pour the same way again'); return; }
+            var res = T.pour(P, placed); lastKey = key();
+            pours.push(shareRow(res)); if (res.won) won = true;
+            saveRec();
+            if (mode === 'daily' && pours.length === 1) countDailyStart();
+            animate(res, false);
+        };
+        function shareRow(res) {
+            var row = res.result.filter(function (x) { return x !== null; }).map(function (x) { return x === 'ok' ? 'g' : x === 'low' ? 'y' : 'r'; }).join('');
+            return row + (res.flooded.length ? 'h' : '');
+        }
+        function strokeFor(a) { return 8 + Math.sqrt(a) * 5; }
+        function animate(res, instant) {
+            pouring = true; updateUi(); render();
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var step = reduce || instant ? 0 : STEP;
+            var w = $('water'), segs = [];
+            function seg(d, a, row) {
+                var p = el('path', { d: d, stroke: '#2a9df4', 'stroke-width': strokeFor(a), pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1, opacity: 0.92 }, w);
+                var hi = el('path', { d: d, stroke: '#9fd6ff', 'stroke-width': Math.max(3, strokeFor(a) / 3), pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, w);
+                segs.push({ els: [p, hi], row: row });
+            }
+            function badge(x, y, a, row) {
+                var g = el('g', { class: 'badge', opacity: 0 }, w);
+                el('rect', { x: x - 22, y: y - 17, width: 44, height: 30, rx: 15, fill: '#fff', stroke: '#2a9df4', 'stroke-width': 3 }, g);
+                el('text', { x: x, y: y + 6, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: '#1f6fa8' }, g).textContent = a;
+                segs.push({ els: [g], row: row, badge: true });
+            }
+            // from the clouds
+            P.springs.forEach(function (n, c) { if (n) seg('M' + cx(c) + ' 78 L' + cx(c) + ' ' + TOP, n, -1); });
+            for (var r = 0; r < P.h; r++) {
+                var top = rowTop(r);
+                for (var c = 0; c < P.w; c++) {
+                    var a = res.flow[r][c], mv = res.moves[r][c]; if (!a) continue;
+                    var x = cx(c), d;
+                    if (mv === 'down') d = 'M' + x + ' ' + top + ' L' + x + ' ' + (top + U);
+                    else if (mv === 'right' || mv === 'left') { var dx = mv === 'right' ? U : -U; d = 'M' + x + ' ' + top + ' L' + x + ' ' + (top + 28) + ' L' + (x + dx) + ' ' + (top + U - 4) + ' L' + (x + dx) + ' ' + (top + U); }
+                    else if (mv === 'out') { var ex = c === 0 ? -6 : P.w * U + 6; d = 'M' + x + ' ' + top + ' L' + x + ' ' + (top + 28) + ' L' + ex + ' ' + (top + 70); }
+                    else if (mv === 'split') {
+                        d = 'M' + x + ' ' + top + ' L' + x + ' ' + (top + 26);
+                        seg(d, a, r);
+                        var half = Math.floor(a / 2);
+                        [-1, 1].forEach(function (s) {
+                            var tx = x + s * U, end = tx < 0 || tx > P.w * U ? (s < 0 ? -6 : P.w * U + 6) : tx;
+                            if (half) seg('M' + (x + s * 30) + ' ' + (top + 52) + ' L' + end + ' ' + (top + U - 4) + ' L' + end + ' ' + (top + U), half, r + 0.5);
+                        });
+                        d = null;
+                    } else if (mv === 'flood') d = 'M' + x + ' ' + top + ' L' + x + ' ' + (top + 40);
+                    if (d) seg(d, a, r);
+                    // the amount, wherever it changes (after a split, or two streams meeting)
+                    if (needsBadge(res, r, c)) badge(x + (P.grid[r][c] === 'o' ? 0 : 0), top + 14, a, r);
+                }
+            }
+            // into the gardens
+            res.into.forEach(function (a, c) { if (a) seg('M' + cx(c) + ' ' + rowTop(P.h) + ' L' + cx(c) + ' ' + (rowTop(P.h) + 40), a, P.h); });
+            // reveal row by row
+            var rows = P.h + 2;
+            segs.forEach(function (s) {
+                var delay = (s.row + 1) * step;
+                s.els.forEach(function (e) {
+                    if (s.badge) { e.style.transitionDelay = delay + 'ms'; }
+                    else e.style.transitionDelay = delay + 'ms';
+                });
+            });
+            // next frame: start the transitions
+            requestAnimationFrame(function () { requestAnimationFrame(function () {
+                segs.forEach(function (s) { s.els.forEach(function (e) { if (s.badge) e.setAttribute('opacity', 1); else e.style.strokeDashoffset = 0; }); });
+            }); });
+            for (var k = 0; k < rows && step; k++) (function (k) { setTimeout(function () { sfx('drip', k); }, (k) * step); })(k);
+            setTimeout(function () { pouring = false; lastPour = res; showResult(res, !instant); updateUi(); }, rows * step + (instant ? 30 : 120));
+        }
+        function needsBadge(res, r, c) {
+            if (r === 0) return false;
+            var a = res.flow[r][c], from = [];
+            for (var k = -1; k <= 1; k++) {
+                var pc = c + k; if (pc < 0 || pc >= P.w) continue;
+                var pa = res.flow[r - 1][pc], mv = res.moves[r - 1][pc]; if (!pa) continue;
+                if ((k === 0 && mv === 'down') || (k === -1 && mv === 'right') || (k === 1 && mv === 'left')) from.push(pa);
+                if (mv === 'split' && k !== 0) from.push(Math.floor(pa / 2));
+            }
+            return !(from.length === 1 && from[0] === a);
+        }
+
+        function showResult(res, fresh) {
+            var parts = [];
+            res.result.forEach(function (x, c) {
+                if (x === null) return;
+                var g = $('pot' + c), got = res.into[c], t = P.pots[c];
+                var fill = g.querySelector('.fill'), h = Math.min(1, got / t) * 54;
+                fill.setAttribute('y', TOP + P.h * U + 12 + 62 - h); fill.setAttribute('height', h);
+                if (got > t) fill.setAttribute('fill', '#1a6fb8');
+                g.querySelector('.plant').textContent = x === 'ok' ? '🌷' : x === 'low' ? '🥀' : '🌊';
+                if (x !== 'ok') g.querySelector('.num').textContent = got + '/' + t;
+                parts.push(x === 'ok' ? null : (x === 'low' ? (t - got) + ' short' : (got - t) + ' too much'));
+            });
+            var marks = $('marks');
+            res.flooded.forEach(function (rc) { el('text', { x: cx(rc[1]), y: rowTop(rc[0]) + 20, 'text-anchor': 'middle', 'font-size': 34 }, marks).textContent = '💦'; });
+            var bad = parts.filter(Boolean).length, s = $('status');
+            if (res.won) s.innerHTML = '<span class="ok">Every garden got just the right amount!</span>';
+            else if (res.flooded.length) s.innerHTML = '<span class="bad">A house got wet!</span>' + (bad ? ' And ' + bad + ' garden' + (bad > 1 ? 's' : '') + ' not right.' : '');
+            else s.innerHTML = '<span class="bad">' + bad + ' garden' + (bad > 1 ? 's' : '') + ' not right</span> · ' + parts.filter(Boolean).join(', ');
+            if (fresh && res.won) { sfx('win'); setTimeout(finish, 700); }
+            else if (fresh) sfx('miss');
+            drawHistory();
+        }
+
+        function drawHistory() {
+            var col = { g: '#2f9e57', y: '#e3a51c', r: '#d6453d' };
+            $('history').innerHTML = pours.map(function (row) {
+                return '<span class="row">' + row.split('').map(function (ch) { return ch === 'h' ? '<i style="background:#7b5a3a" title="house flooded"></i>' : '<i style="background:' + col[ch] + '"></i>'; }).join('') + '</span>';
+            }).join('');
+            $('history').setAttribute('aria-label', pours.length + ' pour' + (pours.length === 1 ? '' : 's') + ' so far');
+        }
+        function updateUi() {
+            var left = P.ramps - used();
+            $('rampsLeft').innerHTML = 'Ramps: <b>' + left + '</b> of ' + P.ramps + ' left';
+            $('pourBtn').disabled = pouring || won;
+            $('pourBtn').textContent = won ? '🌷 Solved' : pours.length ? '💧 Pour again' : '💧 Pour';
+            $('hintBtn').disabled = pouring || won;
+            $('clearBtn').disabled = pouring || won || !used();
+            $('quitBtn').textContent = won ? 'Next puzzle →' : 'Quit and try another';
+            drawHistory();
+        }
+        $('clearBtn').onclick = function () { if (pouring || won) return; placed = {}; clearWater(); saveRec(); render(); updateUi(); };
+
+        // ---------- hints: put down one ramp from the answer closest to what you've got ----------
+        $('hintBtn').onclick = function () {
+            if (pouring || won) return;
+            var all = T.solve(P, 60, 3e6, true).all; if (!all.length) return;
+            var best = null, bs = -1e9;
+            all.forEach(function (a) { var s = 0; for (var k in placed) s += a[k] === placed[k] ? 2 : -1; if (s > bs) { bs = s; best = a; } });
+            // take away anything that isn't part of that answer, then add one of its ramps
+            var removed = 0;
+            for (var k2 in placed) if (best[k2] !== placed[k2]) { delete placed[k2]; removed++; }
+            var missing = Object.keys(best).filter(function (k) { return placed[k] !== best[k]; }).sort(function (a, b) { var x = a.split(',').map(Number), y = b.split(',').map(Number); return x[0] - y[0] || x[1] - y[1]; });
+            if (!missing.length) { toast('That\'s it: just press Pour'); return; }
+            placed[missing[0]] = best[missing[0]]; hints++;
+            clearWater(); saveRec(); render(); updateUi();
+            toast(removed ? 'Moved ' + removed + ' ramp' + (removed > 1 ? 's' : '') + ' and added one' : 'Added one ramp', 2000);
+        };
+
+        // ---------- practice: quit / next ----------
+        $('quitBtn').onclick = function () {
+            if (pouring) return;
+            if (!won) { var st = stats(); st.practice[level].quit++; setJSON('trickle_stats', st); }
+            num = pickPractice(); setJSON('trickle_cur_' + level, { num: num }); load(false);
+        };
+
+        // ---------- stats ----------
+        function stats() {
+            var st = getJSON('trickle_stats', null) || {};
+            st.daily = st.daily || {}; st.practice = st.practice || {};
+            LV.forEach(function (l) {
+                st.daily[l] = Object.assign({ played: 0, won: 0, streak: 0, best: 0, last: 0, dist: {} }, st.daily[l] || {});
+                st.practice[l] = Object.assign({ solved: 0, quit: 0, pours: 0 }, st.practice[l] || {});
+            });
+            return st;
+        }
+        function countDailyStart() { var st = stats(); st.daily[level].played++; setJSON('trickle_stats', st); }
+        function finish() {
+            var st = stats(), n = pours.length;
+            if (mode === 'daily') {
+                var d = st.daily[level];
+                if (d.last !== today) { d.won++; d.streak = d.last === today - 1 ? d.streak + 1 : 1; d.last = today; d.best = Math.max(d.best, d.streak); var b = Math.min(n, 6); d.dist[b] = (d.dist[b] || 0) + 1; }
+            } else {
+                var ps = solvedPractice(level);
+                if (!ps[num]) { st.practice[level].solved++; st.practice[level].pours += n; }
+                ps[num] = { pours: n, hints: hints, at: Date.now() }; setJSON('trickle_psolved_' + level, ps);
+            }
+            setJSON('trickle_stats', st);
+            drawBars(); updateUi(); openDone();
+        }
+        function openDone() {
+            var n = pours.length;
+            $('dTitle').textContent = n === 1 ? (hints ? 'First pour!' : 'First pour! 🌟') : 'Solved in ' + n + ' pours';
+            $('dGrid').innerHTML = pours.map(emojiRow).join('<br>');
+            var d = dailyStore(), left = LV.filter(function (l) { return !(d.levels[l] && d.levels[l].won); });
+            if (mode === 'daily') {
+                var nx = left[0];
+                $('dText').textContent = (hints ? 'With ' + hints + ' hint' + (hints > 1 ? 's' : '') + '. ' : '') + (left.length ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
+                $('dNext').textContent = nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
+                $('dNext').onclick = function () { if (nx) level = nx; else mode = 'practice'; load(false); };
+                $('dShare').style.display = '';
+            } else {
+                $('dText').textContent = (hints ? 'With ' + hints + ' hint' + (hints > 1 ? 's' : '') + '. ' : '') + 'Practice ' + LNAME[level] + ' #' + num + '.';
+                $('dNext').textContent = 'Next ' + LNAME[level] + ' puzzle →';
+                $('dNext').onclick = function () { num = pickPractice(); setJSON('trickle_cur_' + level, { num: num }); load(false); };
+                $('dShare').style.display = '';
+            }
+            open('doneM');
+        }
+        function emojiRow(row) { return row.split('').map(function (ch) { return { g: '🟩', y: '🟨', r: '🟥', h: '🏠' }[ch]; }).join(''); }
+        $('dShare').onclick = function () {
+            var n = pours.length, head = mode === 'daily' ? 'Trickle #' + today + ' · ' + LNAME[level] : 'Trickle ' + LNAME[level] + ' #' + num;
+            var text = head + ' 💧\n' + pours.map(emojiRow).join('\n') + '\n' + (n === 1 ? 'First pour!' : 'Solved in ' + n + ' pours') + (hints ? ' (' + hints + ' hint' + (hints > 1 ? 's' : '') + ')' : '');
+            var url = location.origin + location.pathname + '?mode=' + mode;
+            if (navigator.share) navigator.share({ title: 'Trickle', text: text, url: url }).catch(function () { /* cancelled */ });
+            else copy(text + '\n' + url);
+        };
+        function copy(t) { try { navigator.clipboard.writeText(t).then(function () { toast('Copied: paste it anywhere'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); } }
+        $('dClose').onclick = function () { close('doneM'); };
+
+        var statMode = 'daily', statLv = level;
+        function drawStats() {
+            var st = stats();
+            document.querySelectorAll('#statSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.s === statMode); });
+            document.querySelectorAll('#statLv button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === statLv); });
+            var h;
+            if (statMode === 'daily') {
+                var d = st.daily[statLv], max = 1; for (var i = 1; i <= 6; i++) max = Math.max(max, d.dist[i] || 0);
+                h = '<div class="stats"><div>' + d.won + '<small>Solved</small></div><div>' + d.streak + '<small>Streak</small></div><div>' + d.best + '<small>Best streak</small></div><div>' + avg(d) + '<small>Avg pours</small></div></div><div class="dist">';
+                for (var j = 1; j <= 6; j++) { var v = d.dist[j] || 0; h += '<div><span>' + (j === 6 ? '6+' : j) + '</span><i style="width:' + Math.max(8, v / max * 85) + '%">' + v + '</i></div>'; }
+                h += '</div><p>Pours it took to solve each daily puzzle.</p>';
+            } else {
+                var p = st.practice[statLv], tries = p.solved + p.quit;
+                h = '<div class="stats"><div>' + p.solved + '<small>Solved</small></div><div>' + p.quit + '<small>Quit</small></div><div>' + (tries ? Math.round(p.solved / tries * 100) : 0) + '%<small>Success</small></div><div>' + (p.solved ? (p.pours / p.solved).toFixed(1) : '–') + '<small>Avg pours</small></div></div>';
+            }
+            $('statBody').innerHTML = h;
+        }
+        function avg(d) { var n = 0, t = 0; for (var k in d.dist) { n += d.dist[k]; t += d.dist[k] * k; } return n ? (t / n).toFixed(1) : '–'; }
+        $('statsBtn').onclick = function () { statLv = level; statMode = mode; drawStats(); open('statsM'); };
+        $('statSeg').onclick = function (e) { var b = e.target.closest('button'); if (b) { statMode = b.dataset.s; drawStats(); } };
+        $('statLv').onclick = function (e) { var b = e.target.closest('button'); if (b) { statLv = b.dataset.l; drawStats(); } };
+        $('statsClose').onclick = function () { close('statsM'); };
+
+        // ---------- help ----------
+        function drawHelpPic() {
+            var s = $('helpPic'); s.innerHTML = '';
+            el('rect', { x: 0, y: 70, width: 300, height: 170, rx: 14, fill: '#c9a97c' }, s);
+            [[150, 40]].forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: 26, fill: '#fff', stroke: '#b8d7ea', 'stroke-width': 3 }, s); el('text', { x: p[0], y: p[1] + 10, 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 800, fill: '#1f8fd6' }, s).textContent = '4'; });
+            el('path', { d: 'M150 66 L150 120 L100 170 L100 245', stroke: '#2a9df4', 'stroke-width': 16, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, s);
+            el('line', { x1: 168, y1: 100, x2: 128, y2: 140, stroke: '#8a5a2b', 'stroke-width': 12, 'stroke-linecap': 'round' }, s);
+            el('rect', { x: 70, y: 245, width: 60, height: 45, rx: 6, fill: '#a3603a' }, s);
+            el('text', { x: 100, y: 278, 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 800, fill: '#fff' }, s).textContent = '4';
+            el('text', { x: 100, y: 240, 'text-anchor': 'middle', 'font-size': 26 }, s).textContent = '🌷';
+            el('rect', { x: 176, y: 250, width: 48, height: 18, rx: 5, fill: '#6d7781' }, s);
+            el('text', { x: 200, y: 290, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: '#7a8b9a' }, s).textContent = 'drain';
+            // a house kept dry
+            el('rect', { x: 186, y: 190, width: 30, height: 24, fill: '#f4e6cf', stroke: '#7b5a3a', 'stroke-width': 3 }, s);
+            el('path', { d: 'M180 192 L201 172 L222 192 Z', fill: '#d0573f', stroke: '#7b3a2a', 'stroke-width': 3 }, s);
+        }
+        var soundOn = S.getString('trickle_sound', 'on') !== 'off';
+        function drawSound() { $('soundBtn').textContent = soundOn ? 'On' : 'Off'; $('soundBtn').classList.toggle('on', soundOn); $('soundBtn').setAttribute('aria-pressed', soundOn); }
+        $('soundBtn').onclick = function () { soundOn = !soundOn; S.setString('trickle_sound', soundOn ? 'on' : 'off'); drawSound(); };
+        $('helpBtn').onclick = function () { drawHelpPic(); drawSound(); open('helpM'); };
+        $('helpClose').onclick = function () { close('helpM'); S.setFlag('trickle_seen', true); };
+
+        // ---------- little sounds, made on the spot ----------
+        var ac = null;
+        function tone(f, t0, dur, vol, type) {
+            var o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, ac.currentTime + t0);
+            g.gain.setValueAtTime(0, ac.currentTime + t0); g.gain.linearRampToValueAtTime(vol, ac.currentTime + t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t0 + dur);
+            o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + dur + 0.02);
+        }
+        function sfx(kind, k) {
+            if (!soundOn) return;
+            try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
+            if (kind === 'tap') tone(520, 0, 0.06, 0.05, 'triangle');
+            else if (kind === 'drip') tone(900 - (k || 0) * 45 + Math.random() * 60, 0, 0.09, 0.035);
+            else if (kind === 'win') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.09, 0.3, 0.07, 'triangle'); });
+            else if (kind === 'miss') { tone(330, 0, 0.18, 0.05, 'triangle'); tone(262, 0.12, 0.25, 0.05, 'triangle'); }
+        }
+
+        // ---------- bits ----------
+        function open(id) { $(id).classList.add('on'); }
+        function close(id) { $(id).classList.remove('on'); }
+        function closeAll() { document.querySelectorAll('.modal-overlay').forEach(function (m) { m.classList.remove('on'); }); }
+        document.querySelectorAll('.modal-overlay').forEach(function (m) { m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('on'); }); });
+        var toastT = null;
+        function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 1800); }
+
+        window.TrickleView = { puzzle: function () { return P; }, placed: function () { return placed; }, num: function () { return num; } };
+        load(false);
+        if (!S.getFlag('trickle_seen')) { drawHelpPic(); drawSound(); open('helpM'); }
+    })();
+    </script>
+</body>
+</html>
