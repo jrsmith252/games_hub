@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Crease — Game Hub</title>
+    <link rel="stylesheet" href="../../shared/fonts.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --bg: #f3ede2; --bg2: #e9e0cf; --ink: #22304a; --soft: #6c7482; --accent: #d4553f; --paper: #fbfdff; --line: rgba(34,48,74,0.14); --card: #fffaf2; --gold: #e2a425; }
+        html, body.fs { height: 100%; }
+        body { font-family: 'DM Sans', -apple-system, sans-serif; background: radial-gradient(circle at 50% 0%, #faf6ee, var(--bg) 60%, var(--bg2)); color: var(--ink); }
+        body.fs { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0 !important; user-select: none; -webkit-user-select: none; }
+        button { font: inherit; color: inherit; }
+        .top-bar { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); }
+        .icon-btn { width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; flex: none; box-shadow: 0 1px 3px rgba(34,48,74,0.15); }
+        .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .title-block { flex: 1; text-align: center; min-width: 0; }
+        .game-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.45rem; color: var(--accent); }
+        .sub { font-size: 0.76rem; color: var(--soft); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 0 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+        .seg { display: flex; background: rgba(255,255,255,0.55); border-radius: 12px; padding: 3px; gap: 3px; width: 100%; max-width: 460px; flex: none; }
+        .seg button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: transparent; font-weight: 700; font-size: 0.88rem; color: var(--soft); cursor: pointer; }
+        .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(34,48,74,0.15); }
+        .view { display: none; flex: 1; min-height: 0; width: 100%; flex-direction: column; align-items: center; gap: 8px; }
+        .view.on { display: flex; }
+        /* levels */
+        #levels { overflow-y: auto; padding-bottom: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; max-width: 460px; }
+        .lv { aspect-ratio: 1; border: 0; border-radius: 14px; background: var(--card); box-shadow: 0 1px 3px rgba(34,48,74,0.14); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; }
+        .lv small { font-size: 0.62rem; letter-spacing: 1px; color: var(--gold); }
+        .lv small i { font-style: normal; color: rgba(34,48,74,0.18); }
+        .lv.next { box-shadow: 0 0 0 3px var(--accent); }
+        .lv:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+        .band { width: 100%; max-width: 460px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin: 10px 0 2px; }
+        /* playing */
+        .target { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 16px; padding: 8px 14px; box-shadow: 0 1px 3px rgba(34,48,74,0.14); flex: none; }
+        .target span { font-size: 0.8rem; font-weight: 800; color: var(--soft); text-transform: uppercase; letter-spacing: 0.06em; }
+        #targetSvg { display: block; }
+        .stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+        #sheet { display: block; overflow: visible; touch-action: manipulation; }
+        .crease { cursor: pointer; }
+        .crease .hit { stroke: transparent; stroke-width: 34; }
+        .side { cursor: pointer; }
+        .status { min-height: 22px; font-size: 0.92rem; font-weight: 700; text-align: center; flex: none; color: var(--soft); max-width: 460px; }
+        .status b { color: var(--ink); }
+        .info { display: flex; justify-content: space-between; width: 100%; max-width: 460px; font-weight: 700; font-size: 0.88rem; color: var(--soft); flex: none; }
+        .info b { color: var(--ink); font-size: 1rem; }
+        .actions { display: flex; gap: 8px; width: 100%; max-width: 460px; flex: none; }
+        .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border: 0; border-radius: 16px; font-weight: 800; font-size: 0.95rem; cursor: pointer; background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(34,48,74,0.15); text-decoration: none; }
+        .btn:disabled { opacity: 0.45; cursor: default; }
+        .btn.main { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(212,85,63,0.35); }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(34,48,74,0.4); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+        .modal-overlay.on { display: flex; }
+        .modal { width: 100%; max-width: 380px; background: var(--card); border-radius: 22px; padding: 20px; text-align: center; box-shadow: 0 20px 50px rgba(34,48,74,0.35); }
+        .modal h2 { font-family: 'Fraunces', serif; font-size: 1.45rem; margin-bottom: 4px; }
+        .modal p { color: var(--soft); font-size: 0.92rem; line-height: 1.45; margin: 6px 0; }
+        .modal .btn { width: 100%; margin-top: 10px; flex: none; }
+        .modal .btn.ghost { background: #f1e9dc; box-shadow: none; }
+        .big-stars { font-size: 2rem; letter-spacing: 4px; color: var(--gold); }
+        .big-stars i { font-style: normal; color: rgba(34,48,74,0.15); }
+        .how { text-align: left; margin: 8px 0; }
+        .how li { margin: 0 0 8px 18px; color: var(--soft); font-size: 0.9rem; line-height: 1.4; }
+        .how li b { color: var(--ink); }
+        .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: rgba(34,48,74,0.92); color: #fff; padding: 9px 16px; border-radius: 18px; font-size: 0.9rem; font-weight: 600; z-index: 3000; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+        .toast.on { opacity: 1; }
+        :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    </style>
+    <meta name="theme-color" content="#f3ede2">
+    <meta name="hub-root" content="../../">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icons/icon-192.png">
+    <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+    <link rel="stylesheet" href="../../shared/base.css">
+    <script src="../../shared/hub.js"></script>
+</head>
+<body class="fs">
+    <header class="top-bar">
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <div class="title-block"><div class="game-title">Crease</div><div class="sub" id="sub">Fold the picture together</div></div>
+        <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5v.01"/></svg></button>
+    </header>
+    <main>
+        <div class="seg" id="modeSeg"><button data-m="levels">Levels</button><button data-m="daily">Daily</button></div>
+        <section class="view" id="levels"><div id="levelGrid" style="width:100%;display:flex;flex-direction:column;align-items:center"></div></section>
+        <section class="view" id="play">
+            <div class="target"><span>Make this</span><svg id="targetSvg" aria-label="The target"></svg></div>
+            <div class="stage" id="stage"><svg id="sheet" aria-label="The sheet of paper"></svg></div>
+            <div class="status" id="status" aria-live="polite"></div>
+            <div class="info"><span>Folds: <b id="foldN">0</b></span><span id="parTxt"></span></div>
+            <div class="actions">
+                <button class="btn" id="undoBtn">↶ Undo</button>
+                <button class="btn" id="restartBtn">Restart</button>
+                <button class="btn" id="hintBtn">Hint</button>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-overlay" id="doneM"><div class="modal">
+        <h2 id="dTitle"></h2>
+        <div class="big-stars" id="dStars"></div>
+        <p id="dText"></p>
+        <button class="btn main" id="dMain"></button>
+        <button class="btn ghost" id="dAlt"></button>
+        <button class="btn ghost" id="dClose">Look at it</button>
+    </div></div>
+    <div class="modal-overlay" id="helpM"><div class="modal">
+        <h2>How to play</h2>
+        <ul class="how">
+            <li>The paper is <b>see-through</b>. Each square has a few ink lines.</li>
+            <li><b>Tap a crease</b> (a dashed line), then <b>tap the side</b> you want to fold over. It flips over like a page, so its lines end up mirrored.</li>
+            <li>Squares that end up on top of each other show <b>all</b> their lines together.</li>
+            <li>Fold until the paper looks <b>exactly</b> like the picture at the top: same shape, same lines, nothing extra.</li>
+            <li>Par is the fewest folds it can be done in. Undo is free, but every fold counts. Every puzzle has been checked by a solver.</li>
+        </ul>
+        <button class="btn main" id="helpClose">Got it</button>
+    </div></div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="engine.js"></script>
+    <script src="puzzles.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var C = window.Crease, LEVELS = window.CREASE_LEVELS, DAILY = window.CREASE_DAILY, S = window.HubStorage;
+        var $ = function (id) { return document.getElementById(id); };
+        function getJSON(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+        function setJSON(k, v) { S.setString(k, JSON.stringify(v)); }
+        var today = Math.max(1, C.dayNumber());
+        var prog = getJSON('crease_progress', null); if (!prog || typeof prog !== 'object') prog = { unlocked: 1, stars: {} };
+        if (!prog.stars) prog.stars = {}; prog.unlocked = Math.max(1, Math.min(LEVELS.length, prog.unlocked | 0));
+        function saveProg() { setJSON('crease_progress', prog); }
+
+        var q = new URLSearchParams(location.search);
+        var mode = q.get('mode') === 'daily' ? 'daily' : 'levels';
+        var P = null, levelNo = 0, orig = null, sheet = null, history = [], folds = 0, hints = 0, won = false, sel = null, busy = false;
+
+        // ---------- views ----------
+        function setMode(m) {
+            mode = m;
+            document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+            if (m === 'levels') { $('levels').classList.add('on'); $('play').classList.remove('on'); drawLevels(); $('sub').textContent = LEVELS.length + ' levels'; }
+            else startDaily();
+        }
+        $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !busy) setMode(b.dataset.m); });
+        function bandName(n) { return n <= 8 ? 'First folds' : n <= 35 ? 'Easy' : n <= 80 ? 'Medium' : 'Hard'; }
+        function starStr(k) { var s = ''; for (var i = 0; i < 3; i++) s += i < k ? '★' : '<i>★</i>'; return s; }
+        function drawLevels() {
+            var h = '', band = '';
+            for (var n = 1; n <= LEVELS.length; n++) {
+                var b = bandName(n);
+                if (b !== band) { if (band) h += '</div>'; band = b; h += '<div class="band">' + b + '</div><div class="grid">'; }
+                var st = prog.stars[n] | 0, locked = n > prog.unlocked;
+                h += locked ? '<button class="lv" disabled aria-label="Level ' + n + ', locked">' + n + '</button>'
+                    : '<button class="lv' + (n === prog.unlocked && !st ? ' next' : '') + '" data-n="' + n + '" aria-label="Level ' + n + ', ' + st + ' stars">' + n + '<small>' + starStr(st) + '</small></button>';
+            }
+            $('levelGrid').innerHTML = h + '</div>';
+            var nx = document.querySelector('.lv.next'); if (nx) nx.scrollIntoView({ block: 'center' });
+        }
+        $('levelGrid').addEventListener('click', function (e) { var b = e.target.closest('.lv'); if (b && b.dataset.n) startLevel(+b.dataset.n); });
+
+        function startLevel(n) { levelNo = n; P = C.decode(LEVELS[n - 1]); begin(null); $('sub').textContent = 'Level ' + n + ' · ' + bandName(n); }
+        function dailyRec() { var d = getJSON('crease_daily', null); return d && d.day === today ? d : null; }
+        function startDaily() {
+            levelNo = 0; P = C.decode(DAILY[(today - 1) % DAILY.length]);
+            begin(dailyRec()); $('sub').textContent = 'Daily #' + today;
+        }
+        function begin(saved) {
+            closeAll();
+            $('levels').classList.remove('on'); $('play').classList.add('on');
+            orig = P.cells; history = []; sel = null; won = false; folds = 0; hints = 0;
+            sheet = fresh();
+            if (saved && saved.moves) { saved.moves.forEach(function (f) { history.push(sheet); sheet = C.fold(sheet, f, concat); }); folds = saved.folds | 0; hints = saved.hints | 0; won = !!saved.won; }
+            $('parTxt').textContent = 'Par ' + P.folds;
+            drawTarget(); layout(); draw(); status();
+            if (won) setTimeout(function () { openDone(false); }, 200);
+        }
+        function fresh() { var cells = []; for (var y = 0; y < P.h; y++) { cells.push([]); for (var x = 0; x < P.w; x++) cells[y].push([{ id: y * P.w + x, fh: false, fv: false }]); } return { w: P.w, h: P.h, cells: cells, moves: [] }; }
+        function concat(a, b) { return a.concat(b); }
+        // the picture each square shows: everything stacked there, each the right way round
+        function maskAt(stack) { var m = 0; stack.forEach(function (o) { var v = orig[Math.floor(o.id / P.w)][o.id % P.w]; if (o.fh) v = C.flipH(v); if (o.fv) v = C.flipV(v); m |= v; }); return m; }
+        function masks(sh) { return { w: sh.w, h: sh.h, cells: sh.cells.map(function (r) { return r.map(maskAt); }) }; }
+
+        // ---------- drawing ----------
+        var NS = 'http://www.w3.org/2000/svg', U = 100;
+        function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+        function strokes(g, x, y, m, w, col) {
+            var a = { stroke: col || '#22304a', 'stroke-width': w || 7, fill: 'none', 'stroke-linecap': 'round' }, lo = 16, hi = 84, c = 50, r = 30;
+            function L(x1, y1, x2, y2) { var o = Object.assign({ x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2 }, a); el('line', o, g); }
+            function arc(sx, sy, ex, ey) { el('path', Object.assign({ d: 'M' + (x + sx) + ' ' + (y + sy) + ' A' + r + ' ' + r + ' 0 0 0 ' + (x + ex) + ' ' + (y + ey) }, a), g); }
+            if (m & C.H) L(lo, c, hi, c);
+            if (m & C.V) L(c, lo, c, hi);
+            if (m & C.D) L(lo + 6, lo + 6, hi - 6, hi - 6);
+            if (m & C.A) L(hi - 6, lo + 6, lo + 6, hi - 6);
+            if (m & C.Q1) arc(c + r, c, c, c - r);
+            if (m & C.Q2) arc(c, c - r, c - r, c);
+            if (m & C.Q3) arc(c - r, c, c, c + r);
+            if (m & C.Q4) arc(c, c + r, c + r, c);
+        }
+        function drawTarget() {
+            var t = P.target, s = $('targetSvg'), k = Math.min(46, 120 / t.w, 92 / t.h);
+            s.setAttribute('viewBox', '-4 -4 ' + (t.w * U + 8) + ' ' + (t.h * U + 8)); s.setAttribute('width', t.w * k + 6); s.setAttribute('height', t.h * k + 6);
+            s.innerHTML = '';
+            el('rect', { x: 0, y: 0, width: t.w * U, height: t.h * U, rx: 8, fill: '#fff', stroke: '#c9bfae', 'stroke-width': 4 }, s);
+            for (var y = 0; y < t.h; y++) for (var x = 0; x < t.w; x++) {
+                if (x) el('line', { x1: x * U, y1: 0, x2: x * U, y2: t.h * U, stroke: '#e3dccd', 'stroke-width': 3 }, s);
+                if (y) el('line', { x1: 0, y1: y * U, x2: t.w * U, y2: y * U, stroke: '#e3dccd', 'stroke-width': 3 }, s);
+                strokes(s, x * U, y * U, t.cells[y][x], 9, '#d4553f');
+            }
+            var lab = []; for (var yy = 0; yy < t.h; yy++) lab.push(t.cells[yy].map(describe).join(', ')); s.setAttribute('aria-label', 'Target, ' + t.w + ' by ' + t.h + ': ' + lab.join('; '));
+        }
+        function describe(m) {
+            var o = [], q = [C.Q1, C.Q2, C.Q3, C.Q4].filter(function (b) { return m & b; }).length;
+            if (q === 4) o.push('circle'); else if (q) o.push(q + ' quarter circle' + (q > 1 ? 's' : ''));
+            if (m & C.H) o.push('level line'); if (m & C.V) o.push('upright line'); if (m & C.D) o.push('diagonal down'); if (m & C.A) o.push('diagonal up');
+            return o.length ? o.join(' and ') : 'blank';
+        }
+        var view = { w: 0, h: 0 };
+        function layout() {
+            // room for the biggest the sheet will be (it only gets smaller), plus space for folded-over parts mid-flip
+            var st = $('stage'), aw = st.clientWidth, ah = st.clientHeight;
+            var vw = P.w * U, vh = P.h * U, k = Math.min((aw - 16) / vw, (ah - 16) / vh, 1.3);
+            view = { k: k, aw: aw, ah: ah };
+            var s = $('sheet'); s.style.width = aw + 'px'; s.style.height = ah + 'px'; s.setAttribute('viewBox', '0 0 ' + (aw / k) + ' ' + (ah / k));
+        }
+        window.addEventListener('resize', function () { if (P && $('play').classList.contains('on')) { layout(); draw(); } });
+        function origin() { return { x: (view.aw / view.k - sheet.w * U) / 2, y: (view.ah / view.k - sheet.h * U) / 2 }; }
+
+        function draw() {
+            var s = $('sheet'); s.innerHTML = '';
+            var o = origin(), m = masks(sheet), g = el('g', { id: 'paper' }, s);
+            el('rect', { x: o.x + 6, y: o.y + 10, width: sheet.w * U, height: sheet.h * U, rx: 6, fill: 'rgba(34,48,74,0.12)' }, g);
+            for (var y = 0; y < sheet.h; y++) for (var x = 0; x < sheet.w; x++) cellDraw(g, o.x + x * U, o.y + y * U, sheet.cells[y][x].length, m.cells[y][x], x, y);
+            el('rect', { x: o.x, y: o.y, width: sheet.w * U, height: sheet.h * U, rx: 6, fill: 'none', stroke: '#b9c4d6', 'stroke-width': 3 }, g);
+            if (won) return;
+            // creases
+            for (var k = 1; k < sheet.w; k++) creaseDraw(s, 'x', k, o);
+            for (var k2 = 1; k2 < sheet.h; k2++) creaseDraw(s, 'y', k2, o);
+            if (sel) sidesDraw(s, o);
+        }
+        function cellDraw(g, x, y, layers, m, cx, cy) {
+            el('rect', { x: x, y: y, width: U, height: U, fill: 'rgba(226,238,252,' + Math.min(0.85, 0.25 + layers * 0.15) + ')' }, g);
+            el('rect', { x: x, y: y, width: U, height: U, fill: '#fff', opacity: 0.55 }, g);
+            if (layers > 1) el('text', { x: x + U - 8, y: y + 18, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: '#9aa6b8' }, g).textContent = layers + '×';
+            strokes(g, x, y, m);
+        }
+        function creaseDraw(s, dir, k, o) {
+            var on = sel && sel.dir === dir && sel.k === k, g = el('g', { class: 'crease', tabindex: 0, role: 'button', 'aria-label': (dir === 'x' ? 'Upright crease ' : 'Level crease ') + k + (on ? ', chosen' : '') }, s);
+            var x1, y1, x2, y2;
+            if (dir === 'x') { x1 = x2 = o.x + k * U; y1 = o.y - 14; y2 = o.y + sheet.h * U + 14; } else { y1 = y2 = o.y + k * U; x1 = o.x - 14; x2 = o.x + sheet.w * U + 14; }
+            el('line', { class: 'hit', x1: x1, y1: y1, x2: x2, y2: y2 }, g);
+            el('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: on ? '#d4553f' : '#8b97aa', 'stroke-width': on ? 6 : 3.5, 'stroke-dasharray': on ? 'none' : '10 9', 'stroke-linecap': 'round' }, g);
+            g.addEventListener('click', function (e) { e.stopPropagation(); pickCrease(dir, k); });
+            g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCrease(dir, k); } });
+        }
+        function sidesDraw(s, o) {
+            // the two halves you can fold over, with an arrow showing which way they'd go
+            ['a', 'b'].forEach(function (side) {
+                var r = sideRect(sel, side, o), g = el('g', { class: 'side', tabindex: 0, role: 'button', 'aria-label': 'Fold the ' + sideName(sel, side) + ' over' }, s);
+                el('rect', { x: r.x + 3, y: r.y + 3, width: r.w - 6, height: r.h - 6, rx: 8, fill: 'rgba(212,85,63,0.10)', stroke: 'rgba(212,85,63,0.55)', 'stroke-width': 3, 'stroke-dasharray': '6 6' }, g);
+                var cx = r.x + r.w / 2, cy = r.y + r.h / 2, d;
+                if (sel.dir === 'x') { var dx = side === 'a' ? 1 : -1; d = 'M' + (cx - dx * 22) + ' ' + (cy + 8) + ' Q' + cx + ' ' + (cy - 26) + ' ' + (cx + dx * 22) + ' ' + (cy + 8); }
+                else { var dy = side === 'a' ? 1 : -1; d = 'M' + (cx - 8) + ' ' + (cy - dy * 22) + ' Q' + (cx + 26) + ' ' + cy + ' ' + (cx - 8) + ' ' + (cy + dy * 22); }
+                el('path', { d: d, stroke: '#d4553f', 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round', 'marker-end': 'url(#arrow)' }, g);
+                g.addEventListener('click', function (e) { e.stopPropagation(); doFold({ dir: sel.dir, k: sel.k, side: side }); });
+                g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doFold({ dir: sel.dir, k: sel.k, side: side }); } });
+            });
+            var defs = el('defs', {}, s), mk = el('marker', { id: 'arrow', viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: 3.5, markerHeight: 3.5, orient: 'auto-start-reverse' }, defs);
+            el('path', { d: 'M0 0 L10 5 L0 10 z', fill: '#d4553f' }, mk);
+        }
+        function sideName(f, side) { return f.dir === 'x' ? (side === 'a' ? 'left part' : 'right part') : (side === 'a' ? 'top part' : 'bottom part'); }
+        function sideRect(f, side, o) {
+            if (f.dir === 'x') return side === 'a' ? { x: o.x, y: o.y, w: f.k * U, h: sheet.h * U } : { x: o.x + f.k * U, y: o.y, w: (sheet.w - f.k) * U, h: sheet.h * U };
+            return side === 'a' ? { x: o.x, y: o.y, w: sheet.w * U, h: f.k * U } : { x: o.x, y: o.y + f.k * U, w: sheet.w * U, h: (sheet.h - f.k) * U };
+        }
+        $('sheet').addEventListener('click', function () { if (sel && !busy) { sel = null; draw(); status(); } });
+
+        // ---------- folding ----------
+        function pickCrease(dir, k) { if (busy || won) return; sel = sel && sel.dir === dir && sel.k === k ? null : { dir: dir, k: k }; draw(); status(); }
+        function doFold(f) {
+            if (busy || won) return;
+            busy = true; sel = null; $('status').textContent = '';
+            // animate: redraw with the moving part in its own group, then flip it over the crease
+            var s = $('sheet'); s.innerHTML = '';
+            var o = origin(), m = masks(sheet), still = el('g', {}, s), moving = el('g', { class: 'fold-part' }, s);
+            for (var y = 0; y < sheet.h; y++) for (var x = 0; x < sheet.w; x++) {
+                var i = f.dir === 'x' ? x : y, moves = f.side === 'a' ? i < f.k : i >= f.k;
+                cellDraw(moves ? moving : still, o.x + x * U, o.y + y * U, sheet.cells[y][x].length, m.cells[y][x], x, y);
+            }
+            var px = o.x + f.k * U, py = o.y + f.k * U, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 380;
+            // flip the moving part over the crease, like turning a page
+            (function spin(t) {
+                var u = Math.min(1, (t - t0) / dur), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, sc = 1 - 2 * e;
+                if (Math.abs(sc) < 0.02) sc = sc < 0 ? -0.02 : 0.02;
+                moving.setAttribute('transform', f.dir === 'x' ? 'translate(' + px + ' 0) scale(' + sc + ' 1) translate(' + (-px) + ' 0)' : 'translate(0 ' + py + ') scale(1 ' + sc + ') translate(0 ' + (-py) + ')');
+                if (u < 1) requestAnimationFrame(spin);
+            })(t0);
+            setTimeout(function () {
+                history.push(sheet); sheet = C.fold(sheet, f, concat); sheet.moves = (history[history.length - 1].moves || []).concat([f]);
+                folds++; busy = false;
+                check(); save(); draw(); status();
+            }, dur + 40);
+        }
+        function check() { won = C.same(masks(sheet), P.target); if (won) setTimeout(finish, 350); }
+        $('undoBtn').onclick = function () { if (busy || won || !history.length) return; sheet = history.pop(); sel = null; save(); draw(); status(); };
+        $('restartBtn').onclick = function () { if (busy || won) return; if (history.length) { sheet = history[0]; history = []; } sel = null; save(); draw(); status(); };
+        function status() {
+            var t = P.target, st = $('status');
+            $('foldN').textContent = folds;
+            $('undoBtn').disabled = busy || won || !history.length; $('restartBtn').disabled = busy || won || !history.length; $('hintBtn').disabled = busy || won;
+            if (won) st.innerHTML = '<b>That\'s it!</b>';
+            else if (sel) st.textContent = 'Now tap the side to fold over';
+            else if (sheet.w * sheet.h < t.w * t.h || (sheet.w < t.w) || (sheet.h < t.h)) st.textContent = 'Folded too small: undo a fold';
+            else if (sheet.w === t.w && sheet.h === t.h) st.textContent = 'Right size, wrong picture: try undoing';
+            else st.textContent = history.length ? '' : 'Tap a dashed crease to start';
+        }
+        function save() { if (mode === 'daily') setJSON('crease_daily', { day: today, moves: sheet.moves || [], folds: folds, hints: hints, won: won }); }
+
+        // ---------- hint: the next fold of a shortest way from here ----------
+        $('hintBtn').onclick = function () {
+            if (busy || won) return;
+            var m = masks(sheet), s = C.solve({ w: m.w, h: m.h, cells: m.cells, target: P.target }, 5);
+            if (s.min < 0) { toast('No way from here: undo a fold', 2200); return; }
+            var f = s.path[0]; hints++;
+            sel = { dir: f.dir, k: f.k }; draw();
+            var sideEl = document.querySelectorAll('.side')[f.side === 'a' ? 0 : 1];
+            if (sideEl) { var r = sideEl.querySelector('rect'); r.setAttribute('fill', 'rgba(212,85,63,0.32)'); }
+            $('status').textContent = 'Fold the ' + sideName(f, f.side) + ' over';
+        };
+
+        // ---------- done ----------
+        function starsFor() { var s = folds <= P.folds ? 3 : folds <= P.folds + 2 ? 2 : 1; if (hints) s = Math.min(s, 2); return s; }
+        function finish() {
+            var stars = starsFor();
+            if (mode === 'levels') {
+                if (stars > (prog.stars[levelNo] | 0)) prog.stars[levelNo] = stars;
+                if (levelNo < LEVELS.length && prog.unlocked <= levelNo) prog.unlocked = levelNo + 1;
+                saveProg();
+            } else {
+                save();
+                var ds = getJSON('crease_dstats', { last: 0, streak: 0, best: 0, solved: 0 });
+                if (ds.last !== today) { ds.solved++; ds.streak = ds.last === today - 1 ? ds.streak + 1 : 1; ds.last = today; ds.best = Math.max(ds.best, ds.streak); setJSON('crease_dstats', ds); }
+            }
+            draw(); status(); openDone(true);
+        }
+        function openDone(fresh) {
+            var stars = starsFor();
+            $('dTitle').textContent = stars === 3 ? 'Perfect fold!' : 'Folded!';
+            $('dStars').innerHTML = starStr(stars);
+            var what = folds + ' fold' + (folds === 1 ? '' : 's') + ' (par ' + P.folds + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '') + '.';
+            if (mode === 'levels') {
+                $('dText').textContent = what + (stars < 3 ? (hints ? ' Do it without hints in ' + P.folds + ' for three stars.' : ' Do it in ' + P.folds + ' for three stars.') : '');
+                var nx = levelNo < LEVELS.length;
+                $('dMain').textContent = nx ? 'Next level →' : 'All levels done!';
+                $('dMain').onclick = function () { if (nx) startLevel(levelNo + 1); else setMode('levels'); };
+                $('dAlt').textContent = 'All levels'; $('dAlt').onclick = function () { setMode('levels'); };
+            } else {
+                var ds = getJSON('crease_dstats', { streak: 0 });
+                $('dText').textContent = what + ' Streak: ' + ds.streak + ' day' + (ds.streak === 1 ? '' : 's') + '. A new one tomorrow.';
+                $('dMain').textContent = 'Share'; $('dMain').onclick = share;
+                $('dAlt').textContent = 'Play the levels'; $('dAlt').onclick = function () { setMode('levels'); };
+            }
+            $('doneM').classList.add('on');
+        }
+        function share() {
+            var text = 'Crease #' + today + ' 📄\n' + starStr(starsFor()).replace(/<i>★<\/i>/g, '☆') + '\n' + folds + ' fold' + (folds === 1 ? '' : 's') + ' (par ' + P.folds + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '');
+            var url = location.origin + location.pathname + '?mode=daily';
+            if (navigator.share) navigator.share({ title: 'Crease', text: text, url: url }).catch(function () { /* cancelled */ });
+            else { try { navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('Copied: paste it anywhere'); }); } catch (e) { toast('Couldn\'t copy'); } }
+        }
+        $('dClose').onclick = function () { $('doneM').classList.remove('on'); };
+
+        // ---------- bits ----------
+        function closeAll() { document.querySelectorAll('.modal-overlay').forEach(function (m) { m.classList.remove('on'); }); }
+        document.querySelectorAll('.modal-overlay').forEach(function (m) { m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('on'); }); });
+        var toastT = null;
+        function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 1800); }
+        $('helpBtn').onclick = function () { $('helpM').classList.add('on'); };
+        $('helpClose').onclick = function () { $('helpM').classList.remove('on'); S.setFlag('crease_seen', true); };
+
+        window.CreaseView = { state: function () { return { P: P, sheet: sheet, won: won, folds: folds }; } };
+        if (mode === 'daily') setMode('daily');
+        else if (!S.getFlag('crease_seen')) { setMode('levels'); startLevel(Math.min(prog.unlocked, LEVELS.length)); $('helpM').classList.add('on'); document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === 'levels'); }); }
+        else setMode('levels');
+    })();
+    </script>
+</body>
+</html>
