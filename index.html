@@ -28,6 +28,13 @@
         .view.on { display: block; animation: fadein 0.18s ease-out; }
         @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
         .sec { margin: 18px 0 6px; }
+        .hero { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; padding: 16px; border-radius: 20px; text-decoration: none; color: #fff; position: relative; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+        .hero .ic { width: 64px; height: 64px; border-radius: 18px; background: rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; font-size: 2.1rem; flex: none; }
+        .hero .tx { flex: 1; min-width: 0; }
+        .hero small { display: block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.9; }
+        .hero b { display: block; font-size: 1.35rem; font-family: 'Fraunces', serif; margin: 1px 0 2px; }
+        .hero span { display: block; font-size: 0.85rem; opacity: 0.95; }
+        .hero .go { flex: none; background: #fff; color: #10304a; font-weight: 800; font-size: 0.85rem; border-radius: 999px; padding: 9px 14px; }
         .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
         .sec-head h2 { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); }
         .sec-head h2 .h { color: var(--heart); }
@@ -127,7 +134,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.37.0"></script>
+    <script src="catalogue.js?v=1.38.0"></script>
 </head>
 <body>
     <div class="app">
@@ -138,6 +145,7 @@
 
         <!-- Home: your games first, then things to discover -->
         <section class="view" id="view-home" aria-label="Home">
+            <a class="hero" id="hero" style="display:none"></a>
             <div class="sec">
                 <div class="sec-head"><h2><span class="h">♥</span> Your favourites</h2><button class="link" id="favAll">See all</button></div>
                 <div id="favRow"></div>
@@ -181,7 +189,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy</a> · Saved on this device only · v1.37.0</footer>
+        <footer class="footer"><a href="privacy.html">Privacy</a> · Saved on this device only · v1.38.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -282,6 +290,14 @@
             $('untriedSec').style.display = untried.length ? '' : 'none';
             $('untriedRow').innerHTML = untried.slice(0, 10).map(function (g) { return tile(g, { heart: true }); }).join('');
             $('homeDaily').innerHTML = dailyCards();
+            // the flagship game, up top
+            var hero = GAMES.filter(function (g) { return g.featured; })[0];
+            if (hero) {
+                var hs = dailyState()[hero.slug], hdone = hs && hs.done >= hs.total;
+                $('hero').style.display = ''; $('hero').href = hero.daily || url(hero); $('hero').style.background = hero.bg;
+                $('hero').innerHTML = '<span class="ic" aria-hidden="true">' + hero.icon + '</span><span class="tx"><small>Featured · daily puzzle</small><b>' + esc(hero.name) + '</b><span>' + esc(hs ? hs.text : hero.blurb) + '</span></span><span class="go">' + (hdone ? 'Practice' : 'Play') + '</span>';
+                if (hdone) $('hero').href = url(hero) + (url(hero).indexOf('?') < 0 ? '?' : '&') + 'mode=practice';
+            }
         }
         function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
@@ -325,6 +341,10 @@
             var so = json('spoton_daily', null), lv = so && so.day === dayNo && so.levels ? so.levels : {}, n = 0;
             var soText = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function (x) { if (lv[x[0]]) n++; return x[1] + (lv[x[0]] ? ' ✓' : ''); }).join(' · ');
             out['spot-on'] = { text: n === 3 ? 'All three done today ✓' : n ? soText : 'Easy, Medium and Hard to play', done: n, total: 3 };
+            var tdNo = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 10, 29)) / 86400000) + 1;
+            var tr = json('trickle_daily', null), tl = tr && tr.day === tdNo && tr.levels ? tr.levels : {}, tn = 0;
+            var trText = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function (x) { var w = tl[x[0]] && tl[x[0]].won; if (w) tn++; return x[1] + (w ? ' ✓' : ''); }).join(' · ');
+            out['trickle'] = { text: tn === 3 ? 'All three done today ✓' : tn ? trText : 'Easy, Medium and Hard to play', done: tn, total: 3 };
             var gb = json('gobetween_dstats', null), gbDone = !!(gb && gb.last === ds), r = gb && gb.lastResult;
             out['go-between'] = { text: gbDone ? (r ? (r.pass ? 'Solved today ' + '★★★☆☆☆'.slice(3 - r.stars, 6 - r.stars) : 'Missed today. New one tomorrow') : 'Done today ✓') : 'Today\'s mystery word to find', done: gbDone ? 1 : 0, total: 1 };
             return out;

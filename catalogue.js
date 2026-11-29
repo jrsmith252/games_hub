@@ -5,8 +5,26 @@
      cat      word | logic | puzzle | cards | arcade                  tags    little labels
      fresh    how new it is (higher = newer; missing = not new)      daily   link to its daily mode
      progress [storage key, field, label] to show "Level 12" in Jump back in
-     friends  true if it can be played against friends (shows under the Play a friend filter) */
+     friends  true if it can be played against friends (shows under the Play a friend filter)
+     featured true for the one flagship game shown in the banner at the top of Home */
 window.HUB_GAMES = [
+ {
+  "slug": "trickle",
+  "name": "Trickle",
+  "blurb": "Steer the rain so every garden gets just enough",
+  "about": "Clouds pour an exact amount of water down the board. Rocks split it in half, houses must stay dry, and you place a few ramps to steer it. Every garden needs exactly its number: too much floods it, too little and it wilts. Three new puzzles every day, plus 900 practice puzzles, each checked by a solver. Fewer pours is better, and you can share your result.",
+  "icon": "💧",
+  "bg": "linear-gradient(135deg, #2a9df4, #1b4f8a)",
+  "cat": "logic",
+  "tags": [
+   "Logic",
+   "Daily",
+   "Original"
+  ],
+  "fresh": 22,
+  "featured": true,
+  "daily": "games/trickle/index.html?mode=daily"
+ },
  {
   "slug": "wanderlings",
   "name": "Wanderlings",
