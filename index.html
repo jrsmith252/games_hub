@@ -134,7 +134,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.39.0"></script>
+    <script src="catalogue.js?v=1.40.0"></script>
 </head>
 <body>
     <div class="app">
@@ -189,7 +189,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy</a> · Saved on this device only · v1.39.0</footer>
+        <footer class="footer"><a href="privacy.html">Privacy</a> · Saved on this device only · v1.40.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -347,13 +347,15 @@
             out['trickle'] = { text: tn === 3 ? 'All three done today ✓' : tn ? trText : 'Easy, Medium and Hard to play', done: tn, total: 3 };
             var cr = json('crease_daily', null), crDone = !!(cr && cr.day === tdNo && cr.won);
             out['crease'] = { text: crDone ? 'Folded today in ' + cr.folds + ' ✓' : 'Today\'s fold to work out', done: crDone ? 1 : 0, total: 1 };
+            var op = json('outposts_daily', null), opDone = !!(op && op.day === tdNo && op.locked);
+            out['outposts'] = { text: opDone ? 'Claimed today: ' + op.score + ' of ' + op.best + ' ✓' : 'Today\'s land to claim', done: opDone ? 1 : 0, total: 1 };
             var gb = json('gobetween_dstats', null), gbDone = !!(gb && gb.last === ds), r = gb && gb.lastResult;
             out['go-between'] = { text: gbDone ? (r ? (r.pass ? 'Solved today ' + '★★★☆☆☆'.slice(3 - r.stars, 6 - r.stars) : 'Missed today. New one tomorrow') : 'Done today ✓') : 'Today\'s mystery word to find', done: gbDone ? 1 : 0, total: 1 };
             return out;
         }
         function dailyCards() {
             var st = dailyState();
-            return GAMES.filter(function (g) { return g.daily; }).map(function (g) {
+            return GAMES.filter(function (g) { return g.daily; }).sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); }).map(function (g) {
                 var s = st[g.slug] || { text: 'Today\'s puzzle', done: 0, total: 1 }, all = s.done >= s.total;
                 return '<a class="dcard' + (all ? ' done' : '') + '" href="' + g.daily + '"><span class="ic" style="background:' + g.bg + '">' + g.icon + '</span><span class="tx"><h3>' + esc(g.name) + '</h3><span class="st">' + esc(s.text) + '</span></span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></span></a>';
             }).join('');

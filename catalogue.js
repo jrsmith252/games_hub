@@ -9,6 +9,24 @@
      featured true for the one flagship game shown in the banner at the top of Home */
 window.HUB_GAMES = [
  {
+  "slug": "outposts",
+  "name": "Outposts",
+  "blurb": "Place three outposts and claim the best land",
+  "about": "Every square of land goes to the nearest outpost. Place your three to claim the most points: against rival towers in the daily and practice boards (each board's best possible score is worked out, so you can see how close you got), or against a friend. With a friend you both place on the same land without seeing each other's, then everything is revealed at once.",
+  "icon": "🚩",
+  "bg": "linear-gradient(135deg, #3fc6d4, #1b4030)",
+  "cat": "board",
+  "tags": [
+   "Play a friend",
+   "Daily",
+   "Strategy",
+   "Original"
+  ],
+  "fresh": 24,
+  "friends": true,
+  "daily": "games/outposts/index.html?mode=daily"
+ },
+ {
   "slug": "crease",
   "name": "Crease",
   "blurb": "Fold see-through paper to complete the picture",

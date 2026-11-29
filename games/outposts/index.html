@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Outposts — Game Hub</title>
+    <link rel="stylesheet" href="../../shared/fonts.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --bg: #14241b; --ink: #f3f6ef; --soft: #a9bba9; --card: #1e3328; --line: rgba(255,255,255,0.12); --me: #3fc6d4; --them: #f39a3d; --accent: #3fc6d4; }
+        html, body.fs { height: 100%; }
+        body { font-family: 'DM Sans', -apple-system, sans-serif; background: radial-gradient(circle at 50% 0%, #22402f, var(--bg) 70%); color: var(--ink); }
+        body.fs { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0 !important; user-select: none; -webkit-user-select: none; }
+        button, input { font: inherit; color: inherit; }
+        .top-bar { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); }
+        .icon-btn { width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(255,255,255,0.08); color: var(--ink); display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; flex: none; }
+        .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .title-block { flex: 1; text-align: center; min-width: 0; }
+        .game-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.45rem; color: var(--accent); }
+        .sub { font-size: 0.76rem; color: var(--soft); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 0 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 8px; overflow-y: auto; }
+        .seg { display: flex; background: rgba(0,0,0,0.25); border-radius: 12px; padding: 3px; gap: 3px; width: 100%; max-width: 460px; flex: none; }
+        .seg button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: transparent; font-weight: 700; font-size: 0.88rem; color: var(--soft); cursor: pointer; }
+        .seg button.on { background: rgba(255,255,255,0.14); color: var(--ink); }
+        .view { display: none; width: 100%; max-width: 460px; flex-direction: column; align-items: center; gap: 8px; }
+        .view.on { display: flex; }
+        .scores { display: flex; gap: 8px; width: 100%; }
+        .sc { flex: 1; display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.25); border-radius: 14px; padding: 6px 10px; min-width: 0; }
+        .sc .nm { flex: 1; min-width: 0; font-weight: 700; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sc .nm small { display: block; font-size: 0.7rem; color: var(--soft); font-weight: 600; }
+        .sc .n { font-size: 1.4rem; font-weight: 800; }
+        .board { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; width: 100%; max-width: 420px; padding: 6px; background: rgba(0,0,0,0.3); border-radius: 16px; }
+        .t { position: relative; aspect-ratio: 1; border: 0; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; color: #12301f; overflow: hidden; }
+        .t .v { position: relative; z-index: 1; }
+        .t.water { background: repeating-linear-gradient(160deg, #2a6fa8 0 6px, #2f7bba 6px 12px); cursor: default; color: transparent; }
+        .t.me::after, .t.them::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+        .t.me::after { box-shadow: inset 0 0 0 3px var(--me); background: rgba(63,198,212,0.38); }
+        .t.them::after { box-shadow: inset 0 0 0 3px var(--them); background: repeating-linear-gradient(45deg, rgba(243,154,61,0.42) 0 5px, rgba(243,154,61,0.18) 5px 10px); }
+        .t.tie::after { content: ''; position: absolute; inset: 0; border-radius: 8px; background: repeating-linear-gradient(-45deg, rgba(0,0,0,0.25) 0 3px, transparent 3px 7px); }
+        .t .post { position: absolute; inset: 14%; z-index: 2; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 900; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+        .post.me { background: #13808d; border: 3px solid #bff4f9; border-radius: 50%; }
+        .post.them { background: #b55f12; border: 3px solid #ffe0bd; border-radius: 4px; transform: rotate(45deg); }
+        .post.them span { transform: rotate(-45deg); }
+        .post.ghost { background: transparent; border: 3px dashed #bff4f9; color: #bff4f9; }
+        .status { min-height: 22px; font-size: 0.9rem; font-weight: 700; text-align: center; color: var(--soft); }
+        .status b { color: var(--ink); }
+        .actions { display: flex; gap: 8px; width: 100%; }
+        .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border: 0; border-radius: 16px; font-weight: 800; font-size: 0.98rem; cursor: pointer; background: rgba(255,255,255,0.1); color: var(--ink); text-decoration: none; }
+        .btn:disabled { opacity: 0.4; cursor: default; }
+        .btn.main { background: var(--accent); color: #0c2a2e; }
+        .legend { display: flex; gap: 14px; font-size: 0.78rem; color: var(--soft); font-weight: 600; flex-wrap: wrap; justify-content: center; }
+        .legend i { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; }
+        .card { width: 100%; background: rgba(0,0,0,0.25); border-radius: 16px; padding: 14px; }
+        .card h2 { font-family: 'Fraunces', serif; font-size: 1.15rem; }
+        .card p { color: var(--soft); font-size: 0.88rem; margin: 4px 0 10px; line-height: 1.4; }
+        .duel { display: flex; align-items: center; gap: 10px; width: 100%; background: rgba(255,255,255,0.06); border: 0; border-radius: 12px; padding: 10px 12px; margin-top: 8px; cursor: pointer; text-align: left; }
+        .duel b { display: block; } .duel span { font-size: 0.8rem; color: var(--soft); } .duel.mine span { color: var(--accent); font-weight: 700; }
+        .duel .who { flex: 1; min-width: 0; }
+        .duel .x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(0,0,0,0.3); color: var(--soft); cursor: pointer; flex: none; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+        .modal-overlay.on { display: flex; }
+        .modal { width: 100%; max-width: 380px; background: #1f3629; border: 1px solid var(--line); border-radius: 22px; padding: 20px; text-align: center; }
+        .modal h2 { font-family: 'Fraunces', serif; font-size: 1.4rem; margin-bottom: 4px; }
+        .modal p { color: var(--soft); font-size: 0.92rem; line-height: 1.45; margin: 6px 0; }
+        .modal .btn { width: 100%; margin-top: 10px; flex: none; }
+        .big-stars { font-size: 2rem; letter-spacing: 4px; color: #ffd45c; }
+        .big-stars i { font-style: normal; color: rgba(255,255,255,0.15); }
+        .field { width: 100%; min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: rgba(0,0,0,0.3); padding: 0 12px; font-size: 1rem; margin-top: 8px; }
+        .how { text-align: left; margin: 8px 0; }
+        .how li { margin: 0 0 8px 18px; color: var(--soft); font-size: 0.9rem; line-height: 1.4; }
+        .how li b { color: var(--ink); }
+        .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: rgba(0,0,0,0.88); color: #fff; padding: 9px 16px; border-radius: 18px; font-size: 0.9rem; font-weight: 600; z-index: 3000; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+        .toast.on { opacity: 1; }
+        :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    </style>
+    <meta name="theme-color" content="#14241b">
+    <meta name="hub-root" content="../../">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icons/icon-192.png">
+    <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+    <link rel="stylesheet" href="../../shared/base.css">
+    <script src="../../shared/hub.js"></script>
+    <script src="../../shared/duel.js"></script>
+</head>
+<body class="fs">
+    <header class="top-bar">
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <div class="title-block"><div class="game-title">Outposts</div><div class="sub" id="sub">Claim the best land</div></div>
+        <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5v.01"/></svg></button>
+    </header>
+    <main>
+        <div class="seg" id="modeSeg"><button data-m="daily">Daily</button><button data-m="practice">Practice</button><button data-m="friends">👋 Friends</button></div>
+
+        <section class="view" id="play">
+            <div class="scores" id="scores"></div>
+            <div class="board" id="board" role="grid" aria-label="The land"></div>
+            <div class="legend" id="legend"></div>
+            <div class="status" id="status" aria-live="polite"></div>
+            <div class="actions" id="actions"></div>
+        </section>
+
+        <section class="view" id="friends">
+            <div class="card">
+                <h2>Play a friend</h2>
+                <p>You both get the same land and place three outposts each, without seeing the other's. Then they're revealed together and the land is shared out. Send it as a link: WhatsApp, Messages, anything.</p>
+                <button class="btn main" id="newDuel" style="width:100%">New game with a friend</button>
+                <div id="duelList"></div>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-overlay" id="doneM"><div class="modal">
+        <h2 id="dTitle"></h2>
+        <div class="big-stars" id="dStars"></div>
+        <p id="dText"></p>
+        <button class="btn main" id="dMain"></button>
+        <button class="btn" id="dAlt"></button>
+        <button class="btn" id="dClose">Look at the land</button>
+    </div></div>
+    <div class="modal-overlay" id="nameM"><div class="modal">
+        <h2>Your name</h2>
+        <p>So your friend knows who's playing.</p>
+        <input class="field" id="nameField" maxlength="20" autocomplete="given-name" placeholder="Your name">
+        <button class="btn main" id="nameGo">Carry on</button>
+        <button class="btn" id="nameCancel">Cancel</button>
+    </div></div>
+    <div class="modal-overlay" id="helpM"><div class="modal">
+        <h2>How to play</h2>
+        <ul class="how">
+            <li>Each square of land is worth its number of points. Water is worth nothing.</li>
+            <li><b>Tap three squares</b> to put your outposts there. Tap one again to pick it back up.</li>
+            <li>Every square belongs to the <b>nearest outpost</b>, counting steps across and up or down (not diagonally). If it's a draw between two sides, nobody gets it.</li>
+            <li><b>Daily and Practice:</b> three rival towers are already there. Score as many points as you can, then lock it in. Every board's best possible score has been worked out, so you can see how close you got.</li>
+            <li><b>Friends:</b> you both place three outposts on the same land without seeing each other's, then they're revealed and the land is shared out.</li>
+            <li>Yours are <b>circles</b>, theirs are <b>diamonds</b> with stripes on their land.</li>
+        </ul>
+        <button class="btn main" id="helpClose">Got it</button>
+    </div></div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="engine.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var O = window.Outposts, S = window.HubStorage, D = window.HubDuel.forGame('outposts');
+        var $ = function (id) { return document.getElementById(id); };
+        function getJSON(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+        function setJSON(k, v) { S.setString(k, JSON.stringify(v)); }
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        var today = Math.max(1, O.dayNumber());
+        var mode = 'daily', B = null, mine = [], theirs = [], locked = false, bestRes = null, showBest = false, num = 0, rec = null;
+
+        // ---------- modes ----------
+        function setMode(m) {
+            mode = m; closeAll();
+            document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+            $('play').classList.toggle('on', m !== 'friends'); $('friends').classList.toggle('on', m === 'friends');
+            if (m === 'daily') startDaily();
+            else if (m === 'practice') startPractice(null);
+            else { $('sub').textContent = 'Play a friend'; drawDuels(); }
+        }
+        $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+
+        function startDaily() {
+            B = O.make(O.dailySeed(today)); rec = null; theirs = B.rivals;
+            var d = getJSON('outposts_daily', null);
+            if (d && d.day === today) { mine = d.picks || []; locked = !!d.locked; } else { mine = []; locked = false; }
+            bestRes = locked ? O.best(B) : null; showBest = false;
+            $('sub').textContent = 'Daily #' + today;
+            draw();
+        }
+        function startPractice(n) {
+            var p = getJSON('outposts_practice', null);
+            num = n || (p && p.num) || 1 + Math.floor(Math.random() * 99999);
+            B = O.make(num); rec = null; theirs = B.rivals;
+            if (p && p.num === num && !n) { mine = p.picks || []; locked = !!p.locked; } else { mine = []; locked = false; }
+            bestRes = locked ? O.best(B) : null; showBest = false;
+            $('sub').textContent = 'Practice · board #' + num;
+            save(); draw();
+        }
+        function save() {
+            if (mode === 'daily') setJSON('outposts_daily', { day: today, picks: mine, locked: locked });
+            else if (mode === 'practice') setJSON('outposts_practice', { num: num, picks: mine, locked: locked });
+        }
+
+        // ---------- drawing ----------
+        function shade(v) { var t = (v - 1) / 8; var r = Math.round(196 - t * 90), g = Math.round(222 - t * 40), b2 = Math.round(150 - t * 100); return 'rgb(' + r + ',' + g + ',' + b2 + ')'; }
+        function draw() {
+            var duel = mode === 'friends', reveal = !duel || (rec && rec.both), show = showBest && bestRes ? bestRes.example : mine;
+            var sets = [show]; if (reveal) sets.push(theirs);
+            var res = O.claim(B, sets), h = '';
+            for (var i = 0; i < 49; i++) {
+                var v = B.v[i], r = Math.floor(i / 7), c = i % 7;
+                if (v < 0) { h += '<button class="t water" disabled aria-label="Row ' + (r + 1) + ', column ' + (c + 1) + ': water"></button>'; continue; }
+                var own = res.owner[i], cls = own === 0 ? ' me' : own === 1 ? ' them' : (reveal && sets[1].length && show.length ? ' tie' : '');
+                var post = show.indexOf(i) >= 0 ? '<span class="post me' + (showBest ? ' ghost' : '') + '">' + (showBest ? '★' : '') + '</span>' : (reveal && theirs.indexOf(i) >= 0) ? '<span class="post them"><span></span></span>' : '';
+                var who = own === 0 ? 'yours' : own === 1 ? (duel ? 'theirs' : 'the rivals\'') : 'nobody\'s';
+                h += '<button class="t' + cls + '" data-i="' + i + '" style="background:' + shade(v) + '" aria-label="Row ' + (r + 1) + ', column ' + (c + 1) + ', worth ' + v + ', ' + who + (show.indexOf(i) >= 0 ? ', your outpost' : theirs.indexOf(i) >= 0 && reveal ? ', their outpost' : '') + '"><span class="v">' + v + '</span>' + post + '</button>';
+            }
+            $('board').innerHTML = h;
+            // scores
+            var meName = duel ? (D.myName() || 'You') : 'You', themName = duel ? (opponent() || 'Your friend') : 'Rival towers';
+            $('scores').innerHTML = '<div class="sc"><span class="post me" style="position:static;width:24px;height:24px;flex:none"></span><span class="nm">' + esc(meName) + '<small>' + mine.length + ' of 3 placed</small></span><span class="n">' + res.scores[0] + '</span></div>' +
+                '<div class="sc"><span class="post them" style="position:static;width:20px;height:20px;flex:none;margin:2px"><span></span></span><span class="nm">' + esc(themName) + '<small>' + (reveal ? 'points' : 'hidden till both are in') + '</small></span><span class="n">' + (reveal ? res.scores[1] : '?') + '</span></div>';
+            $('legend').innerHTML = '<span><i style="background:rgba(63,198,212,0.6);border:2px solid var(--me)"></i>Yours</span><span><i style="background:repeating-linear-gradient(45deg,#f39a3d 0 3px,transparent 3px 6px);border:2px solid var(--them)"></i>' + (duel ? 'Theirs' : 'Rivals\'') + '</span><span><i style="background:repeating-linear-gradient(-45deg,#555 0 2px,transparent 2px 4px)"></i>Nobody\'s</span>';
+            actions(res);
+        }
+        function actions(res) {
+            var a = $('actions'), st = $('status'), full = mine.length === 3;
+            if (mode !== 'friends') {
+                if (!locked) {
+                    st.innerHTML = full ? 'Happy? Lock it in, or move an outpost' : 'Tap ' + (3 - mine.length) + ' more square' + (mine.length === 2 ? '' : 's') + ' for your outposts';
+                    a.innerHTML = '<button class="btn" id="clearB"' + (mine.length ? '' : ' disabled') + '>Clear</button><button class="btn main" id="lockB"' + (full ? '' : ' disabled') + '>Lock it in</button>';
+                    $('clearB').onclick = function () { mine = []; save(); draw(); };
+                    $('lockB').onclick = lockIn;
+                } else {
+                    var mineScore = O.soloScore(B, mine);
+                    st.innerHTML = showBest ? 'The best possible: <b>' + bestRes.score + '</b> (stars mark where)' : 'You scored <b>' + mineScore + '</b> of a possible ' + bestRes.score;
+                    a.innerHTML = '<button class="btn" id="bestB">' + (showBest ? 'Show mine' : 'Show the best') + '</button>' + (mode === 'practice' ? '<button class="btn main" id="nextB">New board</button>' : '<button class="btn main" id="resB">Result</button>');
+                    $('bestB').onclick = function () { showBest = !showBest; draw(); };
+                    if ($('nextB')) $('nextB').onclick = function () { startPractice(1 + Math.floor(Math.random() * 99999)); };
+                    if ($('resB')) $('resB').onclick = function () { openDone(); };
+                }
+                return;
+            }
+            // with a friend
+            if (rec.both) {
+                var me = res.scores[0], them = res.scores[1];
+                st.innerHTML = me > them ? '<b>You win ' + me + ' to ' + them + '!</b>' : me < them ? '<b>' + esc(opponent() || 'They') + ' win' + (opponent() ? 's' : '') + ' ' + them + ' to ' + me + '</b>' : '<b>A draw, ' + me + ' each</b>';
+                a.innerHTML = (rec.needSend ? '<button class="btn main" id="sendB">Send the result back</button>' : '<button class="btn main" id="againB">Play again</button>') + '<button class="btn" id="listB">All games</button>';
+                if ($('sendB')) $('sendB').onclick = sendLink;
+                if ($('againB')) $('againB').onclick = rematch;
+                $('listB').onclick = function () { setMode('friends'); };
+            } else if (rec.sent) {
+                st.innerHTML = 'Waiting for ' + esc(opponent() || 'your friend') + ' to place theirs';
+                a.innerHTML = '<button class="btn main" id="sendB">Send the link again</button><button class="btn" id="listB">All games</button>';
+                $('sendB').onclick = sendLink; $('listB').onclick = function () { setMode('friends'); };
+            } else {
+                var first = rec.side === 1;
+                st.innerHTML = full ? (first ? 'Happy? Send it, and they place theirs without seeing yours' : 'Happy? Reveal both sides') : 'Tap ' + (3 - mine.length) + ' more square' + (mine.length === 2 ? '' : 's') + (first ? '' : '. ' + (opponent() ? esc(opponent()) + ' has' : 'They\'ve') + ' placed theirs, hidden');
+                a.innerHTML = '<button class="btn" id="clearB"' + (mine.length ? '' : ' disabled') + '>Clear</button><button class="btn main" id="goB"' + (full ? '' : ' disabled') + '>' + (first ? 'Send to ' + esc(opponent() || 'a friend') : 'Reveal!') + '</button>';
+                $('clearB').onclick = function () { mine = []; draw(); };
+                $('goB').onclick = first ? commitFirst : commitSecond;
+            }
+        }
+        $('board').addEventListener('click', function (e) {
+            var t = e.target.closest('.t'); if (!t || t.disabled) return;
+            var i = +t.dataset.i;
+            if (mode !== 'friends' && locked) return;
+            if (mode === 'friends' && (!rec || rec.both || rec.sent)) return;
+            if (showBest) return;
+            if (theirs.indexOf(i) >= 0 && mode !== 'friends') { toast('A rival tower is already there'); return; }
+            var k = mine.indexOf(i);
+            if (k >= 0) mine.splice(k, 1);
+            else if (mine.length >= 3) { toast('All three are out: tap one to pick it up'); return; }
+            else mine.push(i);
+            if (mode === 'friends' && rec) { rec.draft = mine.slice(); D.save(rec); }
+            save(); draw();
+        });
+
+        // ---------- solo results ----------
+        function starsFor(s, b) { return s >= b ? 3 : s >= b * 0.9 ? 2 : 1; }
+        function starStr(k) { var s = ''; for (var i = 0; i < 3; i++) s += i < k ? '★' : '<i>★</i>'; return s; }
+        function lockIn() {
+            if (mine.length !== 3) return;
+            locked = true; bestRes = O.best(B); save();
+            if (mode === 'daily') {
+                var s = O.soloScore(B, mine), ds = getJSON('outposts_dstats', { last: 0, streak: 0, best: 0, played: 0, perfect: 0 });
+                if (ds.last !== today) { ds.played++; ds.streak = ds.last === today - 1 ? ds.streak + 1 : 1; ds.last = today; ds.best = Math.max(ds.best, ds.streak); if (s >= bestRes.score) ds.perfect++; setJSON('outposts_dstats', ds); }
+                var d = getJSON('outposts_daily', {}); d.score = s; d.best = bestRes.score; setJSON('outposts_daily', d);
+            }
+            draw(); openDone();
+        }
+        function openDone() {
+            var s = O.soloScore(B, mine), b = bestRes.score, st = starsFor(s, b), pct = Math.round(s / b * 100);
+            $('dTitle').textContent = s >= b ? 'The best possible!' : pct >= 90 ? 'So close!' : 'Locked in';
+            $('dStars').innerHTML = starStr(st);
+            if (mode === 'daily') {
+                var ds = getJSON('outposts_dstats', { streak: 0 });
+                $('dText').textContent = 'You scored ' + s + ' of a possible ' + b + ' (' + pct + '%). Streak: ' + ds.streak + ' day' + (ds.streak === 1 ? '' : 's') + '. A new board tomorrow.';
+                $('dMain').textContent = 'Share'; $('dMain').onclick = shareDaily;
+                $('dAlt').textContent = 'Challenge a friend'; $('dAlt').onclick = function () { setMode('friends'); newDuel(); };
+            } else {
+                $('dText').textContent = 'You scored ' + s + ' of a possible ' + b + ' (' + pct + '%).';
+                $('dMain').textContent = 'New board'; $('dMain').onclick = function () { startPractice(1 + Math.floor(Math.random() * 99999)); };
+                $('dAlt').textContent = 'Show the best'; $('dAlt').onclick = function () { closeAll(); showBest = true; draw(); };
+            }
+            open('doneM');
+        }
+        function shareDaily() {
+            var s = O.soloScore(B, mine), b = bestRes.score, st = starsFor(s, b);
+            var text = 'Outposts #' + today + ' 🚩\n' + '⭐'.repeat(st) + '☆'.repeat(3 - st) + '\n' + s + ' of a possible ' + b + ' (' + Math.round(s / b * 100) + '%)';
+            share(text, location.origin + location.pathname + '?mode=daily');
+        }
+        function share(text, url) {
+            if (navigator.share) navigator.share({ title: 'Outposts', text: text, url: url }).catch(function () { /* cancelled */ });
+            else { try { navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('Copied: paste it anywhere'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); } }
+        }
+
+        // ---------- friends ----------
+        // a game record: { id, side, a, b, moves (link text: 3 picks from side 1, then 3 from side 2, lightly scrambled), sent, both, needSend }
+        function opponent() { return rec ? (rec.side === 1 ? rec.b : rec.a) : ''; }
+        function seedOf(r) { return O.seedFromId(r.id); }
+        function picksOf(r, side) { var codes = D.decodeMoves(r.moves) || [], part = side === 1 ? codes.slice(0, 3) : codes.slice(3, 6); return part.length === 3 ? O.unscramble(part, seedOf(r), side) : []; }
+        function openDuel(r) {
+            rec = r; mode = 'friends';
+            document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === 'friends'); });
+            $('friends').classList.remove('on'); $('play').classList.add('on');
+            B = O.make(seedOf(r)); B.rivals = [];
+            mine = picksOf(r, r.side); theirs = picksOf(r, 3 - r.side);
+            if (!mine.length && r.draft) mine = r.draft.slice();
+            rec.both = mine.length === 3 && theirs.length === 3;
+            $('sub').textContent = 'vs ' + (opponent() || 'a friend');
+            closeAll(); draw();
+        }
+        function needName(then) {
+            if (D.myName()) { then(); return; }
+            $('nameField').value = ''; open('nameM'); setTimeout(function () { $('nameField').focus(); }, 50);
+            $('nameGo').onclick = function () { var n = $('nameField').value.trim(); if (!n) { $('nameField').focus(); return; } D.setMyName(n); closeAll(); then(); };
+        }
+        $('nameCancel').onclick = function () { closeAll(); };
+        function newDuel(friendName) { needName(function () { var r = D.newGame(1, D.myName()); if (friendName) r.b = friendName; D.save(r); openDuel(r); }); }
+        $('newDuel').onclick = function () { newDuel(); };
+        function rematch() { newDuel(opponent()); }
+        function commitFirst() {
+            if (mine.length !== 3) return;
+            rec.moves = D.encodeMoves(O.scramble(mine, seedOf(rec), 1)); rec.sent = true; D.save(rec);
+            sendLink(); draw();
+        }
+        function commitSecond() {
+            if (mine.length !== 3) return;
+            rec.moves = rec.moves.slice(0, 3) + D.encodeMoves(O.scramble(mine, seedOf(rec), 2)); rec.both = true; rec.needSend = true; rec.done = true; D.save(rec);
+            theirs = picksOf(rec, 1); draw();
+            var res = O.claim(B, [mine, theirs]).scores; countResult(res[0], res[1]);
+        }
+        function countResult(me, them) { var st = getJSON('outposts_fstats', { won: 0, lost: 0, drawn: 0 }); if (me > them) st.won++; else if (me < them) st.lost++; else st.drawn++; setJSON('outposts_fstats', st); }
+        function sendLink() {
+            var url = D.link(rec), me = D.myName() || 'Your friend', text;
+            if (rec.both) { var res = O.claim(B, [mine, theirs]).scores; text = 'Outposts: the land is shared out! ' + me + ' ' + res[0] + ', ' + (opponent() || 'you') + ' ' + res[1] + '. See the board:'; }
+            else text = me + ' has placed three outposts on a new board in Outposts. Place yours, without seeing theirs:';
+            rec.needSend = false; D.save(rec);
+            D.share('Outposts', text, url).then(function (how) { if (how === 'copied') toast('Link copied: paste it to your friend'); else if (how === 'failed') toast('Couldn\'t share: copy the address instead', 2500); });
+            draw();
+        }
+        function drawDuels() {
+            var all = D.all(), ids = Object.keys(all).sort(function (x, y) { return all[y].updated - all[x].updated; });
+            $('duelList').innerHTML = ids.map(function (id) {
+                var r = all[id], opp = (r.side === 1 ? r.b : r.a) || 'A friend', codes = (D.decodeMoves(r.moves) || []).length;
+                var st = codes >= 6 ? 'Finished: tap to see' : r.sent ? 'Waiting for them' : codes === 3 && r.side === 2 ? 'Your turn to place' : 'Your turn to place';
+                var mineTurn = !(codes >= 6) && !r.sent;
+                return '<button class="duel' + (mineTurn ? ' mine' : '') + '" data-id="' + id + '"><span class="who"><b>vs ' + esc(opp) + '</b><span>' + st + '</span></span><span class="x" role="button" aria-label="Remove this game" data-x="' + id + '">✕</span></button>';
+            }).join('') || '<p style="margin-top:10px">No games yet.</p>';
+            var fs = getJSON('outposts_fstats', null);
+            if (fs) $('duelList').innerHTML += '<p style="margin-top:10px">Your record: ' + fs.won + ' won, ' + fs.lost + ' lost, ' + fs.drawn + ' drawn</p>';
+        }
+        $('duelList').addEventListener('click', function (e) {
+            var x = e.target.closest('[data-x]'); if (x) { e.stopPropagation(); D.remove(x.dataset.x); drawDuels(); return; }
+            var b = e.target.closest('.duel'); if (b) openDuel(D.get(b.dataset.id));
+        });
+        // opened from a friend's link
+        function arrived(L) {
+            if (L.broken || L.moves.length % 3) { toast('That link looks broken', 2500); return; }
+            var r = D.get(L.id);
+            if (!r) {
+                // a new game for this phone: we're whichever side hasn't played yet
+                if (L.moves.length >= 6) { r = { id: L.id, side: 2, a: L.a, b: L.b, moves: L.m, done: true }; }
+                else r = { id: L.id, side: 2, a: L.a, b: L.b, moves: L.m, done: false };
+                needName(function () { r.b = r.b || D.myName(); D.save(r); openDuel(r); });
+                return;
+            }
+            if (L.m.length > (r.moves || '').length) { r.moves = L.m; if (L.a) r.a = L.a; if (L.b) r.b = L.b; if (L.m.length >= 6) { r.done = true; r.sent = false; if (r.side === 1 && !r.counted) { r.counted = true; var t = picksOf(r, 2), m = picksOf(r, 1); var sc = O.claim(O.make(seedOf(r)), [m, t]).scores; countResult(sc[0], sc[1]); } } D.save(r); }
+            openDuel(r);
+        }
+
+        // ---------- bits ----------
+        function open(id) { $(id).classList.add('on'); }
+        function closeAll() { document.querySelectorAll('.modal-overlay').forEach(function (m) { m.classList.remove('on'); }); }
+        $('dClose').onclick = closeAll;
+        var toastT = null;
+        function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 1800); }
+        $('helpBtn').onclick = function () { open('helpM'); };
+        $('helpClose').onclick = function () { closeAll(); S.setFlag('outposts_seen', true); };
+
+        window.OutpostsView = { board: function () { return B; }, mine: function () { return mine; }, rec: function () { return rec; } };
+        var q = new URLSearchParams(location.search), L = D.fromLink();
+        if (L) { D.clearLink(); setMode('friends'); arrived(L); }
+        else setMode(q.get('mode') === 'practice' ? 'practice' : q.get('mode') === 'friends' ? 'friends' : 'daily');
+        if (!S.getFlag('outposts_seen') && !L) open('helpM');
+    })();
+    </script>
+</body>
+</html>
