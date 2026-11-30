@@ -1,6 +1,6 @@
 /* Builds Pipewright's puzzles: node tools/make-bank.js  ->  puzzles.js
-   Every puzzle comes from a working pipe that was then scrambled with `par` swaps, and the solver checks that it
-   can't be fixed in fewer. Numbers never change once released: add more only on the end. */
+   Every puzzle comes from a working pipe with its pieces then turned at random. The solver works out the fewest taps
+   that fix it (par), and checks that answer really works. Numbers never change once released: add more only on the end. */
 const P = require('../engine.js'), fs = require('fs'), path = require('path');
 const seen = new Set();
 function take(level, n, firstSeed) {
@@ -9,7 +9,7 @@ function take(level, n, firstSeed) {
         const p = P.make(seed, level); if (!p) continue;
         const e = P.encode(p); if (seen.has(e)) continue;
         const q = P.decode(e);
-        if (!P.won(q, p.answer) || P.won(q, q.cells) || (q.par > 1 && P.canWinIn(q, q.cells, q.par - 1, 5e6))) continue;
+        const sol = P.solve(q); if (!P.won(q, p.answer) || P.won(q, q.cells) || !sol || sol.taps !== q.par || !P.won(q, sol.target)) continue;
         seen.add(e); out.push(e);
     }
     return out;
