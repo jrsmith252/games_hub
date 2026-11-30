@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Pipewright — Game Hub</title>
+    <link rel="stylesheet" href="../../shared/fonts.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --bg: #1b2530; --ink: #eef3f7; --soft: #9fb0bf; --accent: #e0894a; --card: #263443; --line: rgba(255,255,255,0.1); --water: #3aa8ff; --gold: #ffcf5c; }
+        html, body.fs { height: 100%; }
+        body { font-family: 'DM Sans', -apple-system, sans-serif; background: radial-gradient(circle at 50% 0%, #2a3a4b, var(--bg) 65%); color: var(--ink); }
+        body.fs { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0 !important; user-select: none; -webkit-user-select: none; }
+        button { font: inherit; color: inherit; }
+        .top-bar { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); }
+        .icon-btn { width: 44px; height: 44px; border-radius: 14px; border: 0; background: rgba(255,255,255,0.08); color: var(--ink); display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; flex: none; }
+        .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .title-block { flex: 1; text-align: center; min-width: 0; }
+        .game-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.45rem; color: var(--accent); }
+        .sub { font-size: 0.76rem; color: var(--soft); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 0 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+        .seg { display: flex; background: rgba(0,0,0,0.25); border-radius: 12px; padding: 3px; gap: 3px; width: 100%; max-width: 460px; flex: none; }
+        .seg button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: transparent; font-weight: 700; font-size: 0.88rem; color: var(--soft); cursor: pointer; }
+        .seg button.on { background: rgba(255,255,255,0.14); color: var(--ink); }
+        .view { display: none; flex: 1; min-height: 0; width: 100%; flex-direction: column; align-items: center; gap: 8px; }
+        .view.on { display: flex; }
+        #levels { overflow-y: auto; padding-bottom: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; max-width: 460px; }
+        .lv { aspect-ratio: 1; border: 0; border-radius: 14px; background: var(--card); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; }
+        .lv small { font-size: 0.62rem; letter-spacing: 1px; color: var(--gold); }
+        .lv small i { font-style: normal; color: rgba(255,255,255,0.15); }
+        .lv.next { box-shadow: 0 0 0 3px var(--accent); }
+        .lv:disabled { opacity: 0.35; cursor: default; }
+        .band { width: 100%; max-width: 460px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin: 10px 0 2px; }
+        .stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+        #board { display: block; touch-action: none; overflow: visible; }
+        .cell { cursor: pointer; }
+        .cell.bolted { cursor: default; }
+        .piece { transition: transform 0.22s ease; }
+        .wet { transition: opacity 0.18s; }
+        .status { min-height: 22px; font-size: 0.92rem; font-weight: 700; text-align: center; flex: none; color: var(--soft); max-width: 460px; }
+        .status b { color: var(--ink); }
+        .info { display: flex; justify-content: space-between; width: 100%; max-width: 460px; font-weight: 700; font-size: 0.88rem; color: var(--soft); flex: none; }
+        .info b { color: var(--ink); font-size: 1rem; }
+        .actions { display: flex; gap: 8px; width: 100%; max-width: 460px; flex: none; }
+        .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border: 0; border-radius: 16px; font-weight: 800; font-size: 0.95rem; cursor: pointer; background: rgba(255,255,255,0.09); color: var(--ink); text-decoration: none; }
+        .btn:disabled { opacity: 0.4; cursor: default; }
+        .btn.main { background: var(--accent); color: #2a1406; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+        .modal-overlay.on { display: flex; }
+        .modal { width: 100%; max-width: 380px; background: #263443; border: 1px solid var(--line); border-radius: 22px; padding: 20px; text-align: center; }
+        .modal h2 { font-family: 'Fraunces', serif; font-size: 1.4rem; margin-bottom: 4px; }
+        .modal p { color: var(--soft); font-size: 0.92rem; line-height: 1.45; margin: 6px 0; }
+        .modal .btn { width: 100%; margin-top: 10px; flex: none; }
+        .big-stars { font-size: 2rem; letter-spacing: 4px; color: var(--gold); }
+        .big-stars i { font-style: normal; color: rgba(255,255,255,0.15); }
+        .how { text-align: left; margin: 8px 0; }
+        .how li { margin: 0 0 8px 18px; color: var(--soft); font-size: 0.9rem; line-height: 1.4; }
+        .how li b { color: var(--ink); }
+        .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: rgba(0,0,0,0.88); color: #fff; padding: 9px 16px; border-radius: 18px; font-size: 0.9rem; font-weight: 600; z-index: 3000; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+        .toast.on { opacity: 1; }
+        :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .piece, .wet { transition: none; } }
+    </style>
+    <meta name="theme-color" content="#1b2530">
+    <meta name="hub-root" content="../../">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icons/icon-192.png">
+    <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+    <link rel="stylesheet" href="../../shared/base.css">
+    <script src="../../shared/hub.js"></script>
+</head>
+<body class="fs">
+    <header class="top-bar">
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <div class="title-block"><div class="game-title">Pipewright</div><div class="sub" id="sub">Swap the pipes, get the water through</div></div>
+        <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5v.01"/></svg></button>
+    </header>
+    <main>
+        <div class="seg" id="modeSeg"><button data-m="levels">Levels</button><button data-m="daily">Daily</button></div>
+        <section class="view" id="levels"><div id="levelGrid" style="width:100%;display:flex;flex-direction:column;align-items:center"></div></section>
+        <section class="view" id="play">
+            <div class="stage" id="stage"><svg id="board" role="grid" aria-label="The pipes"></svg></div>
+            <div class="status" id="status" aria-live="polite"></div>
+            <div class="info"><span>Swaps: <b id="swapN">0</b></span><span id="parTxt"></span></div>
+            <div class="actions">
+                <button class="btn" id="undoBtn">↶ Undo</button>
+                <button class="btn" id="restartBtn">Restart</button>
+                <button class="btn" id="hintBtn">Hint</button>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-overlay" id="doneM"><div class="modal">
+        <h2 id="dTitle"></h2>
+        <div class="big-stars" id="dStars"></div>
+        <p id="dText"></p>
+        <button class="btn main" id="dMain"></button>
+        <button class="btn" id="dAlt"></button>
+        <button class="btn" id="dClose">Look at the pipes</button>
+    </div></div>
+    <div class="modal-overlay" id="helpM"><div class="modal">
+        <h2>How to play</h2>
+        <ul class="how">
+            <li>Water comes in from the <b>tap</b> on the left. Get it to every <b>outlet</b> round the edge.</li>
+            <li><b>Tap a pipe, then tap another</b> to swap them over (or drag one onto the other). Pieces with <b>bolts</b> in the corners can't move.</li>
+            <li>You'll see the water flow as you go. Any open end it reaches that doesn't join another pipe <b>leaks</b>: no leaks allowed.</li>
+            <li>Par is the fewest swaps it can be done in. Undo is free, but every swap counts towards your stars. Every puzzle has been checked by a solver.</li>
+        </ul>
+        <button class="btn main" id="helpClose">Got it</button>
+    </div></div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="engine.js"></script>
+    <script src="puzzles.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var E = window.Pipewright, LEVELS = window.PIPEWRIGHT_LEVELS, DAILY = window.PIPEWRIGHT_DAILY, S = window.HubStorage;
+        var $ = function (id) { return document.getElementById(id); };
+        function getJSON(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+        function setJSON(k, v) { S.setString(k, JSON.stringify(v)); }
+        var today = Math.max(1, E.dayNumber());
+        var prog = getJSON('pipewright_progress', null); if (!prog || typeof prog !== 'object') prog = { unlocked: 1, stars: {} };
+        if (!prog.stars) prog.stars = {}; prog.unlocked = Math.max(1, Math.min(LEVELS.length, prog.unlocked | 0));
+        function saveProg() { setJSON('pipewright_progress', prog); }
+        var q = new URLSearchParams(location.search);
+        var mode = q.get('mode') === 'daily' ? 'daily' : 'levels';
+        var P = null, levelNo = 0, cells = null, history = [], swaps = 0, hints = 0, won = false, sel = -1, hintPair = null, busy = false, lastWet = {};
+
+        // ---------- views ----------
+        function setMode(m) {
+            mode = m; closeAll();
+            document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+            if (m === 'levels') { $('levels').classList.add('on'); $('play').classList.remove('on'); drawLevels(); $('sub').textContent = LEVELS.length + ' levels'; }
+            else startDaily();
+        }
+        $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !busy) setMode(b.dataset.m); });
+        function bandName(n) { return n <= 10 ? 'First swaps' : n <= 35 ? 'Easy' : n <= 65 ? 'Medium' : n <= 85 ? 'Hard' : 'Expert'; }
+        function starStr(k) { var s = ''; for (var i = 0; i < 3; i++) s += i < k ? '★' : '<i>★</i>'; return s; }
+        function drawLevels() {
+            var h = '', band = '';
+            for (var n = 1; n <= LEVELS.length; n++) {
+                var b = bandName(n);
+                if (b !== band) { if (band) h += '</div>'; band = b; h += '<div class="band">' + b + '</div><div class="grid">'; }
+                var st = prog.stars[n] | 0, locked = n > prog.unlocked;
+                h += locked ? '<button class="lv" disabled aria-label="Level ' + n + ', locked">' + n + '</button>'
+                    : '<button class="lv' + (n === prog.unlocked && !st ? ' next' : '') + '" data-n="' + n + '" aria-label="Level ' + n + ', ' + st + ' stars">' + n + '<small>' + starStr(st) + '</small></button>';
+            }
+            $('levelGrid').innerHTML = h + '</div>';
+            var nx = document.querySelector('.lv.next'); if (nx) nx.scrollIntoView({ block: 'center' });
+        }
+        $('levelGrid').addEventListener('click', function (e) { var b = e.target.closest('.lv'); if (b && b.dataset.n) startLevel(+b.dataset.n); });
+        function startLevel(n) { levelNo = n; P = E.decode(LEVELS[n - 1]); begin(null); $('sub').textContent = 'Level ' + n + ' · ' + bandName(n); }
+        function startDaily() {
+            levelNo = 0; P = E.decode(DAILY[(today - 1) % DAILY.length]);
+            var d = getJSON('pipewright_daily', null); begin(d && d.day === today ? d : null); $('sub').textContent = 'Daily #' + today;
+        }
+        function begin(saved) {
+            closeAll(); $('levels').classList.remove('on'); $('play').classList.add('on');
+            cells = P.cells.slice(); history = []; swaps = 0; hints = 0; won = false; sel = -1; hintPair = null; lastWet = {};
+            if (saved && Array.isArray(saved.cells) && saved.cells.length === cells.length) { cells = saved.cells; swaps = saved.swaps | 0; hints = saved.hints | 0; won = !!saved.won; }
+            $('parTxt').textContent = 'Par ' + P.par;
+            layout(); draw(true); status();
+            if (won) setTimeout(openDone, 200);
+        }
+        function save() { if (mode === 'daily') setJSON('pipewright_daily', { day: today, cells: cells, swaps: swaps, hints: hints, won: won }); }
+
+        // ---------- drawing ----------
+        var NS = 'http://www.w3.org/2000/svg', U = 100, PAD = 70;
+        function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+        function layout() {
+            var st = $('stage'), aw = st.clientWidth, ah = st.clientHeight, vw = P.w * U + PAD * 2, vh = P.h * U + PAD * 2;
+            var k = Math.min(aw / vw, ah / vh, 1.2), s = $('board');
+            s.setAttribute('viewBox', (-PAD) + ' ' + (-PAD) + ' ' + vw + ' ' + vh);
+            s.style.width = Math.floor(vw * k) + 'px'; s.style.height = Math.floor(vh * k) + 'px';
+        }
+        window.addEventListener('resize', function () { if (P && $('play').classList.contains('on')) { layout(); draw(false); } });
+        function xy(i) { return { x: (i % P.w) * U, y: Math.floor(i / P.w) * U }; }
+        var ENDS = { 1: [50, 0], 2: [100, 50], 4: [50, 100], 8: [0, 50] };
+        function pipePath(m) {
+            // a line from the middle to each open side
+            var d = ''; [1, 2, 4, 8].forEach(function (b) { if (m & b) d += 'M50 50 L' + ENDS[b][0] + ' ' + ENDS[b][1] + ' '; });
+            return d;
+        }
+        function draw(fresh) {
+            var s = $('board'); s.innerHTML = '';
+            var f = E.flow(P, cells), wet = {}; f.wet.forEach(function (i, k) { wet[i] = k + 1; });
+            // frame
+            el('rect', { x: -14, y: -14, width: P.w * U + 28, height: P.h * U + 28, rx: 18, fill: '#121a22', stroke: '#3b4c5e', 'stroke-width': 4 }, s);
+            // the tap
+            var ty = P.tap * U + 50;
+            el('rect', { x: -66, y: ty - 16, width: 56, height: 32, rx: 6, fill: '#8b5a2b' }, s);
+            el('rect', { x: -60, y: ty - 34, width: 14, height: 22, rx: 3, fill: '#b9c4cf' }, s);
+            el('rect', { x: -66, y: ty - 40, width: 26, height: 8, rx: 4, fill: '#d6453d' }, s);
+            el('rect', { x: -50, y: ty - 8, width: 40, height: 16, fill: '#3aa8ff' }, s);
+            // outlets
+            var reached = {}; f.reached.forEach(function (k) { reached[k] = true; });
+            P.outlets.forEach(function (o, k) {
+                var c = xy(o.i), cx = c.x + 50, cy = c.y + 50, ox = o.d === 2 ? c.x + 100 + 12 : o.d === 8 ? c.x - 12 : cx, oy = o.d === 4 ? c.y + 100 + 12 : o.d === 1 ? c.y - 12 : cy;
+                var full = reached[k] && f.won;
+                var g = el('g', {}, s), wv = o.d === 1 || o.d === 4;
+                el('rect', { x: ox - (wv ? 26 : 22), y: oy - (wv ? 22 : 26), width: wv ? 52 : 44, height: wv ? 44 : 52, rx: 10, fill: full ? '#3aa8ff' : reached[k] ? '#2b78b8' : '#2c3a48', stroke: '#9fb0bf', 'stroke-width': 4 }, g);
+                el('text', { x: ox, y: oy + 9, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 800, fill: full ? '#fff' : '#9fb0bf' }, g).textContent = full ? '✓' : 'Out';
+                if (!full) g.lastChild.setAttribute('font-size', 18);
+            });
+            // pieces
+            for (var i = 0; i < cells.length; i++) {
+                var c2 = xy(i), m = cells[i], b = P.bolted[i], g2 = el('g', { class: 'cell' + (b ? ' bolted' : ''), 'data-i': i, role: 'gridcell', tabindex: b ? -1 : 0, 'aria-label': label(i, m, b, wet[i]) }, s);
+                var inner = el('g', { class: 'piece', transform: 'translate(' + c2.x + ' ' + c2.y + ')' }, g2);
+                el('rect', { x: 4, y: 4, width: 92, height: 92, rx: 12, fill: b ? '#3a4552' : (i === sel ? '#4b6a86' : '#2b3947'), stroke: i === sel ? '#ffcf5c' : (hintPair && hintPair.indexOf(i) >= 0 ? '#ffcf5c' : 'rgba(255,255,255,0.08)'), 'stroke-width': i === sel || (hintPair && hintPair.indexOf(i) >= 0) ? 7 : 2, 'stroke-dasharray': hintPair && hintPair.indexOf(i) >= 0 && i !== sel ? '10 7' : 'none' }, inner);
+                if (b) [[14, 14], [86, 14], [14, 86], [86, 86]].forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: 5, fill: '#7d8a98', stroke: '#222c36', 'stroke-width': 2 }, inner); });
+                if (m) {
+                    var d = pipePath(m);
+                    el('path', { d: d, stroke: '#4a2c14', 'stroke-width': 34, fill: 'none' }, inner);
+                    el('circle', { cx: 50, cy: 50, r: 17, fill: '#4a2c14' }, inner);
+                    el('path', { d: d, stroke: b ? '#a77a4c' : '#c98549', 'stroke-width': 26, fill: 'none' }, inner);
+                    el('circle', { cx: 50, cy: 50, r: 13, fill: b ? '#a77a4c' : '#c98549' }, inner);
+                    el('path', { d: d, stroke: '#151d25', 'stroke-width': 13, 'stroke-linecap': 'round', fill: 'none' }, inner);
+                    if (wet[i]) {
+                        var wp = el('path', { class: 'wet', d: d, stroke: '#3aa8ff', 'stroke-width': 13, 'stroke-linecap': 'round', fill: 'none' }, inner);
+                        if (!lastWet[i] && !fresh) { wp.style.opacity = 0; wp.style.transitionDelay = (wet[i] * 45) + 'ms'; requestAnimationFrame(function (w) { return function () { requestAnimationFrame(function () { w.style.opacity = 1; }); }; }(wp)); }
+                    }
+                    // collars where a pipe meets the edge of its square
+                    [1, 2, 4, 8].forEach(function (bit) { if (!(m & bit)) return; var e2 = ENDS[bit], hz = bit === 1 || bit === 4; el('rect', { x: e2[0] - (hz ? 19 : 4) + (bit === 2 ? -4 : 0) + (bit === 8 ? 4 : 0), y: e2[1] - (hz ? 4 : 19) + (bit === 4 ? -4 : 0) + (bit === 1 ? 4 : 0), width: hz ? 38 : 8, height: hz ? 8 : 38, rx: 2, fill: '#8f5a2c' }, inner); });
+                }
+            }
+            // leaks
+            if (!f.won) f.leaks.forEach(function (lk) {
+                var c3 = xy(lk.i), e3 = ENDS[lk.d], lx = c3.x + e3[0] + (lk.d === 2 ? 4 : lk.d === 8 ? -4 : 0), ly = c3.y + e3[1] + (lk.d === 4 ? 4 : lk.d === 1 ? -4 : 0);
+                if (lk.tap) { lx = -10; ly = P.tap * U + 50; }
+                el('text', { x: lx, y: ly + 11, 'text-anchor': 'middle', 'font-size': 32, 'pointer-events': 'none' }, s).textContent = '💦';
+            });
+            lastWet = wet;
+            return f;
+        }
+        function label(i, m, b, w) {
+            var names = { 0: 'empty', 5: 'straight, up and down', 10: 'straight, across', 3: 'bend, up and right', 6: 'bend, right and down', 12: 'bend, down and left', 9: 'bend, left and up', 7: 'T, open up, right and down', 14: 'T, open right, down and left', 13: 'T, open up, down and left', 11: 'T, open up, right and left', 15: 'cross' };
+            return 'Row ' + (Math.floor(i / P.w) + 1) + ', column ' + (i % P.w + 1) + ': ' + names[m] + (b ? ', bolted' : '') + (w ? ', has water' : '') + (i === sel ? ', picked up' : '');
+        }
+
+        // ---------- swapping ----------
+        var down = -1;
+        // where the finger is now (a touch keeps reporting the square it started on, so look it up)
+        function cellAt(e) { var t = document.elementFromPoint(e.clientX, e.clientY), g = t && t.closest && t.closest('.cell'); return g ? +g.dataset.i : -1; }
+        $('board').addEventListener('pointerdown', function (e) { down = cellAt(e); });
+        $('board').addEventListener('pointerup', function (e) {
+            var up = cellAt(e), d = down; down = -1;
+            if (d < 0 || up < 0) return;
+            if (d !== up && !P.bolted[d] && !P.bolted[up]) { sel = -1; doSwap(d, up); return; }
+            if (d === up) tapCell(up);
+        });
+        $('board').addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var g = e.target.closest('.cell'); if (!g) return; e.preventDefault(); tapCell(+g.dataset.i, true); });
+        function tapCell(i, kb) {
+            if (busy || won) return;
+            if (P.bolted[i]) { toast('That one\'s bolted down'); return; }
+            if (sel < 0) { sel = i; draw(false); status(); }
+            else if (sel === i) { sel = -1; draw(false); status(); }
+            else { var a = sel; sel = -1; doSwap(a, i); }
+            if (kb) { var g = document.querySelector('.cell[data-i="' + i + '"]'); if (g) g.focus(); }
+        }
+        function doSwap(a, b) {
+            if (busy || won || P.bolted[a] || P.bolted[b]) return;
+            if (cells[a] === cells[b]) { toast('Those two are the same piece'); draw(false); status(); return; }
+            busy = true;
+            // slide the two pieces past each other, then redraw
+            var ga = document.querySelector('.cell[data-i="' + a + '"] .piece'), gb = document.querySelector('.cell[data-i="' + b + '"] .piece'), pa = xy(a), pb = xy(b);
+            var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (ga && gb && !reduce) { ga.parentNode.parentNode.appendChild(ga.parentNode); ga.setAttribute('transform', 'translate(' + pb.x + ' ' + pb.y + ')'); gb.setAttribute('transform', 'translate(' + pa.x + ' ' + pa.y + ')'); }
+            setTimeout(function () {
+                history.push(cells.slice()); var t = cells[a]; cells[a] = cells[b]; cells[b] = t; swaps++; hintPair = null; busy = false;
+                var f = draw(false); won = f.won; save(); status();
+                if (won) setTimeout(finish, 650);
+            }, reduce ? 10 : 240);
+        }
+        $('undoBtn').onclick = function () { if (busy || won || !history.length) return; cells = history.pop(); sel = -1; hintPair = null; save(); draw(false); status(); };
+        $('restartBtn').onclick = function () { if (busy || won || !history.length) return; cells = history[0]; history = []; sel = -1; hintPair = null; save(); draw(false); status(); };
+        function status() {
+            $('swapN').textContent = swaps;
+            $('undoBtn').disabled = busy || won || !history.length; $('restartBtn').disabled = busy || won || !history.length; $('hintBtn').disabled = busy || won;
+            var f = E.flow(P, cells), st = $('status');
+            if (won) st.innerHTML = '<b>Water\'s through!</b>';
+            else if (sel >= 0) st.textContent = 'Now tap the piece to swap it with';
+            else if (f.leaks.length) st.textContent = f.leaks.length === 1 ? 'One leak' : f.leaks.length + ' leaks';
+            else st.textContent = 'Not every outlet has water yet';
+        }
+
+        // ---------- hint ----------
+        $('hintBtn').onclick = function () {
+            if (busy || won) return;
+            $('hintBtn').disabled = true; $('status').textContent = 'Thinking…';
+            setTimeout(function () {
+                var pair = null; try { pair = E.nextSwap(P, cells, 3); } catch (e) { pair = null; }
+                if (!pair) { toast('No quick fix from here: try Restart', 2200); status(); return; }
+                hints++; hintPair = pair; sel = -1; draw(false); status(); $('status').textContent = 'Swap the two marked pieces';
+            }, 30);
+        };
+
+        // ---------- done ----------
+        function starsFor() { var s = swaps <= P.par ? 3 : swaps <= P.par + 2 ? 2 : 1; if (hints) s = Math.min(s, 2); return s; }
+        function finish() {
+            var stars = starsFor();
+            if (mode === 'levels') { if (stars > (prog.stars[levelNo] | 0)) prog.stars[levelNo] = stars; if (levelNo < LEVELS.length && prog.unlocked <= levelNo) prog.unlocked = levelNo + 1; saveProg(); }
+            else { save(); var ds = getJSON('pipewright_dstats', { last: 0, streak: 0, best: 0, solved: 0 }); if (ds.last !== today) { ds.solved++; ds.streak = ds.last === today - 1 ? ds.streak + 1 : 1; ds.last = today; ds.best = Math.max(ds.best, ds.streak); setJSON('pipewright_dstats', ds); } }
+            openDone();
+        }
+        function openDone() {
+            var stars = starsFor();
+            $('dTitle').textContent = stars === 3 ? 'Perfect plumbing!' : 'Water\'s through!';
+            $('dStars').innerHTML = starStr(stars);
+            var what = swaps + ' swap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '') + '.';
+            if (mode === 'levels') {
+                $('dText').textContent = what + (stars < 3 ? ' Do it in ' + P.par + (hints ? ' without hints' : '') + ' for three stars.' : '');
+                var nx = levelNo < LEVELS.length;
+                $('dMain').textContent = nx ? 'Next level →' : 'All levels done!'; $('dMain').onclick = function () { if (nx) startLevel(levelNo + 1); else setMode('levels'); };
+                $('dAlt').textContent = 'All levels'; $('dAlt').onclick = function () { setMode('levels'); };
+            } else {
+                var ds = getJSON('pipewright_dstats', { streak: 0 });
+                $('dText').textContent = what + ' Streak: ' + ds.streak + ' day' + (ds.streak === 1 ? '' : 's') + '. A new one tomorrow.';
+                $('dMain').textContent = 'Share'; $('dMain').onclick = share;
+                $('dAlt').textContent = 'Play the levels'; $('dAlt').onclick = function () { setMode('levels'); };
+            }
+            $('doneM').classList.add('on');
+        }
+        function share() {
+            var st = starsFor(), text = 'Pipewright #' + today + ' 🔧\n' + '⭐'.repeat(st) + '☆'.repeat(3 - st) + '\n' + swaps + ' swap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '');
+            var url = location.origin + location.pathname + '?mode=daily';
+            if (navigator.share) navigator.share({ title: 'Pipewright', text: text, url: url }).catch(function () { /* cancelled */ });
+            else { try { navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('Copied: paste it anywhere'); }); } catch (e) { toast('Couldn\'t copy'); } }
+        }
+        $('dClose').onclick = function () { $('doneM').classList.remove('on'); };
+
+        function closeAll() { document.querySelectorAll('.modal-overlay').forEach(function (m) { m.classList.remove('on'); }); }
+        document.querySelectorAll('.modal-overlay').forEach(function (m) { m.addEventListener('click', function (e) { if (e.target === m) m.classList.remove('on'); }); });
+        var toastT = null;
+        function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 1800); }
+        $('helpBtn').onclick = function () { $('helpM').classList.add('on'); };
+        $('helpClose').onclick = function () { $('helpM').classList.remove('on'); S.setFlag('pipewright_seen', true); };
+        if (window.HubNoSwipeBack) window.HubNoSwipeBack($('board'), { onBlocked: function () { toast('Tap ‹ at the top left to leave the game', 2200); } });
+
+        window.PipewrightView = { state: function () { return { P: P, cells: cells, won: won, swaps: swaps }; } };
+        if (mode === 'daily') setMode('daily');
+        else if (!S.getFlag('pipewright_seen')) { setMode('levels'); startLevel(Math.min(prog.unlocked, LEVELS.length)); $('helpM').classList.add('on'); }
+        else setMode('levels');
+    })();
+    </script>
+</body>
+</html>
