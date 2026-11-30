@@ -33,7 +33,7 @@
         .lv:disabled { opacity: 0.35; cursor: default; }
         .band { width: 100%; max-width: 460px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); margin: 10px 0 2px; }
         .stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
-        #board { display: block; touch-action: none; overflow: visible; }
+        #board { display: block; touch-action: manipulation; overflow: visible; }
         .cell { cursor: pointer; }
         .cell.bolted { cursor: default; }
         .piece { transition: transform 0.22s ease; }
@@ -76,7 +76,7 @@
 <body class="fs">
     <header class="top-bar">
         <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
-        <div class="title-block"><div class="game-title">Pipewright</div><div class="sub" id="sub">Swap the pipes, get the water through</div></div>
+        <div class="title-block"><div class="game-title">Pipewright</div><div class="sub" id="sub">Turn the pipes, get the water through</div></div>
         <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5v.01"/></svg></button>
     </header>
     <main>
@@ -85,7 +85,7 @@
         <section class="view" id="play">
             <div class="stage" id="stage"><svg id="board" role="grid" aria-label="The pipes"></svg></div>
             <div class="status" id="status" aria-live="polite"></div>
-            <div class="info"><span>Swaps: <b id="swapN">0</b></span><span id="parTxt"></span></div>
+            <div class="info"><span>Taps: <b id="swapN">0</b></span><span id="parTxt"></span></div>
             <div class="actions">
                 <button class="btn" id="undoBtn">↶ Undo</button>
                 <button class="btn" id="restartBtn">Restart</button>
@@ -106,9 +106,9 @@
         <h2>How to play</h2>
         <ul class="how">
             <li>Water comes in from the <b>tap</b> on the left. Get it to every <b>outlet</b> round the edge.</li>
-            <li><b>Tap a pipe, then tap another</b> to swap them over (or drag one onto the other). Pieces with <b>bolts</b> in the corners can't move.</li>
+            <li><b>Tap a pipe</b> to turn it a quarter turn clockwise. Pieces with <b>bolts</b> in the corners can't turn.</li>
             <li>You'll see the water flow as you go. Any open end it reaches that doesn't join another pipe <b>leaks</b>: no leaks allowed.</li>
-            <li>Par is the fewest swaps it can be done in. Undo is free, but every swap counts towards your stars. Every puzzle has been checked by a solver.</li>
+            <li>Par is the fewest taps it can be done in, worked out by a solver. Undo is free, but every tap counts towards your stars.</li>
         </ul>
         <button class="btn main" id="helpClose">Got it</button>
     </div></div>
@@ -130,6 +130,7 @@
         var q = new URLSearchParams(location.search);
         var mode = q.get('mode') === 'daily' ? 'daily' : 'levels';
         var P = null, levelNo = 0, cells = null, history = [], swaps = 0, hints = 0, won = false, sel = -1, hintPair = null, busy = false, lastWet = {};
+        // (swaps counts taps: the game used to swap pieces)
 
         // ---------- views ----------
         function setMode(m) {
@@ -139,7 +140,7 @@
             else startDaily();
         }
         $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !busy) setMode(b.dataset.m); });
-        function bandName(n) { return n <= 10 ? 'First swaps' : n <= 35 ? 'Easy' : n <= 65 ? 'Medium' : n <= 85 ? 'Hard' : 'Expert'; }
+        function bandName(n) { return n <= 10 ? 'First turns' : n <= 35 ? 'Easy' : n <= 65 ? 'Medium' : n <= 85 ? 'Hard' : 'Expert'; }
         function starStr(k) { var s = ''; for (var i = 0; i < 3; i++) s += i < k ? '★' : '<i>★</i>'; return s; }
         function drawLevels() {
             var h = '', band = '';
@@ -157,7 +158,7 @@
         function startLevel(n) { levelNo = n; P = E.decode(LEVELS[n - 1]); begin(null); $('sub').textContent = 'Level ' + n + ' · ' + bandName(n); }
         function startDaily() {
             levelNo = 0; P = E.decode(DAILY[(today - 1) % DAILY.length]);
-            var d = getJSON('pipewright_daily', null); begin(d && d.day === today ? d : null); $('sub').textContent = 'Daily #' + today;
+            var d = getJSON('pipewright_daily2', null); begin(d && d.day === today ? d : null); $('sub').textContent = 'Daily #' + today;
         }
         function begin(saved) {
             closeAll(); $('levels').classList.remove('on'); $('play').classList.add('on');
@@ -167,7 +168,7 @@
             layout(); draw(true); status();
             if (won) setTimeout(openDone, 200);
         }
-        function save() { if (mode === 'daily') setJSON('pipewright_daily', { day: today, cells: cells, swaps: swaps, hints: hints, won: won }); }
+        function save() { if (mode === 'daily') setJSON('pipewright_daily2', { day: today, cells: cells, swaps: swaps, hints: hints, won: won }); }
 
         // ---------- drawing ----------
         var NS = 'http://www.w3.org/2000/svg', U = 100, PAD = 70;
@@ -242,39 +243,24 @@
             return 'Row ' + (Math.floor(i / P.w) + 1) + ', column ' + (i % P.w + 1) + ': ' + names[m] + (b ? ', bolted' : '') + (w ? ', has water' : '') + (i === sel ? ', picked up' : '');
         }
 
-        // ---------- swapping ----------
-        var down = -1;
-        // where the finger is now (a touch keeps reporting the square it started on, so look it up)
-        function cellAt(e) { var t = document.elementFromPoint(e.clientX, e.clientY), g = t && t.closest && t.closest('.cell'); return g ? +g.dataset.i : -1; }
-        $('board').addEventListener('pointerdown', function (e) { down = cellAt(e); });
-        $('board').addEventListener('pointerup', function (e) {
-            var up = cellAt(e), d = down; down = -1;
-            if (d < 0 || up < 0) return;
-            if (d !== up && !P.bolted[d] && !P.bolted[up]) { sel = -1; doSwap(d, up); return; }
-            if (d === up) tapCell(up);
-        });
+        // ---------- turning ----------
+        $('board').addEventListener('click', function (e) { var g = e.target.closest('.cell'); if (g) tapCell(+g.dataset.i); });
         $('board').addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var g = e.target.closest('.cell'); if (!g) return; e.preventDefault(); tapCell(+g.dataset.i, true); });
         function tapCell(i, kb) {
             if (busy || won) return;
             if (P.bolted[i]) { toast('That one\'s bolted down'); return; }
-            if (sel < 0) { sel = i; draw(false); status(); }
-            else if (sel === i) { sel = -1; draw(false); status(); }
-            else { var a = sel; sel = -1; doSwap(a, i); }
-            if (kb) { var g = document.querySelector('.cell[data-i="' + i + '"]'); if (g) g.focus(); }
-        }
-        function doSwap(a, b) {
-            if (busy || won || P.bolted[a] || P.bolted[b]) return;
-            if (cells[a] === cells[b]) { toast('Those two are the same piece'); draw(false); status(); return; }
+            if (!cells[i] || cells[i] === 15) { toast(cells[i] ? 'A cross looks the same every way round' : 'Nothing to turn there'); return; }
             busy = true;
-            // slide the two pieces past each other, then redraw
-            var ga = document.querySelector('.cell[data-i="' + a + '"] .piece'), gb = document.querySelector('.cell[data-i="' + b + '"] .piece'), pa = xy(a), pb = xy(b);
-            var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (ga && gb && !reduce) { ga.parentNode.parentNode.appendChild(ga.parentNode); ga.setAttribute('transform', 'translate(' + pb.x + ' ' + pb.y + ')'); gb.setAttribute('transform', 'translate(' + pa.x + ' ' + pa.y + ')'); }
-            setTimeout(function () {
-                history.push(cells.slice()); var t = cells[a]; cells[a] = cells[b]; cells[b] = t; swaps++; hintPair = null; busy = false;
+            var inner = document.querySelector('.cell[data-i="' + i + '"] .piece'), c = xy(i), t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 140;
+            (function spin(t) {
+                var u = Math.min(1, (t - t0) / dur);
+                if (inner) inner.setAttribute('transform', 'translate(' + c.x + ' ' + c.y + ') rotate(' + (90 * u) + ' 50 50)');
+                if (u < 1) { requestAnimationFrame(spin); return; }
+                history.push(cells.slice()); cells[i] = E.rot(cells[i]); swaps++; hintPair = null; busy = false;
                 var f = draw(false); won = f.won; save(); status();
+                if (kb) { var g = document.querySelector('.cell[data-i="' + i + '"]'); if (g) g.focus(); }
                 if (won) setTimeout(finish, 650);
-            }, reduce ? 10 : 240);
+            })(t0);
         }
         $('undoBtn').onclick = function () { if (busy || won || !history.length) return; cells = history.pop(); sel = -1; hintPair = null; save(); draw(false); status(); };
         $('restartBtn').onclick = function () { if (busy || won || !history.length) return; cells = history[0]; history = []; sel = -1; hintPair = null; save(); draw(false); status(); };
@@ -283,7 +269,6 @@
             $('undoBtn').disabled = busy || won || !history.length; $('restartBtn').disabled = busy || won || !history.length; $('hintBtn').disabled = busy || won;
             var f = E.flow(P, cells), st = $('status');
             if (won) st.innerHTML = '<b>Water\'s through!</b>';
-            else if (sel >= 0) st.textContent = 'Now tap the piece to swap it with';
             else if (f.leaks.length) st.textContent = f.leaks.length === 1 ? 'One leak' : f.leaks.length + ' leaks';
             else st.textContent = 'Not every outlet has water yet';
         }
@@ -293,14 +278,14 @@
             if (busy || won) return;
             $('hintBtn').disabled = true; $('status').textContent = 'Thinking…';
             setTimeout(function () {
-                var pair = null; try { pair = E.nextSwap(P, cells, 3); } catch (e) { pair = null; }
-                if (!pair) { toast('No quick fix from here: try Restart', 2200); status(); return; }
-                hints++; hintPair = pair; sel = -1; draw(false); status(); $('status').textContent = 'Swap the two marked pieces';
+                var i = -1; try { i = E.nextTap(P, cells); } catch (e) { i = -1; }
+                if (i < 0) { toast('Couldn\'t find a fix from here: try Restart', 2200); status(); return; }
+                hints++; hintPair = [i]; draw(false); status(); $('status').textContent = 'Turn the marked piece';
             }, 30);
         };
 
         // ---------- done ----------
-        function starsFor() { var s = swaps <= P.par ? 3 : swaps <= P.par + 2 ? 2 : 1; if (hints) s = Math.min(s, 2); return s; }
+        function starsFor() { var s = swaps <= P.par ? 3 : swaps <= P.par + 4 ? 2 : 1; if (hints) s = Math.min(s, 2); return s; }
         function finish() {
             var stars = starsFor();
             if (mode === 'levels') { if (stars > (prog.stars[levelNo] | 0)) prog.stars[levelNo] = stars; if (levelNo < LEVELS.length && prog.unlocked <= levelNo) prog.unlocked = levelNo + 1; saveProg(); }
@@ -311,7 +296,7 @@
             var stars = starsFor();
             $('dTitle').textContent = stars === 3 ? 'Perfect plumbing!' : 'Water\'s through!';
             $('dStars').innerHTML = starStr(stars);
-            var what = swaps + ' swap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '') + '.';
+            var what = swaps + ' tap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '') + '.';
             if (mode === 'levels') {
                 $('dText').textContent = what + (stars < 3 ? ' Do it in ' + P.par + (hints ? ' without hints' : '') + ' for three stars.' : '');
                 var nx = levelNo < LEVELS.length;
@@ -326,7 +311,7 @@
             $('doneM').classList.add('on');
         }
         function share() {
-            var st = starsFor(), text = 'Pipewright #' + today + ' 🔧\n' + '⭐'.repeat(st) + '☆'.repeat(3 - st) + '\n' + swaps + ' swap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '');
+            var st = starsFor(), text = 'Pipewright #' + today + ' 🔧\n' + '⭐'.repeat(st) + '☆'.repeat(3 - st) + '\n' + swaps + ' tap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '');
             var url = location.origin + location.pathname + '?mode=daily';
             if (navigator.share) navigator.share({ title: 'Pipewright', text: text, url: url }).catch(function () { /* cancelled */ });
             else { try { navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('Copied: paste it anywhere'); }); } catch (e) { toast('Couldn\'t copy'); } }
@@ -339,8 +324,7 @@
         function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 1800); }
         $('helpBtn').onclick = function () { $('helpM').classList.add('on'); };
         $('helpClose').onclick = function () { $('helpM').classList.remove('on'); S.setFlag('pipewright_seen', true); };
-        if (window.HubNoSwipeBack) window.HubNoSwipeBack($('board'), { onBlocked: function () { toast('Tap ‹ at the top left to leave the game', 2200); } });
-
+        
         window.PipewrightView = { state: function () { return { P: P, cells: cells, won: won, swaps: swaps }; } };
         if (mode === 'daily') setMode('daily');
         else if (!S.getFlag('pipewright_seen')) { setMode('levels'); startLevel(Math.min(prog.unlocked, LEVELS.length)); $('helpM').classList.add('on'); }

@@ -11,8 +11,8 @@ window.HUB_GAMES = [
  {
   "slug": "pipewright",
   "name": "Pipewright",
-  "blurb": "Swap the pipes to get the water through",
-  "about": "Water runs from the tap and spills from any open end. Swap pipe pieces around (bolted ones stay put) until it reaches every outlet with no leaks, in as few swaps as you can. 100 levels and a daily puzzle. Every one is checked by a solver, so par is the true fewest swaps.",
+  "blurb": "Turn the pipes to get the water through",
+  "about": "Water runs from the tap and spills from any open end. Tap pipe pieces to turn them (bolted ones stay put) until it reaches every outlet with no leaks, in as few taps as you can. 100 levels and a daily puzzle. A solver works out every par, so it's the true fewest taps.",
   "icon": "🔧",
   "bg": "linear-gradient(135deg, #e0894a, #23384d)",
   "cat": "puzzle",

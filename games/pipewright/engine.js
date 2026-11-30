@@ -1,8 +1,8 @@
 /* Pipewright: the rules, the solver and the puzzle maker. Shared by the game page and the tools.
 
    A grid of pipe pieces. Each piece is a number: one bit for each side it opens on (N 1, E 2, S 4, W 8). Water comes
-   in from the tap on the left edge. Swap any two pieces (bolted ones can't move) to make the water reach every outlet
-   with no leaks: every open end the water reaches has to join another pipe, or be an outlet.
+   in from the tap on the left edge. Tap a piece to turn it a quarter turn (bolted ones can't turn) until the water reaches every
+   outlet with no leaks: every open end the water reaches has to join another pipe, or be an outlet.
 
    Puzzle: { w, h, cells: [w*h pieces], bolted: [w*h 0/1], tap: row on the left edge, outlets: [{ i: cell, d: side bit }], par } */
 (function (root) {
@@ -39,46 +39,77 @@
     function outletAt(p, i, d) { for (var k = 0; k < p.outlets.length; k++) if (p.outlets[k].i === i && p.outlets[k].d === d) return k; return -1; }
     function won(p, cells) { return flow(p, cells).won; }
 
-    // ---------- solving: is there a win in at most n swaps? ----------
-    function movable(p) { var o = []; for (var i = 0; i < p.cells.length; i++) if (!p.bolted[i]) o.push(i); return o; }
-    function canWinIn(p, cells, n, budget) {
-        var mv = movable(p), seen = {}, count = { n: 0 }, b = budget || 5e6;
-        function rec(c, left) {
-            if (won(p, c)) return true;
-            if (!left) return false;
-            if (++count.n > b) throw new Error('budget');
-            var key = c.join(',') + '|' + left; if (seen[key]) return false; seen[key] = true;
-            for (var a = 0; a < mv.length; a++) for (var bb = a + 1; bb < mv.length; bb++) {
-                var x = mv[a], y = mv[bb]; if (c[x] === c[y]) continue;
-                var t = c[x]; c[x] = c[y]; c[y] = t;
-                var ok = rec(c, left - 1);
-                c[y] = c[x]; c[x] = t;
-                if (ok) return true;
-            }
-            return false;
+    // ---------- turning ----------
+    // one tap turns a piece a quarter turn clockwise
+    function rot(m) { return ((m << 1) | (m >> 3)) & 15; }
+    function turnsTo(from, to) { var m = from; for (var k = 0; k < 4; k++) { if (m === to) return k; m = rot(m); } return -1; }
+
+    // ---------- solving: the fewest taps to win from here ----------
+    // Follows the water from the tap, choosing a way round for each piece it reaches. Pieces the water never reaches
+    // can stay as they are. Returns { taps, target: [w*h pieces as they'd end up] } or null if it can't be done.
+    function solve(p, cells, budget) {
+        cells = cells || p.cells;
+        var w = p.w, h = p.h, n = w * h, set = new Array(n).fill(-1), best = { taps: Infinity, target: null }, nodes = 0, B = budget || 2e6;
+        var start = p.tap * w;
+        function options(i) {
+            var o = [], m = cells[i];
+            for (var k = 0; k < (p.bolted[i] ? 1 : 4); k++) { if (o.every(function (x) { return x.m !== m; })) o.push({ m: m, k: k }); m = rot(m); }
+            return o;
         }
-        return rec(cells.slice(), n);
-    }
-    // a next swap that's on a shortest way from here (for hints), or null
-    function nextSwap(p, cells, maxN) {
-        var mv = movable(p);
-        for (var n = 1; n <= (maxN || 4); n++) {
-            for (var a = 0; a < mv.length; a++) for (var b = a + 1; b < mv.length; b++) {
-                var x = mv[a], y = mv[b]; if (cells[x] === cells[y]) continue;
-                var c = cells.slice(), t = c[x]; c[x] = c[y]; c[y] = t;
-                if (n === 1 ? won(p, c) : canWinIn(p, c, n - 1, 2e6)) return [x, y];
+        function fits(i, m) {
+            var x = i % w, y = Math.floor(i / w);
+            if (i === start && !(m & W)) return false;
+            var sides = [N, E, S, W];
+            for (var q = 0; q < 4; q++) {
+                var d = sides[q], open = !!(m & d);
+                if (i === start && d === W) continue;
+                var nx = x + (d === E ? 1 : d === W ? -1 : 0), ny = y + (d === S ? 1 : d === N ? -1 : 0);
+                if (nx < 0 || ny < 0 || nx >= w || ny >= h) { if (open && outletAt(p, i, d) < 0) return false; continue; }
+                var j = ny * w + nx;
+                if (set[j] >= 0 && open !== !!(set[j] & OPP[d])) return false;
             }
+            return true;
         }
-        return null;
+        function rec(pending, cost) {
+            if (cost >= best.taps) return;
+            if (++nodes > B) throw new Error('budget');
+            // next piece the water reaches that hasn't been decided
+            var i = -1; while (pending.length) { var c = pending.pop(); if (set[c] < 0) { i = c; break; } }
+            if (i < 0) {
+                // all outlets have to be reached
+                for (var k = 0; k < p.outlets.length; k++) { var o = p.outlets[k]; if (set[o.i] < 0 || !(set[o.i] & o.d)) return; }
+                best.taps = cost; best.target = cells.map(function (m, j) { return set[j] >= 0 ? set[j] : m; });
+                return;
+            }
+            var opts = options(i);
+            for (var t = 0; t < opts.length; t++) {
+                var m = opts[t].m; if (!fits(i, m)) continue;
+                set[i] = m;
+                var next = pending.slice(), x = i % w, y = Math.floor(i / w);
+                [N, E, S, W].forEach(function (d) {
+                    if (!(m & d)) return;
+                    var nx = x + (d === E ? 1 : d === W ? -1 : 0), ny = y + (d === S ? 1 : d === N ? -1 : 0);
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+                    var j = ny * w + nx; if (set[j] < 0) next.push(j);
+                });
+                rec(next, cost + opts[t].k);
+                set[i] = -1;
+            }
+            pending.push(i);
+        }
+        rec([start], 0);
+        return best.target ? best : null;
     }
+    // a piece to tap next on a quickest way to win (for hints), or -1
+    function nextTap(p, cells) { var s = solve(p, cells); if (!s) return -1; for (var i = 0; i < cells.length; i++) if (cells[i] !== s.target[i]) return i; return -1; }
 
     // ---------- making puzzles ----------
     var LEVELS = {
-        intro: { w: 4, h: 3, outlets: 1, par: 1, bolts: 2, blanks: 1 },
-        easy: { w: 4, h: 4, outlets: 1, par: 2, bolts: 3, blanks: 2 },
-        medium: { w: 5, h: 5, outlets: 1, par: 3, bolts: 4, blanks: 3 },
-        hard: { w: 5, h: 5, outlets: 2, par: 3, bolts: 3, blanks: 2 },
-        expert: { w: 5, h: 5, outlets: 2, par: 4, bolts: 4, blanks: 2 }
+        intro: { w: 3, h: 3, outlets: 1, par: [2, 4], bolts: 1, blanks: 1 },
+        easy: { w: 4, h: 4, outlets: 1, par: [5, 9], bolts: 2, blanks: 2 },
+        medium: { w: 5, h: 5, outlets: 1, par: [9, 14], bolts: 3, blanks: 2 },
+        hard: { w: 5, h: 5, outlets: 2, par: [12, 18], bolts: 3, blanks: 1 },
+        expert: { w: 6, h: 6, outlets: 2, par: [16, 26], bolts: 4, blanks: 2 }
     };
     function rng(seed) { var s = (seed >>> 0) || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
     function shuffle(R, a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -146,21 +177,15 @@
         // bolts: some on the pipe, some off it, never the tap square
         var bolted = new Array(n).fill(0), onPath = shuffle(R, Object.keys(used).map(Number).filter(function (i) { return i !== start; })), off = shuffle(R, free.slice());
         for (var bt = 0; bt < L.bolts; bt++) { var pick = bt % 2 ? off.pop() : onPath.pop(); if (pick !== undefined) bolted[pick] = 1; }
-        var p = { w: w, h: h, cells: cells, bolted: bolted, tap: tap, outlets: outlets, par: L.par };
+        var p = { w: w, h: h, cells: cells, bolted: bolted, tap: tap, outlets: outlets, par: 0 };
         if (!won(p, cells)) return null;
-        // the pieces that matter (on the pipe, movable) must all differ from... just scramble: par random swaps among
-        // movable squares, each one moving at least one pipe piece out of place
-        var mv = movable(p).filter(function (i) { return used[i]; }), others = movable(p);
-        var scr = cells.slice(), moved = {};
-        for (var s2 = 0; s2 < L.par; s2++) {
-            var x = mv.filter(function (i) { return !moved[i]; }); if (!x.length) return null;
-            var aI = x[Math.floor(R() * x.length)], cands = others.filter(function (i) { return i !== aI && !moved[i] && scr[i] !== scr[aI]; });
-            if (!cands.length) return null;
-            var bI = cands[Math.floor(R() * cands.length)], t = scr[aI]; scr[aI] = scr[bI]; scr[bI] = t; moved[aI] = moved[bI] = true;
-        }
-        p.cells = scr; p.answer = cells;
-        // it must really need `par` swaps
-        try { if (won(p, scr) || canWinIn(p, scr, L.par - 1, 3e6)) return null; } catch (e) { return null; }
+        // turn every piece that can move to a random way round
+        var scr = cells.map(function (m, i) { if (p.bolted[i]) return m; var k = Math.floor(R() * 4); while (k--) m = rot(m); return m; });
+        p.answer = cells; p.cells = scr;
+        if (won(p, scr)) return null;
+        var sol; try { sol = solve(p, scr, 3e6); } catch (e) { return null; }
+        if (!sol || sol.taps < L.par[0] || sol.taps > L.par[1]) return null;
+        p.par = sol.taps;
         return p;
     }
     function make(seed, level) {
@@ -180,7 +205,7 @@
     var EPOCH = Date.UTC(2026, 10, 29);
     function dayNumber(d) { d = d || new Date(); var t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); return Math.floor((t - EPOCH) / 86400000) + 1; }
 
-    var api = { VERSION: 1, N: N, E: E, S: S, W: W, OPP: OPP, flow: flow, won: won, canWinIn: canWinIn, nextSwap: nextSwap, make: make, encode: encode, decode: decode, LEVELS: LEVELS, dayNumber: dayNumber };
+    var api = { VERSION: 2, N: N, E: E, S: S, W: W, OPP: OPP, rot: rot, turnsTo: turnsTo, flow: flow, won: won, solve: solve, nextTap: nextTap, make: make, encode: encode, decode: decode, LEVELS: LEVELS, dayNumber: dayNumber };
     root.Pipewright = api;
     if (typeof module !== 'undefined') module.exports = api;
 })(typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : globalThis);
