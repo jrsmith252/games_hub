@@ -9,6 +9,28 @@
      featured true for the one flagship game shown in the banner at the top of Home */
 window.HUB_GAMES = [
  {
+  "slug": "grapevine",
+  "name": "Grapevine",
+  "blurb": "Whisper to a few, and get the whole village talking",
+  "about": "Everyone in the village believes a rumour once enough of their friends have told them, and each person shows how many that takes. Choose who to whisper to so it spreads to everyone, with only a few whispers. Some won't listen to you, and some villages have a deadline. 60 villages and a daily, each checked by a solver that tries every possible set of whispers.",
+  "icon": "🍇",
+  "bg": "linear-gradient(135deg, #9b5cc4, #4a2a6b)",
+  "cat": "logic",
+  "tags": [
+   "Logic",
+   "Levels",
+   "Daily",
+   "Original"
+  ],
+  "fresh": 26,
+  "progress": [
+   "grapevine_progress",
+   "unlocked",
+   "Village"
+  ],
+  "daily": "games/grapevine/index.html?mode=daily"
+ },
+ {
   "slug": "pipewright",
   "name": "Pipewright",
   "blurb": "Turn the pipes to get the water through",
