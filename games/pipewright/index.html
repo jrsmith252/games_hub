@@ -52,8 +52,8 @@
         .modal h2 { font-family: 'Fraunces', serif; font-size: 1.4rem; margin-bottom: 4px; }
         .modal p { color: var(--soft); font-size: 0.92rem; line-height: 1.45; margin: 6px 0; }
         .modal .btn { width: 100%; margin-top: 10px; flex: none; }
-        .big-stars { font-size: 2rem; letter-spacing: 4px; color: var(--gold); }
-        .big-stars i { font-style: normal; color: rgba(255,255,255,0.15); }
+        .big-tick { font-size: 2.2rem; line-height: 1; margin: 2px 0 4px; }
+        .lv.done small { color: #6fd68f; font-size: 0.85rem; }
         .how { text-align: left; margin: 8px 0; }
         .how li { margin: 0 0 8px 18px; color: var(--soft); font-size: 0.9rem; line-height: 1.4; }
         .how li b { color: var(--ink); }
@@ -96,7 +96,7 @@
 
     <div class="modal-overlay" id="doneM"><div class="modal">
         <h2 id="dTitle"></h2>
-        <div class="big-stars" id="dStars"></div>
+        <div class="big-tick" aria-hidden="true">💧</div>
         <p id="dText"></p>
         <button class="btn main" id="dMain"></button>
         <button class="btn" id="dAlt"></button>
@@ -108,7 +108,7 @@
             <li>Water comes in from the <b>tap</b> on the left. Get it to every <b>outlet</b> round the edge.</li>
             <li><b>Tap a pipe</b> to turn it a quarter turn clockwise. Pieces with <b>bolts</b> in the corners can't turn.</li>
             <li>You'll see the water flow as you go. Any open end it reaches that doesn't join another pipe <b>leaks</b>: no leaks allowed.</li>
-            <li>Par is the fewest taps it can be done in, worked out by a solver. Undo is free, but every tap counts towards your stars.</li>
+            <li>Par is the fewest taps it can be done in, worked out by a solver. Try to match it, but any way you get the water through is a pass.</li>
         </ul>
         <button class="btn main" id="helpClose">Got it</button>
     </div></div>
@@ -124,8 +124,9 @@
         function getJSON(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
         function setJSON(k, v) { S.setString(k, JSON.stringify(v)); }
         var today = Math.max(1, E.dayNumber());
-        var prog = getJSON('pipewright_progress', null); if (!prog || typeof prog !== 'object') prog = { unlocked: 1, stars: {} };
-        if (!prog.stars) prog.stars = {}; prog.unlocked = Math.max(1, Math.min(LEVELS.length, prog.unlocked | 0));
+        var prog = getJSON('pipewright_progress', null); if (!prog || typeof prog !== 'object') prog = { unlocked: 1, best: {} };
+        // levels are just passed or not; best keeps your fewest taps on each one you've passed
+        if (!prog.best) prog.best = {}; prog.unlocked = Math.max(1, Math.min(LEVELS.length, prog.unlocked | 0));
         function saveProg() { setJSON('pipewright_progress', prog); }
         var q = new URLSearchParams(location.search);
         var mode = q.get('mode') === 'daily' ? 'daily' : 'levels';
@@ -141,15 +142,14 @@
         }
         $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !busy) setMode(b.dataset.m); });
         function bandName(n) { return n <= 10 ? 'First turns' : n <= 35 ? 'Easy' : n <= 65 ? 'Medium' : n <= 85 ? 'Hard' : 'Expert'; }
-        function starStr(k) { var s = ''; for (var i = 0; i < 3; i++) s += i < k ? '★' : '<i>★</i>'; return s; }
         function drawLevels() {
             var h = '', band = '';
             for (var n = 1; n <= LEVELS.length; n++) {
                 var b = bandName(n);
                 if (b !== band) { if (band) h += '</div>'; band = b; h += '<div class="band">' + b + '</div><div class="grid">'; }
-                var st = prog.stars[n] | 0, locked = n > prog.unlocked;
+                var done = !!prog.best[n], locked = n > prog.unlocked;
                 h += locked ? '<button class="lv" disabled aria-label="Level ' + n + ', locked">' + n + '</button>'
-                    : '<button class="lv' + (n === prog.unlocked && !st ? ' next' : '') + '" data-n="' + n + '" aria-label="Level ' + n + ', ' + st + ' stars">' + n + '<small>' + starStr(st) + '</small></button>';
+                    : '<button class="lv' + (done ? ' done' : '') + (n === prog.unlocked && !done ? ' next' : '') + '" data-n="' + n + '" aria-label="Level ' + n + (done ? ', passed in ' + prog.best[n] + ' taps' : '') + '">' + n + '<small>' + (done ? '✓' : '&nbsp;') + '</small></button>';
             }
             $('levelGrid').innerHTML = h + '</div>';
             var nx = document.querySelector('.lv.next'); if (nx) nx.scrollIntoView({ block: 'center' });
@@ -285,20 +285,16 @@
         };
 
         // ---------- done ----------
-        function starsFor() { var s = swaps <= P.par ? 3 : swaps <= P.par + 4 ? 2 : 1; if (hints) s = Math.min(s, 2); return s; }
         function finish() {
-            var stars = starsFor();
-            if (mode === 'levels') { if (stars > (prog.stars[levelNo] | 0)) prog.stars[levelNo] = stars; if (levelNo < LEVELS.length && prog.unlocked <= levelNo) prog.unlocked = levelNo + 1; saveProg(); }
+            if (mode === 'levels') { if (!prog.best[levelNo] || swaps < prog.best[levelNo]) prog.best[levelNo] = swaps; if (levelNo < LEVELS.length && prog.unlocked <= levelNo) prog.unlocked = levelNo + 1; saveProg(); }
             else { save(); var ds = getJSON('pipewright_dstats', { last: 0, streak: 0, best: 0, solved: 0 }); if (ds.last !== today) { ds.solved++; ds.streak = ds.last === today - 1 ? ds.streak + 1 : 1; ds.last = today; ds.best = Math.max(ds.best, ds.streak); setJSON('pipewright_dstats', ds); } }
             openDone();
         }
         function openDone() {
-            var stars = starsFor();
-            $('dTitle').textContent = stars === 3 ? 'Perfect plumbing!' : 'Water\'s through!';
-            $('dStars').innerHTML = starStr(stars);
+            $('dTitle').textContent = 'Water\'s through!';
             var what = swaps + ' tap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '') + '.';
             if (mode === 'levels') {
-                $('dText').textContent = what + (stars < 3 ? ' Do it in ' + P.par + (hints ? ' without hints' : '') + ' for three stars.' : '');
+                $('dText').textContent = 'Passed in ' + what + (levelNo && prog.best[levelNo] < swaps ? ' Your best here is ' + prog.best[levelNo] + '.' : '');
                 var nx = levelNo < LEVELS.length;
                 $('dMain').textContent = nx ? 'Next level →' : 'All levels done!'; $('dMain').onclick = function () { if (nx) startLevel(levelNo + 1); else setMode('levels'); };
                 $('dAlt').textContent = 'All levels'; $('dAlt').onclick = function () { setMode('levels'); };
@@ -311,7 +307,7 @@
             $('doneM').classList.add('on');
         }
         function share() {
-            var st = starsFor(), text = 'Pipewright #' + today + ' 🔧\n' + '⭐'.repeat(st) + '☆'.repeat(3 - st) + '\n' + swaps + ' tap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '');
+            var text = 'Pipewright #' + today + ' 🔧\nWater\'s through in ' + swaps + ' tap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '');
             var url = location.origin + location.pathname + '?mode=daily';
             if (navigator.share) navigator.share({ title: 'Pipewright', text: text, url: url }).catch(function () { /* cancelled */ });
             else { try { navigator.clipboard.writeText(text + '\n' + url).then(function () { toast('Copied: paste it anywhere'); }); } catch (e) { toast('Couldn\'t copy'); } }
