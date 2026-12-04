@@ -50,6 +50,10 @@
         .btn.main:disabled { background: #9fc5e0; box-shadow: none; cursor: default; }
         .btn.side { flex: 1; font-size: 0.9rem; }
         .btn:disabled { opacity: 0.55; cursor: default; }
+        .quit.arm { color: #fff; background: var(--high); text-decoration: none; border-radius: 999px; padding: 4px 14px; }
+        .undo-bar { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); display: none; align-items: center; gap: 12px; background: rgba(20,35,50,0.95); color: #fff; padding: 8px 8px 8px 16px; border-radius: 18px; font-weight: 600; z-index: 3001; white-space: nowrap; }
+        .undo-bar.on { display: flex; }
+        .undo-bar button { border: 0; border-radius: 12px; background: #fff; color: #1d3346; font: inherit; font-weight: 800; padding: 8px 14px; cursor: pointer; min-height: 40px; }
         .quit { border: 0; background: none; color: var(--soft); font-weight: 700; font-size: 0.86rem; text-decoration: underline; cursor: pointer; min-height: 30px; flex: none; }
         .modal-overlay { position: fixed; inset: 0; background: rgba(20,35,50,0.45); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
         .modal-overlay.on { display: flex; }
@@ -143,6 +147,7 @@
         <button class="btn main" id="statsClose">Close</button>
     </div></div>
     <div class="toast" id="toast" role="status"></div>
+    <div class="undo-bar" id="undoQuit" role="status" aria-live="polite"><span id="undoQuitTxt"></span><button id="undoQuitBtn">Undo</button></div>
 
     <script src="engine.js"></script>
     <script src="puzzles.js"></script>
@@ -448,7 +453,7 @@
             $('pourBtn').textContent = won ? '🌷 Solved' : pours.length ? '💧 Pour again' : '💧 Pour';
             $('hintBtn').disabled = pouring || won;
             $('clearBtn').disabled = pouring || won || !used();
-            $('quitBtn').textContent = won ? 'Next puzzle →' : 'Quit and try another';
+            if (!quitArmed) $('quitBtn').textContent = won ? 'Next puzzle →' : 'Quit and try another';
             drawHistory();
         }
         $('clearBtn').onclick = function () { if (pouring || won) return; placed = {}; clearWater(); saveRec(); render(); updateUi(); };
@@ -470,10 +475,26 @@
         };
 
         // ---------- practice: quit / next ----------
+        // quitting takes two taps, so a stray tap can't cost you, and can be undone for a few seconds
+        var quitArmed = false, quitT = null, lastQuit = null, undoT = null;
+        function disarmQuit() { clearTimeout(quitT); quitArmed = false; $('quitBtn').classList.remove('arm'); updateUi(); }
         $('quitBtn').onclick = function () {
             if (pouring) return;
-            if (!won) { var st = stats(); st.practice[level].quit++; setJSON('trickle_stats', st); }
+            if (!won && !quitArmed) { quitArmed = true; $('quitBtn').classList.add('arm'); $('quitBtn').textContent = 'Tap again to quit'; quitT = setTimeout(disarmQuit, 3000); return; }
+            clearTimeout(quitT); quitArmed = false; $('quitBtn').classList.remove('arm');
+            if (!won) {
+                lastQuit = { level: level, rec: { num: num, placed: placed, pours: pours, hints: hints, won: false } };
+                var st = stats(); st.practice[level].quit++; setJSON('trickle_stats', st);
+                $('undoQuitTxt').textContent = 'Skipped ' + LNAME[level] + ' #' + num;
+                $('undoQuit').classList.add('on'); clearTimeout(undoT); undoT = setTimeout(function () { $('undoQuit').classList.remove('on'); lastQuit = null; }, 7000);
+            }
             num = pickPractice(); setJSON('trickle_cur_' + level, { num: num }); load(false);
+        };
+        $('undoQuitBtn').onclick = function () {
+            var q = lastQuit; if (!q || pouring) return;
+            lastQuit = null; clearTimeout(undoT); $('undoQuit').classList.remove('on');
+            var st = stats(); st.practice[q.level].quit = Math.max(0, st.practice[q.level].quit - 1); setJSON('trickle_stats', st);
+            setJSON('trickle_cur_' + q.level, q.rec); level = q.level; mode = 'practice'; load(false); toast('Back to ' + LNAME[q.level] + ' #' + q.rec.num);
         };
 
         // ---------- stats ----------

@@ -64,6 +64,10 @@
         .tray .dom { transition: none; }
         .pill { flex: none; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 0.85rem; border-radius: 999px; padding: 7px 16px; cursor: pointer; }
         .pill[hidden] { display: none; }
+        .pill.arm { border-color: #d6453d; background: #d6453d; color: #fff; }
+        .undo-bar { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); display: none; align-items: center; gap: 12px; background: #1c2333; color: #fff; padding: 8px 8px 8px 16px; border-radius: 18px; font-weight: 600; z-index: 2001; box-shadow: 0 6px 20px rgba(0,0,0,0.3); white-space: nowrap; }
+        .undo-bar.on { display: flex; }
+        .undo-bar button { border: 0; border-radius: 12px; background: #fff; color: #1c2333; font: inherit; font-weight: 800; padding: 8px 14px; cursor: pointer; min-height: 40px; }
         .tip { font-size: 0.8rem; color: var(--ink-soft); text-align: center; flex: none; min-height: 1.2em; }
 
         .bar { flex: none; display: flex; gap: 8px; padding: 6px 10px; padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 12px)); max-width: 560px; width: 100%; margin: 0 auto; }
@@ -140,6 +144,7 @@
         <button class="ctrl" id="clearBtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Clear</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="undo-bar" id="undoQuit" role="status" aria-live="polite"><span id="undoQuitTxt"></span><button id="undoQuitBtn">Undo</button></div>
     <div class="sr" id="announce" aria-live="polite"></div>
 
     <div class="modal-overlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -293,14 +298,36 @@
             }, function () { var s2 = E.countSolutions(P, 1, 4000000, []); return { tiles: s2.count ? s2.tiles[0] : null }; });
         }
         // quit a practice puzzle: no answer shown, straight on to another one you haven't played
+        // Quit takes two taps (so a stray tap can't cost you), and can be undone for a few seconds afterwards
+        var quitArmed = false, quitArmT = null, lastQuit = null, undoT = null;
+        function armQuit() {
+            quitArmed = true; var b = $('giveUpBtn'); b.classList.add('arm'); b.textContent = 'Tap again to quit';
+            clearTimeout(quitArmT); quitArmT = setTimeout(disarmQuit, 3000);
+        }
+        function disarmQuit() { clearTimeout(quitArmT); if (!quitArmed) return; quitArmed = false; $('giveUpBtn').classList.remove('arm'); if (P) render(); }
         function quitPuzzle() {
             if (!P || done || mode !== 'practice') return;
-            var was = num;
+            quitArmed = false; clearTimeout(quitArmT); $('giveUpBtn').classList.remove('arm');
+            var was = num, all = getJSON('spoton_progress', {}), playedBefore = played(level).indexOf(num) >= 0;
+            saveProgress(); all = getJSON('spoton_progress', {});
+            lastQuit = { level: level, num: was, pid: pid, progress: all[pid] || null, playedBefore: playedBefore };
             clearProgress(); markPlayed(level, num);
             var o = stats(); o.practice[level].quit++; setJSON('spoton_stats', o);
             pickPractice(); load();
-            toast('Skipped ' + LNAME[level] + ' #' + was);
+            $('undoQuitTxt').textContent = 'Skipped ' + LNAME[level] + ' #' + was;
+            $('undoQuit').classList.add('on'); clearTimeout(undoT); undoT = setTimeout(function () { $('undoQuit').classList.remove('on'); lastQuit = null; }, 7000);
         }
+        $('undoQuitBtn').addEventListener('click', function () {
+            var q = lastQuit; if (!q) return;
+            lastQuit = null; clearTimeout(undoT); $('undoQuit').classList.remove('on');
+            // take the quit back off your stats, and put you back on that puzzle as you left it
+            var o = stats(); o.practice[q.level].quit = Math.max(0, o.practice[q.level].quit - 1); setJSON('spoton_stats', o);
+            if (!q.playedBefore) { var a = played(q.level), k = a.indexOf(q.num); if (k >= 0) { a.splice(k, 1); setJSON('spoton_pplayed_' + q.level, a); } }
+            if (q.progress) { var all = getJSON('spoton_progress', {}); all[q.pid] = q.progress; setJSON('spoton_progress', all); }
+            setJSON('spoton_pnum_' + q.level, q.num);
+            if (level !== q.level) level = q.level;
+            load(); toast('Back to ' + LNAME[q.level] + ' #' + q.num);
+        });
         function saveProgress() {
             if (!P || done) return;
             var all = getJSON('spoton_progress', {}); all[pid] = { placed: placed, trayRot: trayRot, hints: hints, elapsed: elapsed };
@@ -442,7 +469,7 @@
             // under the dominoes: Quit (practice), or once solved, where to go next
             var gb = $('giveUpBtn'), nx = nextDaily();
             gb.hidden = mode === 'daily' && !done;
-            gb.textContent = mode === 'practice' ? (done ? 'Next ' + LNAME[level] + ' puzzle →' : 'Quit and try another') : nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
+            if (quitArmed && mode === 'practice' && !done) gb.textContent = 'Tap again to quit'; else gb.textContent = mode === 'practice' ? (done ? 'Next ' + LNAME[level] + ' puzzle →' : 'Quit and try another') : nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
             $('undoBtn').disabled = !history.length || done;
             $('clearBtn').disabled = done || !placed.some(function (p) { return p; });
             $('hintBtn').disabled = done;
@@ -658,7 +685,7 @@
         $('undoBtn').addEventListener('click', undo);
         $('hintBtn').addEventListener('click', hint);
         $('clearBtn').addEventListener('click', clearBoard);
-        $('giveUpBtn').addEventListener('click', function () { if (mode === 'daily') { var nx = nextDaily(); if (nx) setLevel(nx); else setMode('practice'); return; } if (done) newPractice(); else quitPuzzle(); });
+        $('giveUpBtn').addEventListener('click', function () { if (mode === 'daily') { var nx = nextDaily(); if (nx) setLevel(nx); else setMode('practice'); return; } if (done) newPractice(); else if (quitArmed) quitPuzzle(); else armQuit(); });
         $('menuBtn').addEventListener('click', function () { $('mistakeToggle').checked = showBad; open('helpModal'); });
         $('mistakeToggle').addEventListener('change', function () { showBad = this.checked; S.setString('spoton_mistakes', showBad ? 'true' : 'false'); render(); });
         var statsView = 'daily';
