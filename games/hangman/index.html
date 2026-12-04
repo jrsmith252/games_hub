@@ -165,7 +165,7 @@
     </div>
 
     <div class="bottom-controls">
-        <button class="control-btn" onclick="newGame()">New Word</button>
+        <button class="control-btn" onclick="if (HubTapTwice(this, word && gameOver === false && wrongCount > 0 && stats.streak > 0, 'Tap again: ends your streak')) newGame()">New Word</button>
     </div>
 
     <div class="modal-overlay" id="instructionsModal">

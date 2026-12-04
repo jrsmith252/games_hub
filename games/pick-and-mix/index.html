@@ -604,7 +604,7 @@
         // ---------- boosters and buttons ----------
         $('hammerBtn').addEventListener('click', function () { if (busy || s.won || s.lost) return; hammer = !hammer; select(-1); renderHud(); if (hammer) toast('Tap a sweet or crate to smash it'); });
         $('shuffleBtn').addEventListener('click', async function () { if (busy || s.won || s.lost) return; boosts++; renderHud(); await animate(E.shuffleNow(s)); });
-        $('restartBtn').addEventListener('click', function () { if (busy) return; startLevel(levelNo, true); });
+        $('restartBtn').addEventListener('click', function () { if (busy || !HubTapTwice(this, s && s.moves > 0 && !s.won && !s.lost, 'Tap again')) return; startLevel(levelNo, true); });
         $('moreBtn').addEventListener('click', function () { E.addMoves(s, 5); boosts++; closeAll(); renderHud(); saveGame(); });
         $('retryBtn').addEventListener('click', function () { startLevel(levelNo, true); });
         $('nextBtn').addEventListener('click', function () { startLevel(Math.min(LEVELS.length, levelNo + 1), true); });

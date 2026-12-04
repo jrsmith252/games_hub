@@ -1172,7 +1172,7 @@
         }, true);
         $('undoBtn').addEventListener('click', doUndo);
         $('bayBtn').addEventListener('click', doExtraBay);
-        $('restartBtn').addEventListener('click', function () { if (!building) startLevel(levelNo); });
+        $('restartBtn').addEventListener('click', function () { if (!building && HubTapTwice(this, true, 'Tap again')) startLevel(levelNo); });
         $('stuckUndo').addEventListener('click', doUndo);
         $('stuckBay').addEventListener('click', doExtraBay);
         $('stuckRestart').addEventListener('click', function () { startLevel(levelNo); });

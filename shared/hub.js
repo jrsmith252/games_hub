@@ -135,4 +135,26 @@
             navigator.serviceWorker.register(base + 'sw.js').catch(function () { /* ignore */ });
         });
     }
+
+    // Buttons that throw away a game in progress (New game, Restart, a new word that breaks a streak) take two taps:
+    // the first turns the button red and asks again, and it goes back to normal after 3 seconds. Use it as
+    //   onclick="if (HubTapTwice(this, gameInProgress, 'Tap again for a new game')) newGame()"
+    // `needed` can be true/false or a function; when it's false the button works with one tap as usual.
+    window.HubTapTwice = function (btn, needed, label) {
+        if (typeof needed === 'function') needed = needed();
+        if (!needed || !btn) { if (btn) disarm(btn); return true; }
+        if (btn.dataset.hubArmed === '1') { disarm(btn); return true; }
+        btn.dataset.hubArmed = '1'; btn.dataset.hubWas = btn.innerHTML;
+        btn.dataset.hubStyle = btn.getAttribute('style') || '';
+        btn.textContent = label || 'Tap again to confirm';
+        btn.style.background = '#d6453d'; btn.style.color = '#fff'; btn.style.borderColor = '#d6453d';
+        clearTimeout(btn._hubArmT); btn._hubArmT = setTimeout(function () { disarm(btn); }, 3000);
+        return false;
+    };
+    function disarm(btn) {
+        clearTimeout(btn._hubArmT);
+        if (btn.dataset.hubArmed !== '1') return;
+        btn.dataset.hubArmed = ''; btn.innerHTML = btn.dataset.hubWas || btn.innerHTML;
+        if (btn.dataset.hubStyle) btn.setAttribute('style', btn.dataset.hubStyle); else btn.removeAttribute('style');
+    }
 })();

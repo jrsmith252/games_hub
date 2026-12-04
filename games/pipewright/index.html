@@ -263,7 +263,7 @@
             })(t0);
         }
         $('undoBtn').onclick = function () { if (busy || won || !history.length) return; cells = history.pop(); sel = -1; hintPair = null; save(); draw(false); status(); };
-        $('restartBtn').onclick = function () { if (busy || won || !history.length) return; cells = history[0]; history = []; sel = -1; hintPair = null; save(); draw(false); status(); };
+        $('restartBtn').onclick = function () { if (busy || won || !history.length) return; var before = cells.slice(); cells = history[0].slice(); history.push(before); sel = -1; hintPair = null; save(); draw(false); status(); };
         function status() {
             $('swapN').textContent = swaps;
             $('undoBtn').disabled = busy || won || !history.length; $('restartBtn').disabled = busy || won || !history.length; $('hintBtn').disabled = busy || won;
