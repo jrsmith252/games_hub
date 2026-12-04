@@ -355,7 +355,7 @@
     </div>
 
     <div class="bottom-controls">
-        <button class="control-btn" onclick="newGame()">New Game</button>
+        <button class="control-btn" onclick="if (HubTapTwice(this, score > 0 && !isOver, 'Tap again for a new game')) newGame()">New Game</button>
     </div>
 
     <!-- Instructions Modal -->

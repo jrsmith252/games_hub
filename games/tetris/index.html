@@ -144,7 +144,7 @@
     </div>
 
     <div class="bottom-controls">
-        <button class="control-btn" onclick="startGame()">New Game</button>
+        <button class="control-btn" onclick="if (HubTapTwice(this, (state === 'running' || state === 'paused') && score > 0, 'Tap again for a new game')) startGame()">New Game</button>
     </div>
 
     <div class="modal-overlay" id="instructionsModal" role="dialog" aria-modal="true" aria-label="How to play">

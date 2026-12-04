@@ -306,7 +306,7 @@
         }
         function check() { won = C.same(masks(sheet), P.target); if (won) setTimeout(finish, 350); }
         $('undoBtn').onclick = function () { if (busy || won || !history.length) return; sheet = history.pop(); sel = null; save(); draw(); status(); };
-        $('restartBtn').onclick = function () { if (busy || won) return; if (history.length) { sheet = history[0]; history = []; } sel = null; save(); draw(); status(); };
+        $('restartBtn').onclick = function () { if (busy || won) return; if (history.length) { var before = sheet; sheet = history[0]; history.push(before); } sel = null; save(); draw(); status(); };
         function status() {
             var t = P.target, st = $('status');
             $('foldN').textContent = folds;

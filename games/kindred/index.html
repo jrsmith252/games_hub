@@ -612,7 +612,7 @@
         $('groupsPill').addEventListener('click', function () { $('foundList').innerHTML = found.length ? found.map(groupHTML).join('') : '<p>None yet. Join four words that belong together.</p>'; openModal('foundModal'); });
         $('foundClose').addEventListener('click', function () { closeModal('foundModal'); });
         $('foundX').addEventListener('click', function () { closeModal('foundModal'); });
-        $('restartBtn').addEventListener('click', function () { if (busy) return; S.setString(KEY_STATE, 'null'); startLevel(levelNo); toast('Level restarted'); });
+        $('restartBtn').addEventListener('click', function () { if (busy || !HubTapTwice(this, true, 'Tap again')) return; S.setString(KEY_STATE, 'null'); startLevel(levelNo); toast('Level restarted'); });
         $('nextBtn').addEventListener('click', function () { S.setString(KEY_STATE, 'null'); startLevel(levelNo + 1); });
         $('replayBtn').addEventListener('click', function () { S.setString(KEY_STATE, 'null'); startLevel(levelNo); });
         $('retryBtn').addEventListener('click', function () { S.setString(KEY_STATE, 'null'); startLevel(levelNo); });
