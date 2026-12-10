@@ -109,7 +109,8 @@
         easy: { w: 4, h: 4, outlets: 1, par: [5, 9], bolts: 2, blanks: 2 },
         medium: { w: 5, h: 5, outlets: 1, par: [9, 14], bolts: 3, blanks: 2 },
         hard: { w: 5, h: 5, outlets: 2, par: [12, 18], bolts: 3, blanks: 1 },
-        expert: { w: 6, h: 6, outlets: 2, par: [16, 26], bolts: 4, blanks: 2 }
+        expert: { w: 6, h: 6, outlets: 2, par: [16, 26], bolts: 4, blanks: 2 },
+        master: { w: 7, h: 7, outlets: 2, par: [22, 36], bolts: 5, blanks: 3 }
     };
     function rng(seed) { var s = (seed >>> 0) || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
     function shuffle(R, a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -194,6 +195,16 @@
         return null;
     }
 
+    // ---------- endless levels ----------
+    // Past the hand-checked bank, every level is made on the phone from its number, so there's no end to them. Each
+    // still goes through make(), so the solver proves it and sets its par. The same number always makes the same level,
+    // so CHANGING make() OR LEVELS CHANGES THESE LEVELS: only do that knowingly.
+    function endless(n) {
+        var k = n % 10, tier = k < 3 ? 'hard' : k < 7 ? 'expert' : 'master';
+        for (var t = 0; t < 20; t++) { var p = make(100000 + n + t * 1000003, tier); if (p) return p; }
+        return make(n, 'hard');
+    }
+
     // ---------- short text ----------
     // "w,h,tap,par|pieces as hex|bolted as 0/1|outlets i.d;i.d"
     function encode(p) { return [p.w, p.h, p.tap, p.par].join(',') + '|' + p.cells.map(function (c) { return c.toString(16); }).join('') + '|' + p.bolted.join('') + '|' + p.outlets.map(function (o) { return o.i + '.' + o.d; }).join(';'); }
@@ -205,7 +216,7 @@
     var EPOCH = Date.UTC(2026, 10, 29);
     function dayNumber(d) { d = d || new Date(); var t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); return Math.floor((t - EPOCH) / 86400000) + 1; }
 
-    var api = { VERSION: 2, N: N, E: E, S: S, W: W, OPP: OPP, rot: rot, turnsTo: turnsTo, flow: flow, won: won, solve: solve, nextTap: nextTap, make: make, encode: encode, decode: decode, LEVELS: LEVELS, dayNumber: dayNumber };
+    var api = { VERSION: 2, N: N, E: E, S: S, W: W, OPP: OPP, rot: rot, turnsTo: turnsTo, flow: flow, won: won, solve: solve, nextTap: nextTap, make: make, endless: endless, encode: encode, decode: decode, LEVELS: LEVELS, dayNumber: dayNumber };
     root.Pipewright = api;
     if (typeof module !== 'undefined') module.exports = api;
 })(typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : globalThis);
