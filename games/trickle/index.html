@@ -110,7 +110,6 @@
         <div class="actions">
             <button class="btn side" id="clearBtn">Clear</button>
             <button class="btn main" id="pourBtn">💧 Pour</button>
-            <button class="btn side" id="hintBtn">Hint</button>
         </div>
         <button class="quit" id="quitBtn">Quit and try another</button>
     </main>
@@ -451,28 +450,11 @@
             $('rampsLeft').innerHTML = 'Ramps: <b>' + left + '</b> of ' + P.ramps + ' left';
             $('pourBtn').disabled = pouring || won;
             $('pourBtn').textContent = won ? '🌷 Solved' : pours.length ? '💧 Pour again' : '💧 Pour';
-            $('hintBtn').disabled = pouring || won;
             $('clearBtn').disabled = pouring || won || !used();
             if (!quitArmed) $('quitBtn').textContent = won ? 'Next puzzle →' : 'Quit and try another';
             drawHistory();
         }
         $('clearBtn').onclick = function () { if (pouring || won) return; placed = {}; clearWater(); saveRec(); render(); updateUi(); };
-
-        // ---------- hints: put down one ramp from the answer closest to what you've got ----------
-        $('hintBtn').onclick = function () {
-            if (pouring || won) return;
-            var all = T.solve(P, 60, 3e6, true).all; if (!all.length) return;
-            var best = null, bs = -1e9;
-            all.forEach(function (a) { var s = 0; for (var k in placed) s += a[k] === placed[k] ? 2 : -1; if (s > bs) { bs = s; best = a; } });
-            // take away anything that isn't part of that answer, then add one of its ramps
-            var removed = 0;
-            for (var k2 in placed) if (best[k2] !== placed[k2]) { delete placed[k2]; removed++; }
-            var missing = Object.keys(best).filter(function (k) { return placed[k] !== best[k]; }).sort(function (a, b) { var x = a.split(',').map(Number), y = b.split(',').map(Number); return x[0] - y[0] || x[1] - y[1]; });
-            if (!missing.length) { toast('That\'s it: just press Pour'); return; }
-            placed[missing[0]] = best[missing[0]]; hints++;
-            clearWater(); saveRec(); render(); updateUi();
-            toast(removed ? 'Moved ' + removed + ' ramp' + (removed > 1 ? 's' : '') + ' and added one' : 'Added one ramp', 2000);
-        };
 
         // ---------- practice: quit / next ----------
         // quitting takes two taps, so a stray tap can't cost you, and can be undone for a few seconds
@@ -523,17 +505,17 @@
         }
         function openDone() {
             var n = pours.length;
-            $('dTitle').textContent = n === 1 ? (hints ? 'First pour!' : 'First pour! 🌟') : 'Solved in ' + n + ' pours';
+            $('dTitle').textContent = n === 1 ? 'First pour! 🌟' : 'Solved in ' + n + ' pours';
             $('dGrid').innerHTML = pours.map(emojiRow).join('<br>');
             var d = dailyStore(), left = LV.filter(function (l) { return !(d.levels[l] && d.levels[l].won); });
             if (mode === 'daily') {
                 var nx = left[0];
-                $('dText').textContent = (hints ? 'With ' + hints + ' hint' + (hints > 1 ? 's' : '') + '. ' : '') + (left.length ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
+                $('dText').textContent = (left.length ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
                 $('dNext').textContent = nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
                 $('dNext').onclick = function () { if (nx) level = nx; else mode = 'practice'; load(false); };
                 $('dShare').style.display = '';
             } else {
-                $('dText').textContent = (hints ? 'With ' + hints + ' hint' + (hints > 1 ? 's' : '') + '. ' : '') + 'Practice ' + LNAME[level] + ' #' + num + '.';
+                $('dText').textContent = 'Practice ' + LNAME[level] + ' #' + num + '.';
                 $('dNext').textContent = 'Next ' + LNAME[level] + ' puzzle →';
                 $('dNext').onclick = function () { num = pickPractice(); setJSON('trickle_cur_' + level, { num: num }); load(false); };
                 $('dShare').style.display = '';
@@ -543,7 +525,7 @@
         function emojiRow(row) { return row.split('').map(function (ch) { return { g: '🟩', y: '🟨', r: '🟥', h: '🏠' }[ch]; }).join(''); }
         $('dShare').onclick = function () {
             var n = pours.length, head = mode === 'daily' ? 'Trickle #' + today + ' · ' + LNAME[level] : 'Trickle ' + LNAME[level] + ' #' + num;
-            var text = head + ' 💧\n' + pours.map(emojiRow).join('\n') + '\n' + (n === 1 ? 'First pour!' : 'Solved in ' + n + ' pours') + (hints ? ' (' + hints + ' hint' + (hints > 1 ? 's' : '') + ')' : '');
+            var text = head + ' 💧\n' + pours.map(emojiRow).join('\n') + '\n' + (n === 1 ? 'First pour!' : 'Solved in ' + n + ' pours');
             var url = location.origin + location.pathname + '?mode=' + mode;
             if (navigator.share) navigator.share({ title: 'Trickle', text: text, url: url }).catch(function () { /* cancelled */ });
             else copy(text + '\n' + url);
