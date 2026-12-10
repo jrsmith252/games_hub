@@ -69,6 +69,13 @@
         .dcard .go { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
         .dcard.done .go { background: var(--ok); }
         .dcard .go svg { width: 16px; height: 16px; fill: #fff; margin-left: 2px; }
+        .dlink { display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0 4px; padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(99,102,241,0.35); background: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(99,102,241,0.06)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+        .dlink .ring { width: 44px; height: 44px; flex: none; }
+        .dlink .tx { flex: 1; min-width: 0; }
+        .dlink b { display: block; font-size: 1rem; }
+        .dlink small { display: block; color: var(--text-secondary); font-size: 0.82rem; }
+        .dlink .arr { font-size: 1.3rem; opacity: 0.8; }
+        .explore { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 22px 0 8px; min-height: 54px; border-radius: 16px; border: 1px solid var(--border, rgba(255,255,255,0.14)); background: rgba(255,255,255,0.06); color: inherit; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
         .dsum { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(99,102,241,0.05)); border: 1px solid rgba(99,102,241,0.3); border-radius: 16px; padding: 14px; margin: 6px 0 14px; }
         .dsum .ring { width: 54px; height: 54px; flex: none; }
         .dsum b { display: block; font-size: 1.05rem; }
@@ -134,7 +141,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.45.0"></script>
+    <script src="catalogue.js?v=1.46.0"></script>
 </head>
 <body>
     <div class="app">
@@ -146,6 +153,7 @@
         <!-- Home: your games first, then things to discover -->
         <section class="view" id="view-home" aria-label="Home">
             <a class="hero" id="hero" style="display:none"></a>
+            <button class="dlink" id="dailyLink" data-goto="daily"></button>
             <div class="sec">
                 <div class="sec-head"><h2><span class="h">♥</span> Your favourites</h2><button class="link" id="favAll">See all</button></div>
                 <div id="favRow"></div>
@@ -153,10 +161,6 @@
             <div class="sec" id="recentSec">
                 <div class="sec-head"><h2>Jump back in</h2></div>
                 <div class="row" id="recentRow"></div>
-            </div>
-            <div class="sec">
-                <div class="sec-head"><h2>Today's challenges</h2><button class="link" data-goto="daily">Daily</button></div>
-                <div id="homeDaily"></div>
             </div>
             <div class="sec">
                 <div class="sec-head"><h2>New</h2><button class="link" data-sort="new">See all</button></div>
@@ -170,6 +174,7 @@
                 <div class="sec-head"><h2>Not tried yet</h2><button class="link" data-goto="library">Library</button></div>
                 <div class="row" id="untriedRow"></div>
             </div>
+            <button class="explore" id="exploreBtn"></button>
         </section>
 
         <!-- Library: everything, searchable -->
@@ -189,7 +194,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy</a> · Saved on this device only · v1.45.0</footer>
+        <footer class="footer"><a href="privacy.html">Privacy</a> · Saved on this device only · v1.46.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -289,7 +294,13 @@
             untried.sort(function (a, b) { return hash(a.slug + day) - hash(b.slug + day); });
             $('untriedSec').style.display = untried.length ? '' : 'none';
             $('untriedRow').innerHTML = untried.slice(0, 10).map(function (g) { return tile(g, { heart: true }); }).join('');
-            $('homeDaily').innerHTML = dailyCards();
+            // a link to today's challenges, near the top
+            var dst = dailyState(), dd = 0, dt = 0; Object.keys(dst).forEach(function (k) { dd += dst[k].done; dt += dst[k].total; });
+            var fr = dt ? dd / dt : 0, RC = 2 * Math.PI * 18;
+            $('dailyLink').innerHTML = '<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="' + (fr === 1 ? '#4caf7a' : '#6366f1') + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (RC * fr) + ' ' + RC + '" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">' + dd + '/' + dt + '</text></svg>' +
+                '<span class="tx"><b>Daily challenges</b><small>' + (dd === dt ? 'All done today ✓ New puzzles tomorrow' : dd ? (dt - dd) + ' still to play today' : dt + ' new puzzles today') + '</small></span><span class="arr" aria-hidden="true">›</span>';
+            $('dailyLink').setAttribute('aria-label', 'Daily challenges: ' + dd + ' of ' + dt + ' done today');
+            $('exploreBtn').textContent = 'Explore all ' + GAMES.length + ' games →';
             // the flagship game, up top
             var hero = GAMES.filter(function (g) { return g.featured; })[0];
             if (hero) {
@@ -417,6 +428,7 @@
             var g = e.target.closest('[data-goto]'); if (g) { show(g.dataset.goto); return; }
             var srt = e.target.closest('[data-sort]'); if (srt) { sortBy = srt.dataset.sort; filter = 'all'; S.setString('hub_libSort', sortBy); S.setString('hub_libFilter', 'all'); renderLibrary(); show('library'); }
         });
+        $('exploreBtn').addEventListener('click', function () { filter = 'all'; S.setString('hub_libFilter', 'all'); renderLibrary(); show('library'); });
         $('favAll').addEventListener('click', function () { filter = 'fav'; S.setString('hub_libFilter', 'fav'); renderLibrary(); show('library'); });
         $('searchBtn').addEventListener('click', function () { show('library'); setTimeout(function () { $('q').focus(); }, 30); });
 
