@@ -62,8 +62,7 @@
         .tray { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; flex: none; width: 100%; touch-action: none; min-height: 20px; }
         .tray .slot { position: relative; flex: none; }
         .tray .dom { transition: none; }
-        .tray .slot.drop-before::before { content: ''; position: absolute; left: -6px; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--select); }
-        .tray .slot.drop-after::after { content: ''; position: absolute; right: -6px; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--select); }
+        .tray .slot.gap { border: 2px dashed var(--select); border-radius: 10px; }
         .tray.over { outline: 2px dashed var(--line); outline-offset: 4px; border-radius: 10px; }
         .pill { flex: none; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 0.85rem; border-radius: 999px; padding: 7px 16px; cursor: pointer; }
         .pill[hidden] { display: none; }
@@ -541,31 +540,59 @@
             // keep the domino a little above the finger so you can see where it's going
             var lift = e.pointerType === 'touch' ? cs * 0.6 : 0;
             f2.style.left = (e.clientX - drag.fx * w) + 'px'; f2.style.top = (e.clientY - drag.fy * h - lift) + 'px';
-            markTarget(); markTray(e.clientX, e.clientY);
+            markTarget(); markTray();
         });
-        // where in the tray a dropped domino would go: before the first domino the finger is ahead of
-        function overTray(x, y) { var r = $('tray').getBoundingClientRect(); return x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 14 && y <= r.bottom + 14; }
-        function trayIndexAt(x, y, skip) {
-            var slots = Array.prototype.filter.call(document.querySelectorAll('#tray .slot'), function (sl) { return +sl.dataset.d !== skip; });
+        // Sorting the tray: while you drag a domino over the tray, the others shuffle out of the way to show where it
+        // will go (the middle of the domino you're holding decides, not your finger, which sits below it)
+        function floatMid() { var f = drag.float.getBoundingClientRect(); return { x: f.left + f.width / 2, y: f.top + f.height / 2 }; }
+        function overTray(x, y) { var r = $('tray').getBoundingClientRect(); return x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 20 && y <= r.bottom + 30; }
+        function traySlots() { return Array.prototype.slice.call(document.querySelectorAll('#tray .slot')); }
+        // the gap that stands for the domino being dragged: its own (empty) slot, or a new one if it came off the board
+        function gapSlot() {
+            if (drag.from === 'tray') { drag.el.parentNode.classList.add('gap'); return drag.el.parentNode; }
+            if (!drag.gap) {
+                var vertical = drag.rot % 2 === 1, g = document.createElement('div'); g.className = 'slot gap'; g.dataset.d = drag.d;
+                g.style.width = (2 * ts + 6) + 'px'; g.style.height = (vertical ? 2 * ts + 6 : ts + 6) + 'px';
+                drag.gap = g;
+            }
+            return drag.gap;
+        }
+        // move the gap, sliding everything else smoothly to its new place
+        function moveGap(gap, before) {
+            var slots = traySlots(), was = slots.map(function (sl) { return sl.getBoundingClientRect(); });
+            if (before) $('tray').insertBefore(gap, before); else $('tray').appendChild(gap);
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            slots.forEach(function (sl, i) {
+                if (sl === gap) return;
+                var now = sl.getBoundingClientRect(), dx = was[i].left - now.left, dy = was[i].top - now.top;
+                if (!dx && !dy) return;
+                sl.style.transition = 'none'; sl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+                requestAnimationFrame(function () { sl.style.transition = 'transform 0.16s ease'; sl.style.transform = ''; });
+            });
+        }
+        function markTray() {
+            var m = floatMid(), on = overTray(m.x, m.y) && !dropSpot(), t = $('tray');
+            t.classList.toggle('over', on);
+            if (!on) { if (drag.gap && drag.gap.parentNode) drag.gap.remove(); return; }
+            var gap = gapSlot(), slots = traySlots().filter(function (sl) { return sl !== gap; });
+            if (!gap.parentNode) t.appendChild(gap);
+            // over another domino: go before it if on its left half, after it if on its right
             for (var i = 0; i < slots.length; i++) {
                 var r = slots[i].getBoundingClientRect();
-                if (y < r.top - 4) return { before: slots[i] };
-                if (y <= r.bottom + 4 && x < r.left + r.width / 2) return { before: slots[i] };
+                if (m.x < r.left || m.x > r.right || m.y < r.top - 4 || m.y > r.bottom + 4) continue;
+                var before = m.x < r.left + r.width / 2 ? slots[i] : slots[i].nextSibling === gap ? gap.nextSibling : slots[i].nextSibling;
+                if (before === gap || (before && before.previousSibling === gap && before !== slots[i])) return;
+                if (before !== gap.nextSibling) moveGap(gap, before);
+                return;
             }
-            return { after: slots[slots.length - 1] || null };
+            // below the last row: to the end
+            var last = slots[slots.length - 1];
+            if (last && m.y > last.getBoundingClientRect().bottom + 4 && t.lastChild !== gap) moveGap(gap, null);
         }
-        function markTray(x, y) {
-            Array.prototype.forEach.call(document.querySelectorAll('#tray .slot.drop-before, #tray .slot.drop-after'), function (sl) { sl.classList.remove('drop-before', 'drop-after'); });
-            var t = $('tray'), on = !!drag && overTray(x, y) && !dropSpot(); t.classList.toggle('over', on);
-            if (!on) return;
-            var at = trayIndexAt(x, y, drag.d);
-            if (at.before) at.before.classList.add('drop-before'); else if (at.after) at.after.classList.add('drop-after');
-        }
-        function moveInTray(d, x, y) {
-            var at = trayIndexAt(x, y, d), order = trayOrder.filter(function (v) { return v !== d; });
-            var k = at.before ? order.indexOf(+at.before.dataset.d) : at.after ? order.indexOf(+at.after.dataset.d) + 1 : order.length;
-            if (k < 0) k = order.length;
-            order.splice(k, 0, d); trayOrder = order;
+        // the tray's order as it now stands on screen (dominoes on the board keep their places in the list)
+        function orderFromTray() {
+            var shown = traySlots().map(function (sl) { return +sl.dataset.d; }), k = 0;
+            return trayOrder.map(function (d) { return shown.indexOf(d) >= 0 ? null : d; }).map(function (d) { return d === null ? shown[k++] : d; }).concat(shown.slice(k));
         }
         // which squares the floating domino is over: its first half's centre decides
         function dropSpot() {
@@ -587,18 +614,18 @@
             var d = drag; drag = null;
             if (!d.moving) { tap(d.d, d.from); return; }
             var sp = (function () { drag = d; var s = dropSpot(); drag = null; return s; })();
+            var fr = d.float.getBoundingClientRect(), inTray = !sp && overTray(fr.left + fr.width / 2, fr.top + fr.height / 2);
             d.float.remove();
             Array.prototype.forEach.call(document.querySelectorAll('.cell.target, .cell.nofit'), function (c) { c.classList.remove('target', 'nofit'); });
             $('tray').classList.remove('over');
             if (sp && !sp.bad) { place(d.d, sp.a, d.rot); return; }
             if (sp && sp.bad) { toast('It doesn\'t fit there'); render(); return; }
-            // dropped on the tray: it goes where you dropped it, so you can sort the tray
-            var inTray = overTray(e.clientX, e.clientY);
-            if (inTray) moveInTray(d.d, e.clientX, e.clientY);
+            // dropped on the tray: it stays where the gap is, so you can sort the tray
+            if (inTray) { var ord = orderFromTray(); if (ord.length === trayOrder.length) trayOrder = ord; }
             // dropped off the board: back to the tray
             if (d.from === 'board') unplace(d.d); else { saveProgress(); render(); }
         });
-        document.addEventListener('pointercancel', function () { if (drag && drag.float) drag.float.remove(); drag = null; render(); });
+        document.addEventListener('pointercancel', function () { if (drag && drag.float) drag.float.remove(); if (drag && drag.gap) drag.gap.remove(); drag = null; $('tray').classList.remove('over'); render(); });
         function tap(d, from) {
             if (from === 'board') { turnPlaced(d); return; }
             if (sel === d) { trayRot[d] = (trayRot[d] + 1) % 4; saveProgress(); fit(); return; }
