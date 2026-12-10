@@ -126,7 +126,7 @@
         var today = Math.max(1, E.dayNumber());
         var prog = getJSON('pipewright_progress', null); if (!prog || typeof prog !== 'object') prog = { unlocked: 1, best: {} };
         // levels are just passed or not; best keeps your fewest taps on each one you've passed
-        if (!prog.best) prog.best = {}; prog.unlocked = Math.max(1, Math.min(LEVELS.length, prog.unlocked | 0));
+        if (!prog.best) prog.best = {}; prog.unlocked = Math.max(1, prog.unlocked | 0);
         function saveProg() { setJSON('pipewright_progress', prog); }
         var q = new URLSearchParams(location.search);
         var mode = q.get('mode') === 'daily' ? 'daily' : 'levels';
@@ -137,14 +137,21 @@
         function setMode(m) {
             mode = m; closeAll();
             document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
-            if (m === 'levels') { $('levels').classList.add('on'); $('play').classList.remove('on'); drawLevels(); $('sub').textContent = LEVELS.length + ' levels'; }
+            if (m === 'levels') { $('levels').classList.add('on'); $('play').classList.remove('on'); drawLevels(); $('sub').textContent = 'Endless levels'; }
             else startDaily();
         }
         $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !busy) setMode(b.dataset.m); });
-        function bandName(n) { return n <= 10 ? 'First turns' : n <= 35 ? 'Easy' : n <= 65 ? 'Medium' : n <= 85 ? 'Hard' : 'Expert'; }
+        function bandName(n) { return n <= 10 ? 'First turns' : n <= 35 ? 'Easy' : n <= 65 ? 'Medium' : n <= 85 ? 'Hard' : n <= LEVELS.length ? 'Expert' : 'Endless'; }
+        // levels past the bank are made on the phone from their number (proved by the same solver)
+        function puzzleFor(n) { return n <= LEVELS.length ? E.decode(LEVELS[n - 1]) : E.endless(n); }
         function drawLevels() {
             var h = '', band = '';
-            for (var n = 1; n <= LEVELS.length; n++) {
+            // the bank, then endless levels shown fifty at a time up to the block you've reached
+            var upTo = Math.max(LEVELS.length, LEVELS.length + Math.ceil((prog.unlocked - LEVELS.length) / 50) * 50);
+            // (only the latest hundred endless ones, so the list stays short)
+            var skipTo = Math.max(LEVELS.length + 1, upTo - 99);
+            for (var n = 1; n <= upTo; n++) {
+                if (n > LEVELS.length && n < skipTo) continue;
                 var b = bandName(n);
                 if (b !== band) { if (band) h += '</div>'; band = b; h += '<div class="band">' + b + '</div><div class="grid">'; }
                 var done = !!prog.best[n], locked = n > prog.unlocked;
@@ -155,7 +162,7 @@
             var nx = document.querySelector('.lv.next'); if (nx) nx.scrollIntoView({ block: 'center' });
         }
         $('levelGrid').addEventListener('click', function (e) { var b = e.target.closest('.lv'); if (b && b.dataset.n) startLevel(+b.dataset.n); });
-        function startLevel(n) { levelNo = n; P = E.decode(LEVELS[n - 1]); begin(null); $('sub').textContent = 'Level ' + n + ' · ' + bandName(n); }
+        function startLevel(n) { levelNo = n; P = puzzleFor(n); begin(null); $('sub').textContent = 'Level ' + n + ' · ' + bandName(n); }
         function startDaily() {
             levelNo = 0; P = E.decode(DAILY[(today - 1) % DAILY.length]);
             var d = getJSON('pipewright_daily2', null); begin(d && d.day === today ? d : null); $('sub').textContent = 'Daily #' + today;
@@ -286,7 +293,7 @@
 
         // ---------- done ----------
         function finish() {
-            if (mode === 'levels') { if (!prog.best[levelNo] || swaps < prog.best[levelNo]) prog.best[levelNo] = swaps; if (levelNo < LEVELS.length && prog.unlocked <= levelNo) prog.unlocked = levelNo + 1; saveProg(); }
+            if (mode === 'levels') { if (!prog.best[levelNo] || swaps < prog.best[levelNo]) prog.best[levelNo] = swaps; if (prog.unlocked <= levelNo) prog.unlocked = levelNo + 1; saveProg(); }
             else { save(); var ds = getJSON('pipewright_dstats', { last: 0, streak: 0, best: 0, solved: 0 }); if (ds.last !== today) { ds.solved++; ds.streak = ds.last === today - 1 ? ds.streak + 1 : 1; ds.last = today; ds.best = Math.max(ds.best, ds.streak); setJSON('pipewright_dstats', ds); } }
             openDone();
         }
@@ -295,7 +302,7 @@
             var what = swaps + ' tap' + (swaps === 1 ? '' : 's') + ' (par ' + P.par + ')' + (hints ? ', ' + hints + ' hint' + (hints > 1 ? 's' : '') : '') + '.';
             if (mode === 'levels') {
                 $('dText').textContent = 'Passed in ' + what + (levelNo && prog.best[levelNo] < swaps ? ' Your best here is ' + prog.best[levelNo] + '.' : '');
-                var nx = levelNo < LEVELS.length;
+                var nx = true;
                 $('dMain').textContent = nx ? 'Next level →' : 'All levels done!'; $('dMain').onclick = function () { if (nx) startLevel(levelNo + 1); else setMode('levels'); };
                 $('dAlt').textContent = 'All levels'; $('dAlt').onclick = function () { setMode('levels'); };
             } else {
@@ -323,7 +330,7 @@
         
         window.PipewrightView = { state: function () { return { P: P, cells: cells, won: won, swaps: swaps }; } };
         if (mode === 'daily') setMode('daily');
-        else if (!S.getFlag('pipewright_seen')) { setMode('levels'); startLevel(Math.min(prog.unlocked, LEVELS.length)); $('helpM').classList.add('on'); }
+        else if (!S.getFlag('pipewright_seen')) { setMode('levels'); startLevel(prog.unlocked); $('helpM').classList.add('on'); }
         else setMode('levels');
     })();
     </script>

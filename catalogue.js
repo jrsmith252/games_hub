@@ -9,32 +9,10 @@
      featured true for the one flagship game shown in the banner at the top of Home */
 window.HUB_GAMES = [
  {
-  "slug": "grapevine",
-  "name": "Grapevine",
-  "blurb": "Whisper to a few, and get the whole village talking",
-  "about": "Everyone in the village believes a rumour once enough of their friends have told them, and each person shows how many that takes. Choose who to whisper to so it spreads to everyone, with only a few whispers. Some won't listen to you, and some villages have a deadline. 60 villages and a daily, each checked by a solver that tries every possible set of whispers.",
-  "icon": "🍇",
-  "bg": "linear-gradient(135deg, #9b5cc4, #4a2a6b)",
-  "cat": "logic",
-  "tags": [
-   "Logic",
-   "Levels",
-   "Daily",
-   "Original"
-  ],
-  "fresh": 26,
-  "progress": [
-   "grapevine_progress",
-   "unlocked",
-   "Village"
-  ],
-  "daily": "games/grapevine/index.html?mode=daily"
- },
- {
   "slug": "pipewright",
   "name": "Pipewright",
   "blurb": "Turn the pipes to get the water through",
-  "about": "Water runs from the tap and spills from any open end. Tap pipe pieces to turn them (bolted ones stay put) until it reaches every outlet with no leaks, in as few taps as you can. 100 levels and a daily puzzle. A solver works out every par, so it's the true fewest taps.",
+  "about": "Water runs from the tap and spills from any open end. Tap pipe pieces to turn them (bolted ones stay put) until it reaches every outlet with no leaks, in as few taps as you can. Endless levels and a daily puzzle. A solver works out every par, so it's the true fewest taps.",
   "icon": "🔧",
   "bg": "linear-gradient(135deg, #e0894a, #23384d)",
   "cat": "puzzle",
