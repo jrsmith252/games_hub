@@ -62,6 +62,17 @@
         .tray { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; flex: none; width: 100%; touch-action: none; min-height: 20px; }
         .tray .slot { position: relative; flex: none; }
         .tray .dom { transition: none; }
+        .tray .slot.drop-before::before { content: ''; position: absolute; left: -6px; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--select); }
+        .tray .slot.drop-after::after { content: ''; position: absolute; right: -6px; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--select); }
+        .tray.over { outline: 2px dashed var(--line); outline-offset: 4px; border-radius: 10px; }
+        .look { display: flex; align-items: center; justify-content: center; gap: 4px; flex: none; flex-wrap: wrap; }
+        .look span { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); margin-right: 2px; }
+        .look button { position: relative; min-width: 34px; height: 32px; border-radius: 9px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 800; font-size: 0.92rem; cursor: pointer; padding: 0 6px; }
+        .look button small { position: absolute; top: -7px; right: -6px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--ink-soft); color: #fff; font-size: 0.62rem; line-height: 16px; padding: 0 3px; }
+        .look button.on { background: #ffd84d; border-color: #2c2f38; }
+        .look button.none { opacity: 0.4; }
+        .look[hidden] { display: none; }
+        .dom .half.spot { background: #ffe680; box-shadow: inset 0 0 0 3px #2c2f38; border-radius: 6px; }
         .pill { flex: none; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 0.85rem; border-radius: 999px; padding: 7px 16px; cursor: pointer; }
         .pill[hidden] { display: none; }
         .pill.arm { border-color: #d6453d; background: #d6453d; color: #fff; }
@@ -133,6 +144,7 @@
                 <div class="making" id="making">Making the puzzle…</div>
                 <div class="board" id="board" aria-label="Puzzle board"></div>
                 <div class="tip" id="tip"></div>
+                <div class="look" id="look" role="group" aria-label="Look for a number"></div>
                 <div class="tray" id="tray" aria-label="Dominoes to place"></div>
                 <button class="pill" id="giveUpBtn"></button>
             </div>
@@ -160,6 +172,8 @@
                 <li>Squares with no colour have no rule.</li>
                 <li><b>Drag</b> a domino onto the board. Or tap a domino, then tap a square.</li>
                 <li><b>Tap a domino to turn it</b>, in the tray or on the board. Drag it off the board to take it back.</li>
+                <li>Drag dominoes <b>around the tray</b> to sort them however you like.</li>
+                <li><b>Look for</b> a number with the buttons above the tray: every half with that many spots lights up. The little count is how many of those halves aren't on the board yet.</li>
                 <li>A rule's diamond turns <b style="color:var(--ok)">green</b> when it's met and <b style="color:var(--bad)">red</b> if it can't be.</li>
             </ol>
             <h3>Settings</h3>
@@ -225,7 +239,7 @@
         var level = S.getString('spoton_level', 'easy'); if (LEVELS.indexOf(level) < 0) level = 'easy';
         var showBad = S.getString('spoton_mistakes', 'true') !== 'false';
         var today = Math.max(1, E.dayNumber());
-        var P = null, pid = '', placed = [], trayRot = [], history = [], hints = 0, elapsed = 0, done = false, sel = -1;
+        var P = null, pid = '', placed = [], trayRot = [], trayOrder = [], history = [], hints = 0, elapsed = 0, done = false, sel = -1, look = -1;
         var colourOf = [];
         // a clock that only runs while you're looking at an unfinished puzzle
         var last = Date.now();
@@ -272,6 +286,10 @@
             var dayRec = mode === 'daily' ? dailyRecord(level) : practiceRecord(level, num);
             if (prog && Array.isArray(prog.placed) && prog.placed.length === P.dominoes.length) { placed = prog.placed; trayRot = prog.trayRot || P.dominoes.map(function () { return 0; }); hints = prog.hints | 0; elapsed = prog.elapsed || 0; }
             else { placed = P.dominoes.map(function () { return null; }); trayRot = P.dominoes.map(function () { return 0; }); hints = 0; elapsed = 0; }
+            // the order you've sorted the tray into (every domino once)
+            var ord = prog && Array.isArray(prog.trayOrder) ? prog.trayOrder : null, n0 = P.dominoes.length;
+            trayOrder = ord && ord.length === n0 && ord.slice().sort(function (x, y) { return x - y; }).every(function (v, i) { return v === i; }) ? ord.slice() : P.dominoes.map(function (v, i) { return i; });
+            look = -1;
             done = false;
             colourRegions();
             if (dayRec) {
@@ -330,7 +348,7 @@
         });
         function saveProgress() {
             if (!P || done) return;
-            var all = getJSON('spoton_progress', {}); all[pid] = { placed: placed, trayRot: trayRot, hints: hints, elapsed: elapsed };
+            var all = getJSON('spoton_progress', {}); all[pid] = { placed: placed, trayRot: trayRot, trayOrder: trayOrder, hints: hints, elapsed: elapsed };
             var keys = Object.keys(all); if (keys.length > 6) delete all[keys[0]];
             setJSON('spoton_progress', all);
         }
@@ -388,7 +406,7 @@
         }
         function domHTML(d, vertical, flip) {
             var v = P.dominoes[d], a = flip ? v[1] : v[0], b = flip ? v[0] : v[1];
-            return '<div class="half">' + pips(a, vertical) + '</div><div class="half">' + pips(b, vertical) + '</div>';
+            return '<div class="half' + (a === look ? ' spot' : '') + '">' + pips(a, vertical) + '</div><div class="half' + (b === look ? ' spot' : '') + '">' + pips(b, vertical) + '</div>';
         }
         // r: where the second half sits from the first: 0 right, 1 below, 2 left, 3 above
         function makeDom(d, r, size) {
@@ -453,16 +471,17 @@
             });
             // the tray
             var tray = $('tray'); tray.innerHTML = '';
-            P.dominoes.forEach(function (v, d) {
+            trayOrder.forEach(function (d) {
                 if (placed[d]) return;
                 // a turned-up domino stands taller in its space; flat ones keep the rows tight
-                var vertical = trayRot[d] % 2 === 1, slot = document.createElement('div'); slot.className = 'slot';
+                var vertical = trayRot[d] % 2 === 1, slot = document.createElement('div'); slot.className = 'slot'; slot.dataset.d = d;
                 slot.style.width = (2 * ts + 6) + 'px'; slot.style.height = (vertical ? 2 * ts + 6 : ts + 6) + 'px';
                 var el = makeDom(d, trayRot[d], ts);
                 el.style.left = (vertical ? ts / 2 + 3 : 3) + 'px'; el.style.top = '3px';
                 if (sel === d) el.classList.add('sel');
                 slot.appendChild(el); tray.appendChild(slot);
             });
+            drawLook();
             var left = placed.filter(function (p) { return !p; }).length;
             if (done) $('tip').textContent = doneText();
             else $('tip').textContent = sel >= 0 ? 'Tap it again to turn it, or tap a square to put it there' : left ? (full ? '' : left + ' domino' + (left === 1 ? '' : 'es') + ' to place · ' + met + ' of ' + rules + ' rules met') : broken ? 'Not quite: a rule isn\'t met yet' : '';
@@ -477,6 +496,18 @@
             $('dailyTab').classList.toggle('on', mode === 'daily'); $('practiceTab').classList.toggle('on', mode === 'practice');
             sub();
         }
+        // "Look for": a button for each number in this puzzle; the count is how many of those halves are still in the tray
+        function drawLook() {
+            var bar = $('look'), seen = {}, left = {};
+            P.dominoes.forEach(function (v, d) { v.forEach(function (x) { seen[x] = true; if (!placed[d]) left[x] = (left[x] || 0) + 1; }); });
+            var nums = Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
+            bar.hidden = done;
+            bar.innerHTML = '<span>Look for</span>' + nums.map(function (x) {
+                var c = left[x] || 0;
+                return '<button data-n="' + x + '" class="' + (look === x ? 'on' : '') + (c ? '' : ' none') + '" aria-pressed="' + (look === x) + '" aria-label="Look for ' + x + (x === 1 ? ' spot' : ' spots') + ', ' + c + ' still to place">' + x + (c ? '<small>' + c + '</small>' : '') + '</button>';
+            }).join('');
+        }
+        $('look').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var x = +b.dataset.n; look = look === x ? -1 : x; render(); });
         function nextDaily() { return LEVELS.filter(function (lv) { return lv !== level && !dailyRecord(lv); })[0] || null; }
         function practiceRecord(lv, n) { var ps = getJSON('spoton_psolved_' + lv, {}); return ps && ps[n] ? ps[n] : null; }
         function doneText() {
@@ -534,8 +565,32 @@
             // keep the domino a little above the finger so you can see where it's going
             var lift = e.pointerType === 'touch' ? cs * 0.6 : 0;
             f2.style.left = (e.clientX - drag.fx * w) + 'px'; f2.style.top = (e.clientY - drag.fy * h - lift) + 'px';
-            markTarget();
+            markTarget(); markTray(e.clientX, e.clientY);
         });
+        // where in the tray a dropped domino would go: before the first domino the finger is ahead of
+        function overTray(x, y) { var r = $('tray').getBoundingClientRect(); return x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 14 && y <= r.bottom + 14; }
+        function trayIndexAt(x, y, skip) {
+            var slots = Array.prototype.filter.call(document.querySelectorAll('#tray .slot'), function (sl) { return +sl.dataset.d !== skip; });
+            for (var i = 0; i < slots.length; i++) {
+                var r = slots[i].getBoundingClientRect();
+                if (y < r.top - 4) return { before: slots[i] };
+                if (y <= r.bottom + 4 && x < r.left + r.width / 2) return { before: slots[i] };
+            }
+            return { after: slots[slots.length - 1] || null };
+        }
+        function markTray(x, y) {
+            Array.prototype.forEach.call(document.querySelectorAll('#tray .slot.drop-before, #tray .slot.drop-after'), function (sl) { sl.classList.remove('drop-before', 'drop-after'); });
+            var t = $('tray'), on = !!drag && overTray(x, y) && !dropSpot(); t.classList.toggle('over', on);
+            if (!on) return;
+            var at = trayIndexAt(x, y, drag.d);
+            if (at.before) at.before.classList.add('drop-before'); else if (at.after) at.after.classList.add('drop-after');
+        }
+        function moveInTray(d, x, y) {
+            var at = trayIndexAt(x, y, d), order = trayOrder.filter(function (v) { return v !== d; });
+            var k = at.before ? order.indexOf(+at.before.dataset.d) : at.after ? order.indexOf(+at.after.dataset.d) + 1 : order.length;
+            if (k < 0) k = order.length;
+            order.splice(k, 0, d); trayOrder = order;
+        }
         // which squares the floating domino is over: its first half's centre decides
         function dropSpot() {
             var f = drag.float.getBoundingClientRect(), vertical = drag.rot % 2 === 1, half = vertical ? f.height / 2 : f.width / 2;
@@ -558,10 +613,14 @@
             var sp = (function () { drag = d; var s = dropSpot(); drag = null; return s; })();
             d.float.remove();
             Array.prototype.forEach.call(document.querySelectorAll('.cell.target, .cell.nofit'), function (c) { c.classList.remove('target', 'nofit'); });
+            $('tray').classList.remove('over');
             if (sp && !sp.bad) { place(d.d, sp.a, d.rot); return; }
             if (sp && sp.bad) { toast('It doesn\'t fit there'); render(); return; }
+            // dropped on the tray: it goes where you dropped it, so you can sort the tray
+            var inTray = overTray(e.clientX, e.clientY);
+            if (inTray) moveInTray(d.d, e.clientX, e.clientY);
             // dropped off the board: back to the tray
-            if (d.from === 'board') unplace(d.d); else render();
+            if (d.from === 'board') unplace(d.d); else { saveProgress(); render(); }
         });
         document.addEventListener('pointercancel', function () { if (drag && drag.float) drag.float.remove(); drag = null; render(); });
         function tap(d, from) {
