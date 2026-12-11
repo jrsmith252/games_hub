@@ -9,26 +9,6 @@
      featured true for the one flagship game shown in the banner at the top of Home */
 window.HUB_GAMES = [
  {
-  "slug": "pipewright",
-  "name": "Pipewright",
-  "blurb": "Turn the pipes to get the water through",
-  "about": "Water runs from the tap and spills from any open end. Tap pipe pieces to turn them (bolted ones stay put) until it reaches every outlet with no leaks, in as few taps as you can. Endless levels and a daily puzzle. A solver works out every par, so it's the true fewest taps.",
-  "icon": "🔧",
-  "bg": "linear-gradient(135deg, #e0894a, #23384d)",
-  "cat": "puzzle",
-  "tags": [
-   "Levels",
-   "Daily"
-  ],
-  "fresh": 25,
-  "progress": [
-   "pipewright_progress",
-   "unlocked",
-   "Level"
-  ],
-  "daily": "games/pipewright/index.html?mode=daily"
- },
- {
   "slug": "trickle",
   "name": "Trickle",
   "blurb": "Steer the rain so every garden gets just enough",
@@ -177,18 +157,6 @@ window.HUB_GAMES = [
   "fresh": 9
  },
  {
-  "slug": "twenty48",
-  "name": "2048",
-  "blurb": "Slide and merge tiles",
-  "about": "Slide the tiles; matching numbers merge. Reach 2048, then keep going.",
-  "icon": "🔢",
-  "bg": "linear-gradient(135deg, #8b5cf6, #7c3aed)",
-  "cat": "puzzle",
-  "tags": [
-   "Endless"
-  ]
- },
- {
   "slug": "lights-out",
   "name": "Light Switch",
   "blurb": "Toggle all lights off",
@@ -210,18 +178,6 @@ window.HUB_GAMES = [
   "cat": "puzzle",
   "tags": [
    "3 Levels"
-  ]
- },
- {
-  "slug": "tetris",
-  "name": "Block Drop",
-  "blurb": "Classic falling blocks",
-  "about": "Turn and drop the falling blocks to fill whole rows and clear them.",
-  "icon": "🧱",
-  "bg": "linear-gradient(135deg, #06b6d4, #0891b2)",
-  "cat": "puzzle",
-  "tags": [
-   "Endless"
   ]
  },
  {
@@ -522,18 +478,6 @@ window.HUB_GAMES = [
   "cat": "arcade",
   "tags": [
    "Classic"
-  ]
- },
- {
-  "slug": "breakout",
-  "name": "Brick Breaker",
-  "blurb": "Break all the bricks",
-  "about": "Bounce the ball off your paddle to break every brick.",
-  "icon": "🎾",
-  "bg": "linear-gradient(135deg, #a855f7, #9333ea)",
-  "cat": "arcade",
-  "tags": [
-   "Levels"
   ]
  }
 ];

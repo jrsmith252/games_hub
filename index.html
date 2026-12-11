@@ -141,7 +141,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.53.1"></script>
+    <script src="catalogue.js?v=1.54.0"></script>
 </head>
 <body>
     <div class="app">
@@ -194,7 +194,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.53.1</footer>
+        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.54.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -356,8 +356,6 @@
             var tr = json('trickle_daily', null), tl = tr && tr.day === tdNo && tr.levels ? tr.levels : {}, tn = 0;
             var trText = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function (x) { var r = tl[x[0]], w = r && r.won, f = r && r.failed; if (w || f) tn++; return x[1] + (w ? ' ✓' : f ? ' ✗' : ''); }).join(' · ');
             out['trickle'] = { text: tn === 3 ? 'All three done today ✓' : tn ? trText : 'Easy, Medium and Hard to play', done: tn, total: 3 };
-            var pw = json('pipewright_daily2', null), pwDone = !!(pw && pw.day === tdNo && pw.won);
-            out['pipewright'] = { text: pwDone ? 'Fixed today in ' + pw.swaps + ' taps ✓' : 'Today\'s pipes to sort out', done: pwDone ? 1 : 0, total: 1 };
             var gb = json('gobetween_dstats', null), gbDone = !!(gb && gb.last === ds), r = gb && gb.lastResult;
             out['go-between'] = { text: gbDone ? (r ? (r.pass ? 'Solved today ' + '★★★☆☆☆'.slice(3 - r.stars, 6 - r.stars) : 'Missed today. New one tomorrow') : 'Done today ✓') : 'Today\'s mystery word to find', done: gbDone ? 1 : 0, total: 1 };
             return out;
