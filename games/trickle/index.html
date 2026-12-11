@@ -132,6 +132,7 @@
             <li><b>Rocks</b> split water in half, down both sides. <b>Houses</b> must stay dry. Water off the side is lost.</li>
             <li>Every <b>garden</b> needs exactly its number. Gaps without a garden are drains, so any amount there is fine.</li>
             <li>Press <b>Pour</b> to see what happens. Fewer pours is better: try to work it out first.</li>
+            <li>In the <b>daily</b> puzzles you get <b>5 pours</b>. Run out and the gardens lose out that day. In <b>practice</b>, pour as often as you like, or quit and try another.</li>
             <li>Every puzzle has been checked by a solver: it can always be done with the ramps you're given.</li>
         </ul>
         <div class="switch-row"><span>Sound</span><button id="soundBtn"></button></div>
@@ -166,7 +167,11 @@
         var mode = q.get('mode') === 'practice' ? 'practice' : q.get('mode') === 'daily' ? 'daily' : S.getString('trickle_mode', 'daily');
         if (mode !== 'daily' && mode !== 'practice') mode = 'daily';
         var level = S.getString('trickle_level', 'easy'); if (LV.indexOf(level) < 0) level = 'easy';
-        var P = null, num = 1, placed = {}, pours = [], hints = 0, won = false, lastPour = null, pouring = false, lastKey = '';
+        var P = null, num = 1, placed = {}, pours = [], hints = 0, won = false, failed = false, revealing = false, lastPour = null, pouring = false, lastKey = '';
+        // the daily allows this many pours; practice has no limit
+        var MAX_POURS = 5;
+        function over() { return won || failed; }
+        function poursLeft() { return mode === 'daily' ? MAX_POURS - pours.length : Infinity; }
 
         function dailyStore() { var d = getJSON('trickle_daily', null); if (!d || d.day !== today) d = { day: today, levels: {} }; return d; }
         function curKey() { return mode === 'daily' ? 'd' : 'p'; }
@@ -176,7 +181,7 @@
             return getJSON('trickle_cur_' + level, null);
         }
         function saveRec() {
-            var rec = { num: num, placed: placed, pours: pours, hints: hints, won: won };
+            var rec = { num: num, placed: placed, pours: pours, hints: hints, won: won, failed: failed };
             if (mode === 'daily') { var d = dailyStore(); d.levels[level] = rec; setJSON('trickle_daily', d); }
             else setJSON('trickle_cur_' + level, rec);
         }
@@ -198,10 +203,11 @@
             P = T.decode(BANK[level][num - 1]);
             placed = rec && rec.placed && typeof rec.placed === 'object' ? rec.placed : {};
             pours = rec && Array.isArray(rec.pours) ? rec.pours : [];
-            hints = rec ? rec.hints | 0 : 0; won = !!(rec && rec.won);
-            lastPour = null; lastKey = won ? key() : '';
+            hints = rec ? rec.hints | 0 : 0; won = !!(rec && rec.won); failed = !won && mode === 'daily' && !!(rec && rec.failed); revealing = false;
+            lastPour = null; lastKey = over() ? key() : '';
             saveRec(); drawBars(); layout(); render();
-            if (won) { lastPour = T.pour(P, placed); animate(lastPour, true); }
+            // a finished puzzle shows how it ended (after running out of pours, that's the answer)
+            if (over()) { lastPour = T.pour(P, placed); animate(lastPour, true); }
             updateUi();
         }
         function key() { return Object.keys(placed).sort().map(function (k) { return k + placed[k]; }).join(';'); }
@@ -212,9 +218,9 @@
             document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === mode); });
             var d = dailyStore();
             document.querySelectorAll('#lvSeg button').forEach(function (b) {
-                var l = b.dataset.l, done = mode === 'daily' && d.levels[l] && d.levels[l].won;
+                var l = b.dataset.l, rl = mode === 'daily' && d.levels[l], done = rl && (rl.won || rl.failed);
                 b.classList.toggle('on', l === level);
-                b.innerHTML = LNAME[l] + (done ? ' <span class="tick" aria-label="done">✓</span>' : '');
+                b.innerHTML = LNAME[l] + (done ? (rl.won ? ' <span class="tick" aria-label="solved">✓</span>' : ' <span class="tick" style="color:var(--high)" aria-label="not solved">✗</span>') : '');
             });
             $('sub').textContent = mode === 'daily' ? 'Daily #' + today + ' · ' + LNAME[level] : 'Practice · ' + LNAME[level] + ' #' + num;
             $('quitBtn').style.display = mode === 'practice' ? '' : 'none';
@@ -318,7 +324,7 @@
             var g = e.target.closest('.cell'); if (!g) return; e.preventDefault(); tapCell(+g.dataset.r, +g.dataset.c, true);
         });
         function tapCell(r, c, kb) {
-            if (pouring || won || P.grid[r][c] !== '.') return;
+            if (pouring || over() || P.grid[r][c] !== '.') return;
             var k = r + ',' + c, cur = placed[k];
             if (!cur) { if (used() >= P.ramps) { toast('All ' + P.ramps + ' ramps are out. Tap one to flip it or take it away.', 2400); return; } placed[k] = '\\'; }
             else if (cur === '\\') placed[k] = '/';
@@ -331,10 +337,11 @@
         var STEP = 170;
         function clearWater() { lastPour = null; $('status').innerHTML = ''; }
         $('pourBtn').onclick = function () {
-            if (pouring || won) return;
+            if (pouring || over()) return;
             if (key() === lastKey && pours.length) { toast('Change something first: that would pour the same way again'); return; }
             var res = T.pour(P, placed); lastKey = key();
             pours.push(shareRow(res)); if (res.won) won = true;
+            else if (poursLeft() <= 0) failed = true;
             saveRec();
             if (mode === 'daily' && pours.length === 1) countDailyStart();
             animate(res, false);
@@ -433,11 +440,19 @@
             if (res.won) s.innerHTML = '<span class="ok">Every garden got just the right amount!</span>';
             else if (res.flooded.length) s.innerHTML = '<span class="bad">A house got wet!</span>' + (bad ? ' And ' + bad + ' garden' + (bad > 1 ? 's' : '') + ' not right.' : '');
             else s.innerHTML = '<span class="bad">' + bad + ' garden' + (bad > 1 ? 's' : '') + ' not right</span> · ' + parts.filter(Boolean).join(', ');
-            if (fresh && res.won) { sfx('win'); setTimeout(finish, 700); }
-            else if (fresh) sfx('miss');
+            if (revealing) { s.innerHTML = '<span class="ok">Here\'s one way to do it.</span>'; if (fresh) setTimeout(finish, 900); }
+            else if (fresh && res.won) { sfx('win'); setTimeout(finish, 700); }
+            else if (fresh) { sfx('miss'); if (failed) setTimeout(reveal, 1600); }
+            else if (failed) s.innerHTML = '<span class="bad">Out of pours.</span> Here\'s one way to do it.';
             drawHistory();
         }
 
+        // out of pours: show one answer, poured out
+        function reveal() {
+            var a = T.solve(P, 1).first; if (!a) { finish(); return; }
+            revealing = true; placed = a; saveRec(); toast('Out of pours. Here\'s one way to do it', 2200);
+            animate(T.pour(P, placed), false);
+        }
         function drawHistory() {
             var col = { g: '#2f9e57', y: '#e3a51c', r: '#d6453d' };
             $('history').innerHTML = pours.map(function (row) {
@@ -447,14 +462,14 @@
         }
         function updateUi() {
             var left = P.ramps - used();
-            $('rampsLeft').innerHTML = 'Ramps: <b>' + left + '</b> of ' + P.ramps + ' left';
-            $('pourBtn').disabled = pouring || won;
-            $('pourBtn').textContent = won ? '🌷 Solved' : pours.length ? '💧 Pour again' : '💧 Pour';
-            $('clearBtn').disabled = pouring || won || !used();
+            $('rampsLeft').innerHTML = 'Ramps: <b>' + left + '</b> of ' + P.ramps + (mode === 'daily' ? ' · Pours: <b>' + Math.max(0, poursLeft()) + '</b> left' : ' left');
+            $('pourBtn').disabled = pouring || over();
+            $('pourBtn').textContent = won ? '🌷 Solved' : failed ? 'Out of pours' : poursLeft() === 1 ? '💧 Last pour' : pours.length ? '💧 Pour again' : '💧 Pour';
+            $('clearBtn').disabled = pouring || over() || !used();
             if (!quitArmed) $('quitBtn').textContent = won ? 'Next puzzle →' : 'Quit and try another';
             drawHistory();
         }
-        $('clearBtn').onclick = function () { if (pouring || won) return; placed = {}; clearWater(); saveRec(); render(); updateUi(); };
+        $('clearBtn').onclick = function () { if (pouring || over()) return; placed = {}; clearWater(); saveRec(); render(); updateUi(); };
 
         // ---------- practice: quit / next ----------
         // quitting takes two taps, so a stray tap can't cost you, and can be undone for a few seconds
@@ -485,6 +500,8 @@
             st.daily = st.daily || {}; st.practice = st.practice || {};
             LV.forEach(function (l) {
                 st.daily[l] = Object.assign({ played: 0, won: 0, streak: 0, best: 0, last: 0, dist: {} }, st.daily[l] || {});
+                // (streaks used to count from the last day played; now from the last day solved)
+                if (!('lastWon' in st.daily[l])) st.daily[l].lastWon = st.daily[l].won ? st.daily[l].last : 0;
                 st.practice[l] = Object.assign({ solved: 0, quit: 0, pours: 0 }, st.practice[l] || {});
             });
             return st;
@@ -494,7 +511,11 @@
             var st = stats(), n = pours.length;
             if (mode === 'daily') {
                 var d = st.daily[level];
-                if (d.last !== today) { d.won++; d.streak = d.last === today - 1 ? d.streak + 1 : 1; d.last = today; d.best = Math.max(d.best, d.streak); var b = Math.min(n, 6); d.dist[b] = (d.dist[b] || 0) + 1; }
+                if (d.last !== today) {
+                    d.last = today;
+                    if (won) { d.won++; d.streak = d.lastWon === today - 1 ? d.streak + 1 : 1; d.lastWon = today; d.best = Math.max(d.best, d.streak); var b = Math.min(n, 6); d.dist[b] = (d.dist[b] || 0) + 1; }
+                    else { d.streak = 0; d.dist.x = (d.dist.x || 0) + 1; }
+                }
             } else {
                 var ps = solvedPractice(level);
                 if (!ps[num]) { st.practice[level].solved++; st.practice[level].pours += n; }
@@ -505,12 +526,12 @@
         }
         function openDone() {
             var n = pours.length;
-            $('dTitle').textContent = n === 1 ? 'First pour! 🌟' : 'Solved in ' + n + ' pours';
+            $('dTitle').textContent = failed ? 'Out of pours' : n === 1 ? 'First pour! 🌟' : 'Solved in ' + n + ' pours';
             $('dGrid').innerHTML = pours.map(emojiRow).join('<br>');
-            var d = dailyStore(), left = LV.filter(function (l) { return !(d.levels[l] && d.levels[l].won); });
+            var d = dailyStore(), left = LV.filter(function (l) { return !(d.levels[l] && (d.levels[l].won || d.levels[l].failed)); });
             if (mode === 'daily') {
                 var nx = left[0];
-                $('dText').textContent = (left.length ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
+                $('dText').textContent = (failed ? 'The gardens didn\'t get it this time: the board now shows one way to do it. ' : '') + (left.length ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
                 $('dNext').textContent = nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
                 $('dNext').onclick = function () { if (nx) level = nx; else mode = 'practice'; load(false); };
                 $('dShare').style.display = '';
@@ -525,7 +546,8 @@
         function emojiRow(row) { return row.split('').map(function (ch) { return { g: '🟩', y: '🟨', r: '🟥', h: '🏠' }[ch]; }).join(''); }
         $('dShare').onclick = function () {
             var n = pours.length, head = mode === 'daily' ? 'Trickle #' + today + ' · ' + LNAME[level] : 'Trickle ' + LNAME[level] + ' #' + num;
-            var text = head + ' 💧\n' + pours.map(emojiRow).join('\n') + '\n' + (n === 1 ? 'First pour!' : 'Solved in ' + n + ' pours');
+            var score = mode === 'daily' ? ' ' + (failed ? 'X' : n) + '/' + MAX_POURS : '';
+            var text = head + score + ' 💧\n' + pours.map(emojiRow).join('\n') + '\n' + (failed ? 'Out of pours' : n === 1 ? 'First pour!' : 'Solved in ' + n + ' pours');
             var url = location.origin + location.pathname + '?mode=' + mode;
             if (navigator.share) navigator.share({ title: 'Trickle', text: text, url: url }).catch(function () { /* cancelled */ });
             else copy(text + '\n' + url);
@@ -540,17 +562,17 @@
             document.querySelectorAll('#statLv button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === statLv); });
             var h;
             if (statMode === 'daily') {
-                var d = st.daily[statLv], max = 1; for (var i = 1; i <= 6; i++) max = Math.max(max, d.dist[i] || 0);
-                h = '<div class="stats"><div>' + d.won + '<small>Solved</small></div><div>' + d.streak + '<small>Streak</small></div><div>' + d.best + '<small>Best streak</small></div><div>' + avg(d) + '<small>Avg pours</small></div></div><div class="dist">';
-                for (var j = 1; j <= 6; j++) { var v = d.dist[j] || 0; h += '<div><span>' + (j === 6 ? '6+' : j) + '</span><i style="width:' + Math.max(8, v / max * 85) + '%">' + v + '</i></div>'; }
-                h += '</div><p>Pours it took to solve each daily puzzle.</p>';
+                var d = st.daily[statLv], rows = [1, 2, 3, 4, 5].concat(d.dist[6] ? [6] : []).concat(['x']), max = 1, fin = d.won + (d.dist.x || 0);
+                rows.forEach(function (k) { max = Math.max(max, d.dist[k] || 0); });
+                h = '<div class="stats"><div>' + fin + '<small>Played</small></div><div>' + (fin ? Math.round(d.won / fin * 100) : 0) + '%<small>Solved</small></div><div>' + d.streak + '<small>Streak</small></div><div>' + d.best + '<small>Best streak</small></div></div><div class="dist">';
+                rows.forEach(function (k) { var v = d.dist[k] || 0; h += '<div><span>' + (k === 'x' ? '✗' : k === 6 ? '6+' : k) + '</span><i style="width:' + Math.max(8, v / max * 85) + '%' + (k === 'x' ? ';background:var(--high)' : '') + '">' + v + '</i></div>'; });
+                h += '</div><p>Pours it took to solve each daily puzzle (✗: ran out of pours).</p>';
             } else {
                 var p = st.practice[statLv], tries = p.solved + p.quit;
                 h = '<div class="stats"><div>' + p.solved + '<small>Solved</small></div><div>' + p.quit + '<small>Quit</small></div><div>' + (tries ? Math.round(p.solved / tries * 100) : 0) + '%<small>Success</small></div><div>' + (p.solved ? (p.pours / p.solved).toFixed(1) : '–') + '<small>Avg pours</small></div></div>';
             }
             $('statBody').innerHTML = h;
         }
-        function avg(d) { var n = 0, t = 0; for (var k in d.dist) { n += d.dist[k]; t += d.dist[k] * k; } return n ? (t / n).toFixed(1) : '–'; }
         $('statsBtn').onclick = function () { statLv = level; statMode = mode; drawStats(); open('statsM'); };
         $('statSeg').onclick = function (e) { var b = e.target.closest('button'); if (b) { statMode = b.dataset.s; drawStats(); } };
         $('statLv').onclick = function (e) { var b = e.target.closest('button'); if (b) { statLv = b.dataset.l; drawStats(); } };
