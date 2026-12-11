@@ -10,7 +10,7 @@
         :root { --bg: #fff4e6; --deep: #5a2d82; --accent: #ffcf5c; --ink: #2b1a3a; --ink-soft: #6e5a80; --line: #e8d6f2; }
         html, body.fd { height: 100%; }
         body { font-family: 'DM Sans', -apple-system, sans-serif; background: var(--bg); color: var(--ink); }
-        body.fd { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0 !important;
+        body.fd { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); min-height: 0 !important;
             background: radial-gradient(circle at 20% 0%, #fff 0, var(--bg) 55%), var(--bg); }
         .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; padding: 6px 12px; background: var(--deep); color: #fff; border-bottom: 3px solid var(--accent); }
         .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; flex: none; }

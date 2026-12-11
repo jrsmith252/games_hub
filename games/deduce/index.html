@@ -50,7 +50,7 @@
 
         /* Whole screen: header, board (always visible), scrolling clue pane, controls */
         html, body.deduce { height: 100%; }
-        body.deduce { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0 !important; }
+        body.deduce { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); min-height: 0 !important; }
         main { flex: 1; min-height: 0; width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 12px 0; display: flex; flex-direction: column; }
         .board-wrap { flex: none; }
         .clue-pane {
