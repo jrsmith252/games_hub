@@ -141,7 +141,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.47.1"></script>
+    <script src="catalogue.js?v=1.48.0"></script>
 </head>
 <body>
     <div class="app">
@@ -194,7 +194,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy</a> · Saved on this device only · v1.47.1</footer>
+        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.48.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -431,10 +431,33 @@
         $('searchBtn').addEventListener('click', function () { show('library'); setTimeout(function () { $('q').focus(); }, 30); });
 
         function renderAll() { renderHome(); renderLibrary(); renderDaily(); }
-        renderAll();
+        // anonymous play statistics (see shared/hub.js): opening the hub, dailies finished, furthest levels reached.
+        // Only changes are sent: each daily once a day, each level only when it goes up.
+        function reportStats() {
+            var H = window.HubStats; if (!H || !H.enabled()) return;
+            try {
+                var day = new Date().toISOString().slice(0, 10), seen = json('hub_stats_seen', null);
+                if (!seen || typeof seen !== 'object') seen = {};
+                if (seen.day !== day) { seen.day = day; seen.daily = {}; H.track('hub_opened', { first_today: true, games_tried: GAMES.filter(tried).length }); }
+                else H.track('hub_opened', { first_today: false });
+                var ds = dailyState(); seen.daily = seen.daily || {};
+                Object.keys(ds).forEach(function (slug) {
+                    var n = ds[slug].done | 0;
+                    if (n > (seen.daily[slug] | 0)) { H.track('daily_done', { game: slug, done: n, of: ds[slug].total }); seen.daily[slug] = n; }
+                });
+                seen.levels = seen.levels || {};
+                GAMES.forEach(function (g) {
+                    var n = progressOf(g);
+                    if (n > (seen.levels[g.slug] | 0)) { if (seen.levels[g.slug]) H.track('level_reached', { game: g.slug, level: n }); seen.levels[g.slug] = n; }
+                });
+                S.setString('hub_stats_seen', JSON.stringify(seen));
+                H.flush();
+            } catch (e) { /* never get in the way */ }
+        }
+        renderAll(); reportStats();
         show(location.hash === '#library' ? 'library' : location.hash === '#daily' ? 'daily' : tab);
         // coming back from a game refreshes everything (favourites, played, daily ticks)
-        window.addEventListener('pageshow', function (e) { if (e.persisted) renderAll(); });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { renderAll(); reportStats(); } });
         document.addEventListener('visibilitychange', function () { if (!document.hidden) renderAll(); });
         window.__hub = { openSheet: openSheet, show: show, toggleFav: toggleFav };
     }

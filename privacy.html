@@ -16,29 +16,46 @@
         ul { padding-left: 20px; }
         a { color: #818cf8; }
         .updated { color: #8892a8; font-size: 0.85rem; }
+        .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px 14px; color: #f0f4fc; font-weight: 600; }
+        .toggle button { min-width: 72px; min-height: 40px; border-radius: 10px; border: 0; font: inherit; font-weight: 800; cursor: pointer; background: #2a3247; color: #c3cadb; }
+        .toggle button.on { background: #6366f1; color: #fff; }
     </style>
 </head>
 <body>
 <main>
     <p><a href="index.html" aria-label="Back to Game Hub">← Game Hub</a></p>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: 3 November 2026</p>
+    <p class="updated">Last updated: 11 December 2026</p>
 
     <h2>The short version</h2>
-    <p>Game Hub does not collect, transmit or sell any personal data. There are no accounts, no ads, no analytics and no tracking.</p>
+    <p>Game Hub has no accounts and no ads, and never sells data. To work out which games people enjoy, it sends <strong>anonymous play statistics</strong>: which games are opened and for how long. You can switch this off below. Nothing is ever used for advertising or shared to track you elsewhere.</p>
 
     <h2>What is stored on your device</h2>
-    <p>To remember your progress, Game Hub saves small pieces of data in your device's local storage: puzzle progress, best scores, win/loss counts, and whether you have seen a game's instructions. This data never leaves your device. Clearing the app's data or your browser's site data deletes it.</p>
+    <p>To remember your progress, Game Hub saves small pieces of data in your device's local storage: puzzle progress, best scores, win/loss counts, and whether you have seen a game's instructions. This data stays on your device. Clearing the app's data or your browser's site data deletes it.</p>
+    <p>If you play a friend, the moves and the names you choose travel in the link you send them, through whatever app you use to send it. Game Hub itself doesn't receive them.</p>
+
+    <h2>Anonymous play statistics</h2>
+    <p>So we can tell which games are worth keeping and improving, Game Hub sends a small amount of information about how it's used:</p>
+    <ul>
+        <li>which games are opened, and how long each is on screen;</li>
+        <li>when a daily puzzle is finished, and the furthest level reached in games with levels;</li>
+        <li>the app's version, and whether you're using the website or the installed app;</li>
+        <li>a random ID created on your device, so we can count how many people come back. It is not linked to your name, email, contacts or anything else about you.</li>
+    </ul>
+    <p>We don't collect your name, email, location or IP address, and we don't use cookies, record your screen, or track your taps. The statistics go to <a href="https://posthog.com" rel="noopener">PostHog</a>, which stores them in the EU (Frankfurt) on our behalf and doesn't use them for its own purposes. We only look at them in total, never at one person's play. They're kept for up to a year.</p>
+    <p>Under UK law (the Privacy and Electronic Communications Regulations, as amended by the Data (Use and Access) Act 2025), statistics used only to improve a service can be collected without asking first, as long as you're told and can switch them off. You can switch them off here at any time:</p>
+    <p class="toggle"><span id="statsTxt">Anonymous play statistics</span> <button id="statsBtn" type="button"></button></p>
+    <p id="testerNote" class="updated" hidden>This device is marked as a tester's, so its plays can be left out of the statistics.</p>
 
     <h2>What we do not do</h2>
     <ul>
         <li>We do not ask for your name, email, location, contacts, photos or any other personal information.</li>
-        <li>We do not use advertising, analytics, or third-party tracking or social SDKs.</li>
-        <li>Fonts and all game assets are bundled with the app, so playing makes no third-party network requests.</li>
+        <li>We do not use advertising, advertising IDs, cookies, or social or tracking SDKs, and we do not sell or share data for advertising.</li>
+        <li>Fonts and all game assets are bundled with the app. The only network request Game Hub makes is sending the anonymous statistics above, and none at all if you switch them off.</li>
     </ul>
 
     <h2>Children</h2>
-    <p>Game Hub contains no ads, no in-app purchases, no chat and no data collection, so it is suitable for all ages.</p>
+    <p>Game Hub contains no ads, no in-app purchases and no chat, and collects nothing that identifies anyone, so it is suitable for all ages.</p>
 
     <h2>Changes</h2>
     <p>If this policy changes, the updated version will be published at this page with a new date.</p>
@@ -46,5 +63,17 @@
     <h2>Contact</h2>
     <p>Questions about privacy: <a href="mailto:jrsmith252@hotmail.co.uk">jrsmith252@hotmail.co.uk</a></p>
 </main>
+<script src="shared/hub.js"></script>
+<script>
+    (function () {
+        var S = window.HubStorage, H = window.HubStats, b = document.getElementById('statsBtn');
+        // opening this page with ?tester=1 (or ?tester=0) marks this device as a tester's, so its plays can be filtered out
+        try { var t = new URLSearchParams(location.search).get('tester'); if (t === '1' || t === '0') S.setString('hub_tester', t === '1' ? 'true' : 'false'); } catch (e) { /* ignore */ }
+        document.getElementById('testerNote').hidden = S.getString('hub_tester', '') !== 'true';
+        function draw() { var on = H.enabled(); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', 'Anonymous play statistics: ' + (on ? 'on, tap to switch off' : 'off, tap to switch on')); }
+        b.addEventListener('click', function () { H.setEnabled(!H.enabled()); draw(); });
+        draw();
+    })();
+</script>
 </body>
 </html>
