@@ -220,25 +220,6 @@ window.HUB_GAMES = [
   ]
  },
  {
-  "slug": "deduce",
-  "name": "Deduce: Logic Grids",
-  "blurb": "Crack each case by pure deduction",
-  "about": "Work out who did what from a set of clues, crossing off possibilities in the logic grid.",
-  "icon": "🔎",
-  "bg": "linear-gradient(135deg, #e3c27d, #b45309)",
-  "cat": "logic",
-  "tags": [
-   "Logic",
-   "Endless Cases"
-  ],
-  "fresh": 2,
-  "progress": [
-   "caseclosed_progress",
-   "level",
-   "Case"
-  ]
- },
- {
   "slug": "memory-match",
   "name": "Memory Match",
   "blurb": "Flip cards, find pairs",
@@ -327,6 +308,27 @@ window.HUB_GAMES = [
   ],
   "fresh": 7,
   "daily": "games/fourfold/index.html?mode=daily"
+ },
+ {
+  "slug": "deduce",
+  "name": "Deduce: Logic Grids",
+  "blurb": "Crack each case by pure deduction",
+  "about": "Work out who did what from a set of clues, crossing off possibilities in the logic grid. A new daily case, the same for everyone (bigger at weekends), plus a run of numbered cases.",
+  "icon": "🔎",
+  "bg": "linear-gradient(135deg, #e3c27d, #b45309)",
+  "cat": "logic",
+  "tags": [
+   "Logic",
+   "Daily",
+   "Endless Cases"
+  ],
+  "fresh": 2,
+  "daily": "games/deduce/index.html?mode=daily",
+  "progress": [
+   "caseclosed_progress",
+   "level",
+   "Case"
+  ]
  },
  {
   "slug": "word-search",

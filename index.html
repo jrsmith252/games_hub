@@ -141,7 +141,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.56.2"></script>
+    <script src="catalogue.js?v=1.57.0"></script>
 </head>
 <body>
     <div class="app">
@@ -194,7 +194,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.56.2</footer>
+        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.57.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -362,6 +362,8 @@
             out['crackword'] = { text: cn === 3 ? 'All three done today ✓' : cn ? cwText : '4, 5 and 6 letters to play', done: cn, total: 3 };
             var ff = json('fourfold_daily', null), ffDone = !!(ff && ff.day === cwNo && ff.done), ffFound = ffDone ? (ff.solvedAt || []).filter(function (x) { return x >= 0; }).length : 0;
             out['fourfold'] = { text: ffDone ? (ff.won ? 'All four found in ' + ff.guesses.length + ' ✓' : ffFound + ' of 4 found today') : 'Today\'s four words to find', done: ffDone ? 1 : 0, total: 1 };
+            var dd = json('deduce_daily', null), ddDone = !!(dd && dd.day === cwNo && dd.solved), dds = ddDone ? (dd.stars || 1) : 0;
+            out['deduce'] = { text: ddDone ? 'Solved today ' + '★★★☆☆☆'.slice(3 - dds, 6 - dds) : 'Today\'s case to crack', done: ddDone ? 1 : 0, total: 1 };
             var gb = json('gobetween_dstats', null), gbDone = !!(gb && gb.last === ds), r = gb && gb.lastResult;
             out['go-between'] = { text: gbDone ? (r ? (r.pass ? 'Solved today ' + '★★★☆☆☆'.slice(3 - r.stars, 6 - r.stars) : 'Missed today. New one tomorrow') : 'Done today ✓') : 'Today\'s mystery word to find', done: gbDone ? 1 : 0, total: 1 };
             return out;

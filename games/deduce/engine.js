@@ -373,10 +373,10 @@
     }
     function clueKey(cl) { return JSON.stringify(cl); }
 
-    function buildPuzzle(n, attempt) {
-        var rc = recipe(n);
+    function buildPuzzle(n, attempt, spec) {
+        var rc = spec ? spec.rc : recipe(n);
         var r = rng(Math.imul(n, 2654435761) + Math.imul(attempt, 40503) + 7);
-        var theme = THEMES[(n * 5 + Math.floor(n / 8)) % THEMES.length];
+        var theme = spec ? THEMES[spec.theme % THEMES.length] : THEMES[(n * 5 + Math.floor(n / 8)) % THEMES.length];
         // categories: anchor first; include the ordered one when order clues are allowed
         var others = [1, 2, 3];
         var orderedIdx = theme.cats.findIndex(function (c) { return c.ordered; });
@@ -452,6 +452,27 @@
         return best;
     }
 
+    // ---------- daily case ----------
+    // Daily #1 is 11 December 2026. Weekdays: 3 categories of 5 with every kind of clue.
+    // Weekends: 4 categories of 4 with few giveaway clues. Built from their own seeds, so never the same as a numbered case.
+    // games/deduce/tools/check-daily.js fails if a change here would alter a coming daily.
+    var DAILY_EPOCH = Date.UTC(2026, 11, 11);
+    function dailyCase(day) {
+        var wd = new Date(DAILY_EPOCH + (day - 1) * 86400000).getUTCDay(), weekend = wd === 0 || wd === 6;
+        var types = { is: 1, not: 1, either: 1, neither: 1, order: 1, diff: 1, sup: 1 };
+        var rc = weekend ? { k: 4, size: 4, types: types, isWeight: 0.2, tricky: true } : { k: 3, size: 5, types: types, isWeight: 0.35, tricky: false };
+        var spec = { rc: rc, theme: day * 3 + Math.floor(day / 7) }, best = null, tries = 4;
+        for (var a = 0; a < 60 && tries > 0; a++) {
+            var pz = buildPuzzle(1000000 + day, a, spec);
+            if (!pz) continue;
+            tries--;
+            if (!best || pz.rounds > best.rounds) best = pz;
+        }
+        if (!best) throw new Error('Could not build daily case ' + day);
+        best.daily = day; best.weekend = weekend;
+        return best;
+    }
+
     // ---------- player helpers ----------
     // Is the player's grid finished? (every anchor grid has exactly the right ticks)
     function isSolved(pz, K) {
@@ -481,7 +502,7 @@
         return { mistake: false, a: d.a, i: d.i, b: d.b, j: d.j, val: d.val, why: d.why };
     }
 
-    var api = { THEMES: THEMES, recipe: recipe, isTricky: isTricky, generate: generate, solve: solve, newKnowledge: newKnowledge,
+    var api = { THEMES: THEMES, recipe: recipe, isTricky: isTricky, generate: generate, dailyCase: dailyCase, solve: solve, newKnowledge: newKnowledge,
                 getK: getK, setK: setK, cloneK: cloneK, isSolved: isSolved, hint: hint, truth: truth, clueText: clueText };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.CaseEngine = api;
