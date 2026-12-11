@@ -154,4 +154,46 @@ No extra precache files.
  }
 ```
 
+## Bubble Doubles (archived 11 December 2026)
+
+Bubble Doubles (shoot numbered bubbles; matching numbers merge and double)
+
+No extra precache files.
+
+```json
+{
+  "slug": "bubble-doubles",
+  "name": "Bubble Doubles",
+  "blurb": "Shoot numbers to merge and double them",
+  "about": "Shoot numbered bubbles; two of the same merge into double the number. Keep the board from filling up.",
+  "icon": "🎯",
+  "bg": "linear-gradient(135deg, #3fa7f5, #1b2443)",
+  "cat": "puzzle",
+  "tags": [
+   "Numbers",
+   "Endless"
+  ],
+  "fresh": 10
+ }
+```
+
+## Color Sequence (archived 11 December 2026)
+
+No extra precache files.
+
+```json
+{
+  "slug": "simon",
+  "name": "Color Sequence",
+  "blurb": "Repeat the color pattern",
+  "about": "Watch the colours light up, then repeat the sequence. It gets one longer every round.",
+  "icon": "🎨",
+  "bg": "linear-gradient(135deg, #f97316, #ea580c)",
+  "cat": "logic",
+  "tags": [
+   "Endless"
+  ]
+ }
+```
+
 Games removed earlier (Grapevine, Wanderlings) were deleted rather than archived; they're in git history (before v1.47.0 and v1.47.1).

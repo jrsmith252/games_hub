@@ -129,20 +129,6 @@ window.HUB_GAMES = [
   ]
  },
  {
-  "slug": "bubble-doubles",
-  "name": "Bubble Doubles",
-  "blurb": "Shoot numbers to merge and double them",
-  "about": "Shoot numbered bubbles; two of the same merge into double the number. Keep the board from filling up.",
-  "icon": "🎯",
-  "bg": "linear-gradient(135deg, #3fa7f5, #1b2443)",
-  "cat": "puzzle",
-  "tags": [
-   "Numbers",
-   "Endless"
-  ],
-  "fresh": 10
- },
- {
   "slug": "fizz-drop",
   "name": "Fizz Drop",
   "blurb": "Drop bubbles, merge pairs, don’t overflow",
@@ -265,18 +251,6 @@ window.HUB_GAMES = [
   ]
  },
  {
-  "slug": "simon",
-  "name": "Color Sequence",
-  "blurb": "Repeat the color pattern",
-  "about": "Watch the colours light up, then repeat the sequence. It gets one longer every round.",
-  "icon": "🎨",
-  "bg": "linear-gradient(135deg, #f97316, #ea580c)",
-  "cat": "logic",
-  "tags": [
-   "Endless"
-  ]
- },
- {
   "slug": "minesweeper",
   "name": "Mine Finder",
   "blurb": "Clear the field, avoid the mines",
@@ -340,15 +314,17 @@ window.HUB_GAMES = [
   "slug": "crackword",
   "name": "Crackword",
   "blurb": "Guess the hidden word in six tries",
-  "about": "Guess the hidden word in six tries, with clues after every guess. British or American spelling.",
+  "about": "Guess the hidden word in six tries, with clues after every guess. Three daily words, 4, 5 and 6 letters, the same for everyone, plus endless practice. British or American spelling.",
   "icon": "🔠",
   "bg": "linear-gradient(135deg, #4e9a57, #d1ad32)",
   "cat": "word",
   "tags": [
    "Words",
+   "Daily",
    "Endless"
   ],
-  "fresh": 6
+  "fresh": 6,
+  "daily": "games/crackword/index.html?mode=daily"
  },
  {
   "slug": "word-search",

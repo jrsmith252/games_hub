@@ -141,7 +141,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.54.0"></script>
+    <script src="catalogue.js?v=1.55.0"></script>
 </head>
 <body>
     <div class="app">
@@ -194,7 +194,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.54.0</footer>
+        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.55.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -356,6 +356,10 @@
             var tr = json('trickle_daily', null), tl = tr && tr.day === tdNo && tr.levels ? tr.levels : {}, tn = 0;
             var trText = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function (x) { var r = tl[x[0]], w = r && r.won, f = r && r.failed; if (w || f) tn++; return x[1] + (w ? ' ✓' : f ? ' ✗' : ''); }).join(' · ');
             out['trickle'] = { text: tn === 3 ? 'All three done today ✓' : tn ? trText : 'Easy, Medium and Hard to play', done: tn, total: 3 };
+            var cwNo = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 11)) / 86400000) + 1;
+            var cw = json('crackword_daily', null), cl = cw && cw.day === cwNo && cw.words ? cw.words : {}, cn = 0;
+            var cwText = [4, 5, 6].map(function (n) { var r = cl[n], f = r && r.done; if (f) cn++; return n + ' letters' + (f ? (r.won ? ' ✓' : ' ✗') : ''); }).join(' · ');
+            out['crackword'] = { text: cn === 3 ? 'All three done today ✓' : cn ? cwText : '4, 5 and 6 letters to play', done: cn, total: 3 };
             var gb = json('gobetween_dstats', null), gbDone = !!(gb && gb.last === ds), r = gb && gb.lastResult;
             out['go-between'] = { text: gbDone ? (r ? (r.pass ? 'Solved today ' + '★★★☆☆☆'.slice(3 - r.stars, 6 - r.stars) : 'Missed today. New one tomorrow') : 'Done today ✓') : 'Today\'s mystery word to find', done: gbDone ? 1 : 0, total: 1 };
             return out;

@@ -41,6 +41,7 @@
         .tally { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; }
         .tally span { background: #e9e7e0; border-radius: 10px; padding: 0 10px; min-height: 36px; display: inline-flex; align-items: center; gap: 5px; }
         .tally .ok { color: var(--right); } .tally .no { color: #b4473e; }
+        .seg button .mk { margin-left: 4px; }
         .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
 
         main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 10px; }
@@ -77,7 +78,7 @@
         .key.none { background: var(--none); color: #fff; }
         .spacer { flex: 0.5; }
         .donebar { flex: none; width: 100%; max-width: 520px; margin: 0 auto; padding: 6px 16px calc(14px + env(safe-area-inset-bottom)); }
-        .donebar[hidden], .keyboard[hidden] { display: none; }
+        .donebar[hidden], .keyboard[hidden], .tally[hidden] { display: none; }
         @media (max-height: 680px) { .key { height: 46px; } .keyboard { gap: 5px; } }
 
         .toast { position: fixed; left: 50%; top: 120px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60; white-space: nowrap; }
@@ -150,6 +151,10 @@
     </header>
 
     <div class="options">
+        <div class="seg" role="group" aria-label="Mode">
+            <button data-mode="daily" aria-pressed="false">Daily</button>
+            <button data-mode="practice" aria-pressed="false">Practice</button>
+        </div>
         <div class="seg" role="group" aria-label="Word length">
             <button data-len="4" aria-pressed="false">4 letters</button>
             <button data-len="5" aria-pressed="true">5</button>
@@ -172,7 +177,8 @@
         <div class="modal">
             <button class="modal-x" id="helpX" aria-label="Close">✕</button>
             <h2 id="helpTitle">How to play</h2>
-            <p>Find the hidden word in <b>6 guesses</b>. Choose 4, 5 or 6 letters at the top, and play as many words as you like.</p>
+            <p>Find the hidden word in <b>6 guesses</b>. Choose 4, 5 or 6 letters at the top.</p>
+            <p><b>Daily:</b> three new words every day, one of each length, the same for everyone. You get one go at each. <b>Practice:</b> as many words as you like.</p>
             <ul>
                 <li>Type a real word and press <b>Enter</b>. Each tile then shows how close you were:</li>
             </ul>
@@ -184,7 +190,7 @@
             <p><b>N</b> isn't in the word anywhere.</p>
             <ul>
                 <li><b>Type into any tile:</b> tap a tile to choose it, then type. So if you think the fourth letter is an A, put it straight there and fill in the rest later. Typing moves on to the next empty tile; backspace clears.</li>
-                <li>Play as many words as you like. A tally of words <b>solved</b> and <b>missed</b> is kept for each length. When a word is finished, press <b>Enter</b> or <b>Next word</b> for another.</li>
+                <li>In practice, a tally of words <b>solved</b> and <b>missed</b> is kept for each length. When a word is finished, press <b>Enter</b> or <b>Next word</b> for another.</li>
             </ul>
             <h3>Settings</h3>
             <label class="toggle-row" for="hardToggle">
@@ -240,22 +246,39 @@
             LISTS[n] = { answers: order, valid: guesses };
         }); }
         buildLists();
-        var EPOCH = new Date(2026, 0, 1);
-        function dayNumber(d) { d = d || new Date(); var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - EPOCH) / 86400000) + 1; }
 
         // ---------- settings and saved data ----------
         var len = +S.getString('crackword_len', '5'); if ([4, 5, 6].indexOf(len) < 0) len = 5;
-        var mode = 'practice';   // endless random words (the daily mode was removed)
+        // Daily: three words a day (4, 5 and 6 letters), the same for everyone, one go each. Practice: endless random words.
+        var q = new URLSearchParams(location.search);
+        var mode = q.get('mode') === 'daily' || q.get('mode') === 'practice' ? q.get('mode') : S.getString('crackword_mode', 'daily');
+        if (mode !== 'daily' && mode !== 'practice') mode = 'daily';
+        var DAILY_EPOCH = new Date(2026, 11, 11);   // Daily #1
+        function dailyNo() { var d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - DAILY_EPOCH) / 86400000) + 1; }
+        var today = dailyNo();
+        // The daily words come only from words spelt the same in British and American English, in a fixed shuffle,
+        // so everyone gets the same word whichever spelling they've chosen.
+        var DORDER = {};
+        [4, 5, 6].forEach(function (n) {
+            var list = W[n].a.split(' ').filter(Boolean).sort(), a = (n * 40503 + 977) >>> 0;
+            for (var i = list.length - 1; i > 0; i--) { a = (Math.imul(a ^ (a >>> 13), 1597334677) + 12345) >>> 0; var j = a % (i + 1); var t = list[i]; list[i] = list[j]; list[j] = t; }
+            DORDER[n] = list;
+        });
+        function dailyWord(n, day) { var L = DORDER[n]; day = day || today; return L[((day - 1) % L.length + L.length) % L.length]; }
+        function dailyStore() { var d = loadJSON('crackword_daily', null); if (!d || d.day !== today || !d.words) d = { day: today, words: {} }; return d; }
+        function dailyRec(n) { var r = dailyStore().words[n]; return r && r.answer === dailyWord(n) ? r : null; }
+        function dailyLeft() { return [4, 5, 6].filter(function (n) { var r = dailyRec(n); return !(r && r.done); }); }
         var hard = S.getFlag('crackword_hard');
         var hc = S.getFlag('hub_colourBlindShapes');   // hub-wide colour-blind setting
         document.body.classList.toggle('hc', hc);
         function loadJSON(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
+        function statsKey() { return mode === 'daily' ? 'crackword_dstats' : 'crackword_stats'; }
         function stats() {
-            var all = loadJSON('crackword_stats', {}), s = all[len];
+            var all = loadJSON(statsKey(), {}), s = all[len];
             if (!s || !Array.isArray(s.dist) || s.dist.length !== ROWS) s = { played: 0, won: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0], lastDaily: 0 };
             return s;
         }
-        function saveStats(s) { var all = loadJSON('crackword_stats', {}); all[len] = s; S.setString('crackword_stats', JSON.stringify(all)); }
+        function saveStats(s) { var all = loadJSON(statsKey(), {}); all[len] = s; S.setString(statsKey(), JSON.stringify(all)); }
 
         // ---------- game state ----------
         var game = null;   // { answer, day, guesses: [], results: [], done, won }
@@ -266,9 +289,10 @@
             var A = LISTS[len].answers, recentKey = 'crackword_recent_' + len, played = loadJSON(recentKey, []);
             if (!Array.isArray(played)) played = [];
             var seen = {}; played.forEach(function (w) { seen[w] = 1; });
+            seen[dailyWord(len)] = 1;   // never today's daily word
             var fresh = A.filter(function (w) { return !seen[w]; });
             if (!fresh.length) {   // the whole list is used up: start a new round, but not with the last few words
-                played = played.slice(-20); seen = {}; played.forEach(function (w) { seen[w] = 1; });
+                played = played.slice(-20); seen = {}; played.forEach(function (w) { seen[w] = 1; }); seen[dailyWord(len)] = 1;
                 fresh = A.filter(function (w) { return !seen[w]; });
                 toast('You\'ve played every ' + len + '-letter word! Starting again', 2500);
             }
@@ -278,14 +302,22 @@
             return { answer: pick, day: 0, guesses: [], results: [], done: false, won: false };
         }
         function loadGame() {
-            var g = loadJSON(stateKey(), null), today = dayNumber();
-            var valid = g && typeof g.answer === 'string' && g.answer.length === len && Array.isArray(g.guesses) && Array.isArray(g.results);
-            if (!valid) g = newPractice();
-            void today;
+            var g;
+            if (mode === 'daily') {
+                g = dailyRec(len);
+                if (!g || !Array.isArray(g.guesses) || !Array.isArray(g.results)) g = { answer: dailyWord(len), day: today, guesses: [], results: [], done: false, won: false };
+            } else {
+                g = loadJSON(stateKey(), null);
+                var valid = g && typeof g.answer === 'string' && g.answer.length === len && Array.isArray(g.guesses) && Array.isArray(g.results);
+                if (!valid) g = newPractice();
+            }
             game = g;
             cur = []; for (var i = 0; i < len; i++) cur.push(''); sel = 0;
         }
-        function saveGame() { S.setString(stateKey(), JSON.stringify(game)); }
+        function saveGame() {
+            if (game.day) { var d = dailyStore(); if (game.day !== d.day) return; d.words[len] = game; S.setString('crackword_daily', JSON.stringify(d)); }
+            else S.setString(stateKey(), JSON.stringify(game));
+        }
 
         // Standard scoring: greens first, then yellows only for letters still unmatched (handles repeats)
         function score(guess, answer) {
@@ -316,6 +348,7 @@
             var rows = $('board').children, active = game.done ? -1 : game.guesses.length;
             // once a word is over, swap the keyboard for clear ways forward (so closing the pop-up never leaves you stuck)
             var over = game.done && !busy; $('keyboard').hidden = over; $('doneBar').hidden = !over;
+            if (over) $('doneNext').textContent = nextLabel();
             for (var r = 0; r < ROWS; r++) {
                 var row = rows[r], tiles = row.children;
                 row.classList.toggle('active', r === active);
@@ -330,7 +363,14 @@
                 }
             }
             paintKeys();
-            $('sub').textContent = len + ' letters';
+            $('sub').textContent = mode === 'daily' ? 'Daily #' + today + ' · ' + len + ' letters' : 'Practice · ' + len + ' letters';
+            document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'); });
+            document.querySelectorAll('[data-len]').forEach(function (b) {
+                var n = +b.dataset.len, r = mode === 'daily' && dailyRec(n), mk = r && r.done ? (r.won ? '✓' : '✗') : '';
+                b.innerHTML = (n === 4 ? '4 letters' : n) + (mk ? '<span class="mk" aria-hidden="true">' + mk + '</span>' : '');
+                b.setAttribute('aria-label', n + ' letters' + (mk ? (r.won ? ', solved today' : ', missed today') : ''));
+            });
+            $('tally').hidden = mode === 'daily';
             var st = stats();
             var rate = st.played ? Math.round(100 * st.won / st.played) + '%' : '–';
             $('tally').innerHTML = '<span aria-label="' + st.won + ' solved"><b class="ok">✓</b> ' + st.won + '</span><span aria-label="' + (st.played - st.won) + ' missed"><b class="no">✕</b> ' + (st.played - st.won) + '</span>' +
@@ -430,7 +470,10 @@
         function finish() {
             var s = stats();
             s.played++;
-            if (game.won) { s.won++; s.dist[game.guesses.length - 1]++; s.streak++; s.best = Math.max(s.best, s.streak); }
+            if (game.day) {   // daily streak: days in a row solved at this length
+                if (game.won) { s.won++; s.dist[game.guesses.length - 1]++; s.streak = s.lastDaily === game.day - 1 ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); s.lastDaily = game.day; }
+                else s.streak = 0;
+            } else if (game.won) { s.won++; s.dist[game.guesses.length - 1]++; s.streak++; s.best = Math.max(s.best, s.streak); }
             else s.streak = 0;
             saveStats(s);
             paint();   // update the solved/missed tally straight away
@@ -456,11 +499,12 @@
             if (d[3]) { var m = /^(noun|verb|adjective|adverb): (.*)$/.exec(d[3]); h += '<p class="also">' + esc(m ? 'As ' + (m[1] === 'adjective' || m[1] === 'adverb' ? 'an ' : 'a ') + m[1] + ': ' + m[2] : /^Also /.test(d[3]) ? d[3] : 'Also: ' + d[3]) + '</p>'; }
             return h + '</div>';
         }
+        function shownStreak(s) { return mode === 'daily' && s.lastDaily < today - (dailyRec(len) && dailyRec(len).done ? 0 : 1) ? 0 : s.streak; }
         function openStats() {
             var s = stats();
-            $('statsFor').textContent = len + ' letters';
+            $('statsFor').textContent = (mode === 'daily' ? 'Daily · ' : 'Practice · ') + len + ' letters';
             $('statsGrid').innerHTML = '<div>' + s.played + '<small>Played</small></div><div>' + (s.played ? Math.round(100 * s.won / s.played) : 0) + '<small>Win %</small></div>' +
-                '<div>' + s.streak + '<small>Current streak</small></div><div>' + s.best + '<small>Best streak</small></div>';
+                '<div>' + shownStreak(s) + '<small>' + (mode === 'daily' ? 'Day streak' : 'Current streak') + '</small></div><div>' + s.best + '<small>Best streak</small></div>';
             var max = Math.max.apply(null, s.dist.concat([1])), html = '';
             s.dist.forEach(function (v, i) {
                 var now = game.done && game.won && game.guesses.length === i + 1;
@@ -470,16 +514,19 @@
             $('result').innerHTML = game.done ? '<p class="answer">' + (game.won ? 'Solved in ' + game.guesses.length + '. ' : 'Out of guesses. ') + 'The word was <b>' + game.answer.toUpperCase() + '</b></p>' + defnHTML(game.answer) : '';
             var btns = '';
             if (game.done) btns += '<button class="btn" id="shareBtn">Share result</button>';
-            if (game.done) btns = '<button class="btn" id="againBtn">Next word</button>' + btns.replace('class="btn"', 'class="btn secondary"');
+            if (game.done) btns = '<button class="btn" id="againBtn">' + esc(nextLabel()) + '</button>' + btns.replace('class="btn"', 'class="btn secondary"');
+            var todo = mode === 'practice' && game.done && dailyLeft();
+            if (todo && todo.length) btns += '<button class="btn secondary" id="toDaily">Play today\'s ' + (todo.indexOf(len) >= 0 ? len : todo[0]) + '-letter daily</button>';
             $('endBtns').innerHTML = btns;
+            if ($('toDaily')) $('toDaily').addEventListener('click', function () { closeModal('statsModal'); setMode('daily', todo.indexOf(len) >= 0 ? len : todo[0]); });
             if ($('shareBtn')) $('shareBtn').addEventListener('click', share);
             if ($('againBtn')) $('againBtn').addEventListener('click', nextWord);
-            $('nextDaily').textContent = '';
+            $('nextDaily').textContent = mode === 'daily' && !dailyLeft().length ? 'New daily words in ' + untilMidnight() + '.' : '';
             openModal('statsModal');
         }
         function share() {
             var sq = hc ? { right: '🟧', near: '🟦', none: '⬜' } : { right: '🟩', near: '🟨', none: '⬜' };
-            var head = GAME_NAME + ' (' + len + ' letters) ' + (game.won ? game.guesses.length : 'X') + '/' + ROWS + (hard ? '*' : '');
+            var head = (game.day ? GAME_NAME + ' #' + game.day + ' · ' + len + ' letters ' : GAME_NAME + ' (' + len + ' letters) ') + (game.won ? game.guesses.length : 'X') + '/' + ROWS + (hard ? '*' : '');
             var text = head + '\n' + game.results.map(function (r) { return r.map(function (x) { return sq[x]; }).join(''); }).join('\n');
             // a link to this game (its folder, so it works wherever the hub is hosted)
             var link = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
@@ -490,7 +537,31 @@
 
         // ---------- modals and wiring ----------
         var statsTimer = null;
-        function nextWord() { clearTimeout(statsTimer); closeModal('statsModal'); game = newPractice(); saveGame(); loadInto(); }
+        function untilMidnight() { var d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), min = Math.max(1, Math.round((m - d) / 60000)); return (min >= 60 ? Math.floor(min / 60) + 'h ' : '') + (min % 60) + 'm'; }
+        // what "Next" does when a word is finished: in the daily, the next length still to play, then practice
+        function nextStep() {
+            if (mode === 'practice') return { mode: 'practice' };
+            var l = dailyLeft(); if (l.length) return { mode: 'daily', len: l.indexOf(len + 1) >= 0 ? len + 1 : l[0] };
+            return { mode: 'practice', len: len };
+        }
+        function nextLabel() {
+            var n = nextStep();
+            if (n.mode === 'daily') return 'Play the ' + n.len + '-letter daily';
+            return mode === 'daily' ? 'Practise a ' + len + '-letter word' : 'Next word';
+        }
+        function nextWord() {
+            clearTimeout(statsTimer); closeModal('statsModal');
+            var n = nextStep();
+            if (mode === 'daily') { setMode(n.mode, n.len); return; }
+            game = newPractice(); saveGame(); loadInto();
+        }
+        function setMode(m, n) {
+            if (busy) return;
+            mode = m; S.setString('crackword_mode', m);
+            if (n) { len = n; S.setString('crackword_len', String(n)); }
+            else if (m === 'daily') { var l = dailyLeft(); if (l.length && l.indexOf(len) < 0) { len = l[0]; S.setString('crackword_len', String(len)); } }
+            loadInto();
+        }
         function openModal(id) { $(id).classList.add('active'); var m = $(id).querySelector('.modal'); if (m) m.scrollTop = 0; var b = $(id).querySelector('.modal-x'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } } }
         function closeModal(id) { $(id).classList.remove('active'); }
         function anyModal() { return document.querySelector('.modal-overlay.active'); }
@@ -518,6 +589,9 @@
             else if (/^[a-zA-Z]$/.test(e.key)) typeLetter(e.key.toLowerCase());
         });
         document.querySelectorAll('[data-len]').forEach(function (b) { b.addEventListener('click', function () { setLen(+b.dataset.len); }); });
+        document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.mode !== mode) setMode(b.dataset.mode); }); });
+        // left open past midnight: move on to the new day's words
+        document.addEventListener('visibilitychange', function () { if (!document.hidden && dailyNo() !== today) { today = dailyNo(); if (mode === 'daily' && !busy) loadInto(); else paint(); } });
         function closeHelp() { closeModal('helpModal'); S.setFlag('crackword_seen', true); }
         $('helpBtn').addEventListener('click', function () { openModal('helpModal'); });
         $('helpClose').addEventListener('click', closeHelp);
@@ -539,9 +613,10 @@
         var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!busy) drawBoard(); }, 150); });
 
         drawKeys();
+        if (mode === 'daily') { var dl = dailyLeft(); if (dl.length && dl.indexOf(len) < 0) len = dl[0]; }
         loadInto();
         if (!S.getFlag('crackword_seen')) openModal('helpModal');
-        window.__crack = function () { return { game: game, cur: cur, sel: sel, len: len, mode: mode }; };   // read by the automated play-tests
+        window.__crack = function () { return { game: game, cur: cur, sel: sel, len: len, mode: mode, today: today, dailyWord: dailyWord }; };   // read by the automated play-tests
     })();
     </script>
 </body>
