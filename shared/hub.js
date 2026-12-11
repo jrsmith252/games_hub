@@ -55,6 +55,22 @@
     HubStorage.isNonNegInt = function (v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0; };
     window.HubStorage = HubStorage;
 
+    // The height a full-screen game can really use. Some Android browsers count the space under their own toolbar
+    // in 100dvh, which pushed the bottom of the keyboard off screen, so games size to --app-h, measured here.
+    (function () {
+        var root = document.documentElement, last = 0;
+        function setH() {
+            var v = window.visualViewport, h = Math.round(Math.min(window.innerHeight || 0, v ? v.height * (v.scale || 1) : Infinity));
+            if (h > 0 && h !== last) { last = h; root.style.setProperty('--app-h', h + 'px'); }
+        }
+        setH();
+        window.addEventListener('resize', setH);
+        window.addEventListener('orientationchange', function () { setTimeout(setH, 250); });
+        window.addEventListener('pageshow', setH);
+        document.addEventListener('DOMContentLoaded', setH);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', setH);
+    })();
+
     // ---- Seeded RNG (mulberry32) — identical on every device/browser ----
     window.HubRandom = {
         create: function (seed) {
@@ -136,7 +152,7 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.56.0';
+    window.HUB_VERSION = '1.56.1';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });

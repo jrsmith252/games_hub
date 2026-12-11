@@ -26,13 +26,13 @@
         body.hc { --right: #f0832d; --near: #3fa4e8; }   /* high contrast: orange and blue */
         html, body.ff { height: 100%; }
         body { font-family: 'DM Sans', -apple-system, sans-serif; background: var(--bg); color: var(--ink); }
-        body.ff { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0 !important; }
+        body.ff { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); min-height: 0 !important; }
         .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; padding: 6px 10px; background: var(--deep); color: #fff; border-bottom: 3px solid var(--accent); }
         .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; flex: none; }
         .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
         .title-block { flex: 1; text-align: center; min-width: 0; }
         .game-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.25rem; color: var(--accent); letter-spacing: 0.5px; }
-        .sub { font-size: 0.78rem; opacity: 0.85; }
+        .sub { font-size: 0.78rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .right-btns { display: flex; gap: 6px; }
 
         .options { flex: none; display: flex; justify-content: center; gap: 8px; padding: 6px 10px 2px; flex-wrap: wrap; }
@@ -388,7 +388,7 @@
             }
             paintKeys();
             var found = game.solvedAt.filter(function (x) { return x >= 0; }).length;
-            $('sub').textContent = (mode === 'daily' ? 'Daily #' + today + ' · ' : 'Practice · ') + (game.done ? (game.won ? 'All four solved' : found + ' of 4 found') : found + ' of 4 found · ' + (ROWS - game.guesses.length) + ' guess' + (ROWS - game.guesses.length === 1 ? '' : 'es') + ' left');
+            $('sub').textContent = (mode === 'daily' ? 'Daily #' + today + ' · ' : 'Practice · ') + (game.done ? (game.won ? 'All four solved' : found + ' of 4 found') : found + ' of 4 found · ' + (ROWS - game.guesses.length) + ' left');
             var st = stats();
             var rate = st.played ? Math.round(100 * st.won / st.played) + '%' : '–';
             $('tally').innerHTML = '<span aria-label="' + st.won + ' solved"><b class="ok">✓</b> ' + st.won + '</span><span aria-label="' + (st.played - st.won) + ' missed"><b class="no">✕</b> ' + (st.played - st.won) + '</span>' +
