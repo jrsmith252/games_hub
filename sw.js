@@ -1,11 +1,11 @@
 /* Game Hub service worker: precache everything so the whole app works offline.
    Pages and assets are fetched network-first, so updates show up straight away when online.
    Bump CACHE_VERSION (and the version in the hub footer) when releasing. */
-const CACHE_VERSION = 'v1.50.2';
+const CACHE_VERSION = 'v1.51.0';
 const CACHE = 'game-hub-' + CACHE_VERSION;
 
 const GAMES = [
-  'balance', 'breakout', 'bubble-doubles', 'connect-four', 'crackword', 'crease', 'deduce', 'depot-dash', 'fizz-drop', 'flip-side', 'fourfold', 'freecell', 'go-between', 'hangman', 'kindred', 'kingdoms', 'lights-out', 'memory-match', 'minesweeper', 'moving-in', 'outposts', 'pick-and-mix', 'pipewright', 'pyramid', 'simon', 'solitaire', 'spider', 'spot-on', 'trickle', 'tripeaks',
+  'balance', 'breakout', 'bubble-doubles', 'connect-four', 'crackword', 'deduce', 'depot-dash', 'fizz-drop', 'flip-side', 'fourfold', 'freecell', 'go-between', 'hangman', 'kindred', 'kingdoms', 'lights-out', 'memory-match', 'minesweeper', 'moving-in', 'pick-and-mix', 'pipewright', 'pyramid', 'simon', 'solitaire', 'spider', 'spot-on', 'trickle', 'tripeaks',
   'sliding-puzzle', 'snake', 'sudoku', 'tetris', 'tic-tac-toe', 'twenty48', 'way-out', 'word-search'
 ];
 
@@ -47,9 +47,6 @@ const PRECACHE = [
   'games/flip-side/engine.js',
   'games/pipewright/engine.js',
   'games/pipewright/puzzles.js',
-  'games/outposts/engine.js',
-  'games/crease/engine.js',
-  'games/crease/puzzles.js',
   'games/trickle/engine.js',
   'games/trickle/puzzles.js',
   'games/pick-and-mix/engine.js',
