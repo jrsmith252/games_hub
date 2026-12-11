@@ -676,14 +676,22 @@
             $('winText').textContent = LNAME[level] + (mode === 'practice' ? ' #' + num : '') + ' solved in ' + fmt(elapsed) + '.';
             var next = mode === 'daily' ? LEVELS.filter(function (lv) { return !dailyRecord(lv); })[0] : null;
             $('winButtons').innerHTML = (mode === 'daily' ? '<button class="btn" id="shareBtn">Share</button>' + (next ? '<button class="btn secondary" id="nextBtn">Play today\'s ' + LNAME[next] + '</button>' : '<button class="btn secondary" id="toPractice">Play practice puzzles</button>')
-                : '<button class="btn" id="morePractice">Another ' + LNAME[level] + ' puzzle</button>');
+                : '<button class="btn" id="morePractice">Another ' + LNAME[level] + ' puzzle</button>' + practiceNext());
             setTimeout(function () {
                 open('winModal');
                 if ($('shareBtn')) $('shareBtn').addEventListener('click', share);
                 if ($('nextBtn')) $('nextBtn').addEventListener('click', function () { setLevel(next); });
                 if ($('toPractice')) $('toPractice').addEventListener('click', function () { setMode('practice'); });
                 if ($('morePractice')) $('morePractice').addEventListener('click', newPractice);
+                if ($('stepOn')) $('stepOn').addEventListener('click', function () { var t = this.dataset; if (t.mode === 'daily') { setMode('daily'); setLevel(t.level); } else setLevel(t.level); });
             }, 700);
+        }
+        // after a practice puzzle: today's daily if it's not done yet, otherwise the next difficulty up
+        function practiceNext() {
+            var todo = LEVELS.filter(function (lv) { return !dailyRecord(lv); })[0], up = LEVELS[LEVELS.indexOf(level) + 1];
+            if (todo) return '<button class="btn secondary" id="stepOn" data-mode="daily" data-level="' + todo + '">Play today\'s ' + LNAME[todo] + ' daily</button>';
+            if (up) return '<button class="btn secondary" id="stepOn" data-mode="practice" data-level="' + up + '">Try a ' + LNAME[up] + ' puzzle</button>';
+            return '';
         }
         function share() {
             var lines = LEVELS.map(function (lv) { var r = dailyRecord(lv); return (lv === 'easy' ? '🟢' : lv === 'medium' ? '🟡' : '🔴') + ' ' + LNAME[lv] + ' ' + (r ? fmt(r.time) + ' ✓' : '–'); });

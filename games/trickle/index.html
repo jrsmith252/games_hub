@@ -120,6 +120,7 @@
         <p id="dText"></p>
         <button class="btn main" id="dShare">Share</button>
         <button class="btn ghost" id="dNext"></button>
+        <button class="btn ghost" id="dAlt" hidden></button>
         <button class="btn ghost" id="dClose">Look at the board</button>
     </div></div>
 
@@ -553,13 +554,18 @@
                 $('dText').textContent = (failed ? 'The gardens didn\'t get it this time: the board now shows one way to do it. ' : '') + (left.length ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
                 $('dNext').textContent = nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
                 $('dNext').onclick = function () { if (nx) level = nx; else mode = 'practice'; load(false); };
-                $('dShare').style.display = '';
+                $('dShare').style.display = ''; $('dAlt').hidden = true;
             } else {
                 var solvedN = Object.keys(solvedPractice(level)).length;
                 $('dText').textContent = 'You\'ve solved ' + solvedN + ' ' + LNAME[level] + ' practice puzzle' + (solvedN === 1 ? '' : 's') + '.';
                 $('dNext').textContent = 'Next ' + LNAME[level] + ' puzzle →';
                 $('dNext').onclick = function () { num = pickPractice(); setJSON('trickle_cur_' + level, { num: num }); load(false); };
-                $('dShare').style.display = '';
+                $('dShare').style.display = 'none';
+                // and a step on: today's daily if it's not done yet, otherwise the next difficulty up
+                var dl = dailyStore(), todo = LV.filter(function (l) { return !(dl.levels[l] && (dl.levels[l].won || dl.levels[l].failed)); })[0], up = LV[LV.indexOf(level) + 1];
+                if (todo) { $('dAlt').textContent = 'Play today\'s ' + LNAME[todo] + ' daily →'; $('dAlt').onclick = function () { mode = 'daily'; level = todo; load(false); }; }
+                else if (up) { $('dAlt').textContent = 'Try a ' + LNAME[up] + ' puzzle →'; $('dAlt').onclick = function () { level = up; load(false); }; }
+                $('dAlt').hidden = !(todo || up);
             }
             open('doneM');
         }
