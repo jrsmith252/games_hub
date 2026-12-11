@@ -136,7 +136,7 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.48.0';
+    window.HUB_VERSION = '1.48.1';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
@@ -147,23 +147,27 @@
     function anonId() { var id = HubStorage.getString('hub_anon_id', ''); if (!id) { id = uuid(); HubStorage.setString('hub_anon_id', id); } return id; }
     function readQ() { try { var q = JSON.parse(HubStorage.getString('hub_stats_q', '[]')); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
     function writeQ(q) { HubStorage.setString('hub_stats_q', JSON.stringify(q.slice(-400))); }
-    var sending = false;
+    // how the last send went, for the check on the privacy page: { at, ok, why }
+    function noteSend(ok, why) { HubStorage.setString('hub_stats_last', JSON.stringify({ at: Date.now(), ok: ok, why: why || '' })); }
+    var sending = 0;
     function flush(keepalive) {
-        if (sending || !statsOn() || !statsLive() || (navigator.onLine === false)) return;
+        // a send that never answered (the page was frozen, say) doesn't block the next one for long
+        if (sending && Date.now() - sending < 15000) return;
+        if (!statsOn() || !statsLive() || (navigator.onLine === false)) return;
         var q = readQ(); if (!q.length) return;
         var batch = q.slice(0, 50), ids = batch.map(function (e) { return e.uuid; });
-        sending = true;
+        sending = Date.now();
         try {
             fetch(STATS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: !!keepalive,
                 body: JSON.stringify({ api_key: STATS_KEY, batch: batch }) })
                 .then(function (r) {
-                    sending = false;
+                    sending = 0; noteSend(r.ok, r.ok ? '' : 'status ' + r.status);
                     if (!r.ok) return;
                     // take the sent ones off the queue, then send the next lot
                     writeQ(readQ().filter(function (e) { return ids.indexOf(e.uuid) < 0; }));
                     if (readQ().length) setTimeout(flush, 500);
-                }, function () { sending = false; });
-        } catch (e) { sending = false; }
+                }, function (err) { sending = 0; noteSend(false, (err && err.message) || 'network error'); });
+        } catch (e) { sending = 0; noteSend(false, e.message); }
     }
     var platform = (function () {
         try { if (window.Capacitor && window.Capacitor.getPlatform) return window.Capacitor.getPlatform(); } catch (e) { /* ignore */ }
@@ -181,6 +185,8 @@
             var q = readQ(); q.push({ event: event, uuid: uuid(), timestamp: new Date().toISOString(), properties: p }); writeQ(q);
         },
         flush: flush,
+        // for the check on the privacy page
+        status: function () { var last = null; try { last = JSON.parse(HubStorage.getString('hub_stats_last', 'null')); } catch (e) { /* ignore */ } return { waiting: readQ().length, last: last, live: statsLive() }; },
         setEnabled: function (on) {
             HubStorage.setString('hub_stats_off', on ? 'false' : 'true');
             // switching off also throws away anything not yet sent
@@ -203,7 +209,11 @@
             window.addEventListener('pagehide', report);
         }
     } catch (e) { /* ignore */ }
+    // keep trying: when we come online, come back to the page, or every 20 seconds while anything is waiting
     window.addEventListener('online', function () { flush(); });
+    window.addEventListener('pageshow', function () { setTimeout(flush, 800); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(flush, 800); });
+    setInterval(function () { if (readQ().length) flush(); }, 20000);
     setTimeout(flush, 1500);
 
     // ---- Register service worker (PWA / offline). Safe no-op where unsupported or on file:// ----
