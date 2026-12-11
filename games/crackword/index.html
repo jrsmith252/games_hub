@@ -333,7 +333,15 @@
             var byH = Math.floor((h - (ROWS - 1) * 6) / ROWS), byW = Math.floor((w - (len - 1) * 6) / len);
             return Math.max(34, Math.min(62, byH, byW));
         }
-        function drawBoard() {
+        // what sits around the board (keyboard or finish buttons, practice tally) changes the room it has,
+        // so set those first and only then measure the tiles
+        function chrome() {
+            var over = game.done && !busy; $('keyboard').hidden = over; $('doneBar').hidden = !over;
+            if (over) $('doneNext').textContent = nextLabel();
+            $('tally').hidden = mode === 'daily';
+        }
+        function drawBoard(again) {
+            chrome();
             var t = tileSize(), html = '';
             for (var r = 0; r < ROWS; r++) {
                 html += '<div class="row" data-r="' + r + '" role="row" style="grid-template-columns:repeat(' + len + ',' + t + 'px)">';
@@ -342,13 +350,15 @@
             }
             $('board').innerHTML = html;
             paint();
+            // still doesn't fit (the bars changed size while drawing)? measure once more
+            var m = document.querySelector('main');
+            if (!again && $('board').offsetHeight > m.clientHeight - 4) drawBoard(true);
         }
         var NAMES = { right: 'correct', near: 'in the word, wrong place', none: 'not in the word' };
         function paint() {
             var rows = $('board').children, active = game.done ? -1 : game.guesses.length;
             // once a word is over, swap the keyboard for clear ways forward (so closing the pop-up never leaves you stuck)
-            var over = game.done && !busy; $('keyboard').hidden = over; $('doneBar').hidden = !over;
-            if (over) $('doneNext').textContent = nextLabel();
+            chrome();
             for (var r = 0; r < ROWS; r++) {
                 var row = rows[r], tiles = row.children;
                 row.classList.toggle('active', r === active);
@@ -370,7 +380,6 @@
                 b.innerHTML = (n === 4 ? '4 letters' : n) + (mk ? '<span class="mk" aria-hidden="true">' + mk + '</span>' : '');
                 b.setAttribute('aria-label', n + ' letters' + (mk ? (r.won ? ', solved today' : ', missed today') : ''));
             });
-            $('tally').hidden = mode === 'daily';
             var st = stats();
             var rate = st.played ? Math.round(100 * st.won / st.played) + '%' : '–';
             $('tally').innerHTML = '<span aria-label="' + st.won + ' solved"><b class="ok">✓</b> ' + st.won + '</span><span aria-label="' + (st.played - st.won) + ' missed"><b class="no">✕</b> ' + (st.played - st.won) + '</span>' +
