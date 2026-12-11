@@ -253,18 +253,9 @@
         var q = new URLSearchParams(location.search);
         var mode = q.get('mode') === 'daily' || q.get('mode') === 'practice' ? q.get('mode') : S.getString('crackword_mode', 'daily');
         if (mode !== 'daily' && mode !== 'practice') mode = 'daily';
-        var DAILY_EPOCH = new Date(2026, 11, 11);   // Daily #1
-        function dailyNo() { var d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - DAILY_EPOCH) / 86400000) + 1; }
+        var CD = window.CrackDaily, dailyNo = CD.dayNo;
         var today = dailyNo();
-        // The daily words come only from words spelt the same in British and American English, in a fixed shuffle,
-        // so everyone gets the same word whichever spelling they've chosen.
-        var DORDER = {};
-        [4, 5, 6].forEach(function (n) {
-            var list = W[n].a.split(' ').filter(Boolean).sort(), a = (n * 40503 + 977) >>> 0;
-            for (var i = list.length - 1; i > 0; i--) { a = (Math.imul(a ^ (a >>> 13), 1597334677) + 12345) >>> 0; var j = a % (i + 1); var t = list[i]; list[i] = list[j]; list[j] = t; }
-            DORDER[n] = list;
-        });
-        function dailyWord(n, day) { var L = DORDER[n]; day = day || today; return L[((day - 1) % L.length + L.length) % L.length]; }
+        function dailyWord(n, day) { return CD.crackword(n, day || today); }
         function dailyStore() { var d = loadJSON('crackword_daily', null); if (!d || d.day !== today || !d.words) d = { day: today, words: {} }; return d; }
         function dailyRec(n) { var r = dailyStore().words[n]; return r && r.answer === dailyWord(n) ? r : null; }
         function dailyLeft() { return [4, 5, 6].filter(function (n) { var r = dailyRec(n); return !(r && r.done); }); }
