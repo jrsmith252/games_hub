@@ -78,5 +78,108 @@ window.GOBETWEEN_LINKS = [
     // Y
     'back|yard|stick', 'leap|year|book', 'canary|yellow|pages',
     // Z
-    'petting|zoo|keeper', 'time|zone|out'
+    'petting|zoo|keeper', 'time|zone|out',
+
+    // ---- added 11 December 2026 (new clues go on the end, so saved puzzles keep their numbers) ----
+    // A
+    'guardian|angel|cake', 'first|aid|kit', 'house|arrest|warrant', 'bronze|age|gap', 'sugared|almond|milk', 'web|address|book',
+    'volcanic|ash|cloud', 'drop|anchor|man', 'snow|angel|fish', 'fresh|air|bag', 'open|air|port', 'twisted|ankle|sock',
+    'stone|arch|enemy', 'charity|auction|house', 'pick|axe|head', 'toffee|apple|juice', 'bank|account|number', 'false|alarm|bell',
+    // B
+    'card|board|room', 'snow|ball|park', 'eye|ball|boy', 'sun|burn|out', 'black|board|walk', 'lunch|break|fast',
+    'tea|break|down', 'fish|bone|china', 'bath|bomb|shell', 'cow|bell|tower', 'lady|bird|song', 'flower|bed|rock',
+    'sea|bed|spread', 'paint|brush|fire', 'scrap|book|shop', 'text|book|keeper', 'sand|bank|holiday', 'river|bank|note',
+    'piggy|bank|balance', 'speed|bump|start', 'bubble|bath|tub', 'out|break|through', 'net|ball|point', 'colour|blind|date',
+    'polar|bear|hug', 'runner|bean|sprout', 'humming|bird|bath', 'pin|ball|gown',
+    // C
+    'fruit|cake|walk', 'sponge|cake|stand', 'sugar|cube|root', 'sweet|corn|field', 'pepper|corn|flour', 'brief|case|work',
+    'post|card|board', 'credit|card|sharp', 'birthday|card|trick', 'area|code|word', 'bar|code|breaker', 'high|chair|man',
+    'push|chair|person', 'waist|coat|tails', 'cuckoo|clock|work', 'body|clock|wise', 'cottage|cheese|grater', 'wild|cat|nap',
+    'copy|cat|fish', 'blue|chip|board', 'golf|club|house', 'sea|cucumber|sandwich', 'rain|cloud|nine', 'egg|cup|board',
+    'iced|coffee|shop', 'hot|chocolate|cake', 'tin|can|opener', 'pit|crew|cut',
+    // D
+    'sheep|dog|collar', 'guide|dog|bowl', 'trap|door|step', 'front|door|mat', 'saw|dust|pan', 'gold|dust|sheet',
+    'cough|drop|out', 'pay|day|light', 'week|day|time', 'sports|day|trip', 'pipe|dream|boat', 'top|deck|hand',
+    'cash|desk|lamp', 'rubber|duck|egg', 'fancy|dress|code', 'evening|dress|maker', 'side|dish|cloth', 'satellite|dish|washer',
+    'ear|drum|stick', 'snare|drum|roll', 'soft|drink|driving', 'turtle|dove|tail', 'brain|drain|pipe',
+    // E
+    'easter|egg|timer', 'scotch|egg|white', 'week|end|point', 'red|eye|lash', 'evil|eye|ball', 'private|eye|witness',
+    'glue|ear|drum', 'search|engine|driver', 'scorched|earth|worm', 'bald|eagle|owl', 'fire|escape|route', 'phone|extension|lead',
+    'main|event|planner', 'white|elephant|seal', 'world|economy|class', 'final|exam|paper',
+    // F
+    'sword|fish|cake', 'shell|fish|finger', 'water|fall|guy', 'club|foot|note', 'house|fly|over', 'star|fruit|bowl',
+    'wind|farm|yard', 'clock|face|value', 'gun|fire|man', 'cease|fire|wood', 'sea|food|chain', 'junk|food|bank',
+    'cat|flap|jack', 'tooth|fairy|cake', 'fun|fair|ground', 'bus|fare|well', 'red|flag|pole', 'cling|film|star',
+    'horror|film|set', 'silver|fox|trot',
+    // G
+    'boxing|glove|puppet', 'drop|goal|keeper', 'video|game|plan', 'flood|gate|house', 'stained|glass|house', 'beer|garden|centre',
+    'water|gun|dog', 'cover|girl|band', 'chewing|gum|boot', 'wedding|gift|wrap', 'mother|goose|bumps', 'super|glue|stick',
+    'natural|gas|meter', 'bowling|green|house', 'root|ginger|beer', 'life|guard|rail', 'play|ground|floor',
+    // H
+    'ware|house|hold', 'sun|hat|box', 'dark|horse|radish', 'second|hand|shake', 'farm|hand|writing', 'figure|head|ache',
+    'egg|head|master', 'down|hill|top', 'broken|heart|burn', 'happy|hour|hand', 'bee|hive|mind', 'school|holiday|camp',
+    'mother|hen|party', 'red|herring|bone', 'smash|hit|parade', 'body|heat|wave', 'runny|honey|moon', 'ice|hockey|stick',
+    // I
+    'black|ice|rink', 'wrought|iron|gate', 'job|interview|room', 'home|insurance|policy', 'annual|income|tax', 'sports|injury|time',
+    'free|internet|cafe', 'drop|in|centre', 'walk|in|wardrobe', 'invisible|ink|pot',
+    // J
+    'car|jack|knife', 'strawberry|jam|tart', 'log|jam|session', 'denim|jacket|potato', 'pickle|jar|lid', 'dad|joke|shop',
+    'hip|joint|venture', 'high|jump|start', 'grand|jury|service', 'concrete|jungle|gym', 'day|job|centre', 'water|jet|ski',
+    'train|journey|time',
+    // K
+    'master|key|board', 'pass|key|word', 'side|kick|start', 'soup|kitchen|sink', 'air|kiss|chase', 'tool|kit|bag',
+    'black|knight|hood', 'new|kid|gloves', 'lamb|kidney|stone',
+    // L
+    'night|life|guard', 'shelf|life|style', 'head|light|year', 'chicken|leg|warmer', 'dead|lock|down', 'base|line|dance',
+    'school|lunch|break', 'true|love|letter', 'upper|lip|balm', 'bed|linen|basket', 'grass|land|slide', 'bay|leaf|blower',
+    'cover|letter|box', 'water|lily|pad', 'mountain|lion|cub', 'sea|level|crossing', 'ski|lift|off', 'public|library|card',
+    'shoe|lace|wing', 'bitter|lemon|squash', 'ozone|layer|cake', 'tea|lady|bird',
+    // M
+    'new|moon|walk', 'coconut|milk|man', 'fire|man|power', 'junk|mail|order', 'coal|mine|shaft', 'computer|mouse|mat',
+    'prize|money|belt', 'board|meeting|room', 'ready|meal|time', 'pepper|mint|sauce', 'hand|mirror|image', 'head|master|piece',
+    'flea|market|stall', 'cheeky|monkey|nut', 'button|mushroom|soup', 'birth|mother|tongue',
+    // N
+    'wing|nut|meg', 'toe|nail|varnish', 'safety|net|work', 'turtle|neck|tie', 'bad|news|reader', 'fort|night|fall',
+    'runny|nose|dive', 'first|name|sake', 'foot|note|book', 'phone|number|plate', 'school|nativity|play', 'power|nap|time',
+    'instant|noodle|soup',
+    // O
+    'crude|oil|painting', 'wash|out|house', 'look|out|post', 'walk|over|coat', 'hang|over|board', 'head|office|party',
+    'red|onion|bhaji', 'microwave|oven|chips', 'soap|opera|singer', 'royal|oak|tree', 'mail|order|form', 'green|olive|branch',
+    'show|off|side', 'kick|off|shore',
+    // P
+    'flower|pot|hole', 'pork|pie|crust', 'toilet|paper|weight', 'swimming|pool|side', 'rolling|pin|cushion', 'safety|pin|point',
+    'sign|post|code', 'brain|power|station', 'birthday|party|popper', 'eye|patch|work', 'birth|place|mat', 'sweet|potato|salad',
+    'car|park|bench', 'pass|port|hole', 'jigsaw|puzzle|book', 'launch|pad|lock', 'world|peace|keeper', 'feather|pillow|case',
+    'hip|pocket|knife',
+    // Q
+    'bus|queue|jumper', 'patchwork|quilt|cover', 'feather|quill|pen', 'pop|quiz|show', 'trick|question|mark', 'double|quick|step',
+    'three|quarter|final',
+    // R
+    'key|ring|tone', 'side|road|works', 'hard|rock|cake', 'class|room|temperature', 'wild|rose|hip', 'sausage|roll|neck',
+    'skipping|rope|bridge', 'rat|race|track', 'sun|roof|top', 'love|rat|trap', 'sea|rescue|dog', 'car|radio|station',
+    'foam|rubber|band', 'ground|rule|book', 'coral|reef|knot', 'paint|roller|coaster',
+    // S
+    'bus|stop|watch', 'gift|shop|window', 'hot|spring|clean', 'tomato|soup|kitchen', 'sea|sick|note', 'grand|stand|by',
+    'snow|shoe|lace', 'ice|skate|board', 'door|step|ladder', 'wooden|spoon|feed', 'side|street|light', 'soy|sauce|boat',
+    'fruit|salad|dressing', 'love|seat|belt', 'butter|scotch|egg', 'snap|shot|put', 'bed|sheet|music', 'night|shift|work',
+    'sun|screen|shot', 'cold|shoulder|pad', 'chess|set|piece', 'super|star|sign', 'dish|soap|box',
+    // T
+    'wisdom|tooth|brush', 'herbal|tea|towel', 'half|time|line', 'dining|table|spoon', 'spinning|top|soil', 'pig|tail|back',
+    'ghost|town|house', 'gravy|train|spotter', 'biscuit|tin|opener', 'swim|team|mate', 'bath|towel|rail', 'test|tube|map',
+    'crocodile|tear|drop', 'water|tank|top', 'ox|tongue|twister', 'cold|tap|water', 'paper|tiger|lily', 'french|toast|rack',
+    'water|tower|block', 'channel|tunnel|vision', 'bell|tent|peg', 'speed|trap|door',
+    // U
+    'grown|up|bringing', 'make|up|grade', 'check|up|load', 'down|under|ground', 'kitchen|unit|cost', 'public|utility|room',
+    'student|union|flag',
+    // V
+    'sea|view|finder', 'white|van|man', 'global|village|green', 'music|video|game', 'half|volley|ball',
+    // W
+    'flood|water|proof', 'house|work|top', 'head|wind|screen', 'cart|wheel|barrow', 'motor|way|side', 'hard|wood|land',
+    'mouth|wash|bag', 'brain|wave|length', 'white|witch|craft', 'mulled|wine|bar', 'live|wire|less', 'right|wing|span',
+    'heavy|weight|lifting', 'bay|window|sill', 'wishing|well|being', 'tin|whistle|blower', 'lone|wolf|whistle', 'pass|word|search',
+    'under|world|cup', 'white|wedding|ring', 'killer|whale|song',
+    // Y
+    'gap|year|long', 'greek|yoghurt|pot', 'baby|yoga|mat', 'super|yacht|club', 'misspent|youth|club',
+    // Z
+    'absolute|zero|tolerance', 'trouser|zip|wire', 'camera|zoom|lens'
 ];
