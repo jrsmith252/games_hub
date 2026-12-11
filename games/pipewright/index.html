@@ -141,7 +141,7 @@
             else startDaily();
         }
         $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !busy) setMode(b.dataset.m); });
-        function bandName(n) { return n <= 10 ? 'First turns' : n <= 35 ? 'Easy' : n <= 65 ? 'Medium' : n <= 85 ? 'Hard' : n <= LEVELS.length ? 'Expert' : 'Endless'; }
+        function bandName(n) { return n <= 8 ? 'First turns' : n <= 25 ? 'Getting tricky' : n <= 40 ? 'Hard' : n <= 60 ? 'Expert' : n <= 80 ? 'Three outlets' : n <= LEVELS.length ? 'Giant boards' : 'Endless'; }
         // levels past the bank are made on the phone from their number (proved by the same solver)
         function puzzleFor(n) { return n <= LEVELS.length ? E.decode(LEVELS[n - 1]) : E.endless(n); }
         function drawLevels() {

@@ -205,9 +205,8 @@
     // still goes through make(), so the solver proves it and sets its par. The same number always makes the same level,
     // so CHANGING make() OR LEVELS CHANGES THESE LEVELS: only do that knowingly.
     function endless(n) {
-        var k = n % 10, tier = n < 200 ? (k < 3 ? 'hard' : k < 7 ? 'expert' : 'master')
-            // from level 200, the big three-outlet boards join in
-            : (k < 3 ? 'master' : k < 7 ? 'grand' : 'giant');
+        // after the bank's 8x8 finale: big three-outlet boards, mostly 8x8
+        var k = n % 10, tier = k < 4 ? 'grand' : 'giant';
         for (var t = 0; t < 20; t++) { var p = make(100000 + n + t * 1000003, tier); if (p) return p; }
         return make(n, 'hard');
     }
