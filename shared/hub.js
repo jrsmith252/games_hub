@@ -55,6 +55,16 @@
     HubStorage.isNonNegInt = function (v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0; };
     window.HubStorage = HubStorage;
 
+    // Edge to edge (viewport-fit=cover) only on iPhone and iPad, where the safe-area insets keep things clear of the
+    // notch and home bar. Newer Android draws such pages behind its navigation bar without always saying how tall it
+    // is, which hid the bottom row of keyboards, so there the page stays inside the system bars.
+    (function () {
+        var ua = navigator.userAgent || '', apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        if (apple) return;
+        var m = document.querySelector('meta[name="viewport"]');
+        if (m && /viewport-fit\s*=\s*cover/.test(m.content)) m.setAttribute('content', m.content.replace(/,?\s*viewport-fit\s*=\s*cover/, ''));
+    })();
+
     // The height a full-screen game can really use. Some Android browsers count the space under their own toolbar
     // in 100dvh, which pushed the bottom of the keyboard off screen, so games size to --app-h, measured here.
     (function () {
@@ -152,7 +162,7 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.56.1';
+    window.HUB_VERSION = '1.56.2';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });

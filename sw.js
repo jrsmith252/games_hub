@@ -5,7 +5,7 @@
    the phone notices. The new worker then downloads only the files whose fingerprint changed, copies the rest from
    the old saved copy, and takes over. Changes show up from the next page opened.
    Without a stamp (testing on this computer), it stays out of the way and everything comes from the network. */
-const CACHE_VERSION = 'v1.56.1';   // kept for reference; the stamp is what tells phones there's an update
+const CACHE_VERSION = 'v1.56.2';   // kept for reference; the stamp is what tells phones there's an update
 const BUILD = 'unstamped';
 const FILES = {}; // filled in by tools/stamp-sw.js when publishing
 const CACHE = 'game-hub-' + BUILD;
