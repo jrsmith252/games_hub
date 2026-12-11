@@ -158,14 +158,15 @@
                 h += locked ? '<button class="lv" disabled aria-label="Level ' + n + ', locked">' + n + '</button>'
                     : '<button class="lv' + (done ? ' done' : '') + (n === prog.unlocked && !done ? ' next' : '') + '" data-n="' + n + '" aria-label="Level ' + n + (done ? ', passed in ' + prog.best[n] + ' taps' : '') + '">' + n + '<small>' + (done ? '✓' : '&nbsp;') + '</small></button>';
             }
+            if (prog.unlocked <= LEVELS.length) h += '</div><p class="band" style="text-transform:none;letter-spacing:0;font-weight:600;text-align:center">After level ' + LEVELS.length + ', new levels keep coming: they appear here as you reach them.';
             $('levelGrid').innerHTML = h + '</div>';
             var nx = document.querySelector('.lv.next'); if (nx) nx.scrollIntoView({ block: 'center' });
         }
         $('levelGrid').addEventListener('click', function (e) { var b = e.target.closest('.lv'); if (b && b.dataset.n) startLevel(+b.dataset.n); });
         function startLevel(n) { levelNo = n; P = puzzleFor(n); begin(null); $('sub').textContent = 'Level ' + n + ' · ' + bandName(n); }
         function startDaily() {
-            levelNo = 0; P = E.decode(DAILY[(today - 1) % DAILY.length]);
-            var d = getJSON('pipewright_daily2', null); begin(d && d.day === today ? d : null); $('sub').textContent = 'Daily #' + today;
+            levelNo = 0; P = today >= E.DAILY_FROM ? E.dailyPuzzle(today) : E.decode(DAILY[(today - 1) % DAILY.length]);
+            var d = getJSON('pipewright_daily2', null); begin(d && d.day === today ? d : null); $('sub').textContent = 'Daily #' + today + ' · ' + P.w + '×' + P.h + ', ' + P.outlets.length + ' outlet' + (P.outlets.length > 1 ? 's' : '');
         }
         function begin(saved) {
             closeAll(); $('levels').classList.remove('on'); $('play').classList.add('on');
