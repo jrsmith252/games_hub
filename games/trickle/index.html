@@ -160,7 +160,24 @@
         function setJSON(k, v) { S.setString(k, JSON.stringify(v)); }
         var LV = ['easy', 'medium', 'hard'], LNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
         var today = Math.max(1, T.dayNumber()), DAILY_POOL = 120;
-        function dailyNum(lv) { var n = Math.min(DAILY_POOL, BANK[lv].length); return ((today - 1) * 37 + LV.indexOf(lv) * 11) % n + 1; }
+        // Dailies before day DAILY_FROM came from the stored bank; from then on they're made from the day's number
+        // (numbered 100000 + day, so a saved daily never mixes them up). Practice uses the bank, then carries on with
+        // puzzles made on the phone (numbered past the bank).
+        function dailyNum(lv) {
+            if (today >= T.DAILY_FROM) return 100000 + today;
+            var n = Math.min(DAILY_POOL, BANK[lv].length); return ((today - 1) * 37 + LV.indexOf(lv) * 11) % n + 1;
+        }
+        // made puzzles are kept, so each one is only worked out once
+        function puzzleFor(lv, n) {
+            if (n <= BANK[lv].length) return T.decode(BANK[lv][n - 1]);
+            var cache = getJSON('trickle_made', {}), k = lv + n;
+            if (cache[k]) return T.decode(cache[k]);
+            var p = n >= 100000 ? T.dailyPuzzle(n - 100000, lv) : T.practicePuzzle(n, lv);
+            var keys = Object.keys(cache); if (keys.length > 40) keys.slice(0, keys.length - 40).forEach(function (x) { delete cache[x]; });
+            cache[k] = T.encode(p); setJSON('trickle_made', cache);
+            return p;
+        }
+        function validNum(lv, n) { return n >= 1 && n < 100000; }
 
         // ---------- state ----------
         var q = new URLSearchParams(location.search);
@@ -189,8 +206,10 @@
         function pickPractice() {
             var done = solvedPractice(level), n = BANK[level].length, left = [];
             for (var i = 1; i <= n; i++) if (!done[i] && i !== dailyNum(level)) left.push(i);
-            if (!left.length) for (var j = 1; j <= n; j++) left.push(j);
-            return left[Math.floor(Math.random() * left.length)];
+            if (left.length) return left[Math.floor(Math.random() * left.length)];
+            // every stored puzzle solved: the next one made on the phone
+            var top = n; Object.keys(done).forEach(function (k) { if (+k > top && +k < 100000) top = +k; });
+            return top + 1;
         }
 
         function load(fresh) {
@@ -198,9 +217,9 @@
             S.setString('trickle_mode', mode); S.setString('trickle_level', level);
             var rec = fresh ? null : loadRec();
             if (mode === 'daily') num = dailyNum(level);
-            else num = rec && rec.num >= 1 && rec.num <= BANK[level].length ? rec.num : pickPractice();
+            else num = rec && validNum(level, rec.num) ? rec.num : pickPractice();
             if (rec && rec.num !== num) rec = null;
-            P = T.decode(BANK[level][num - 1]);
+            P = puzzleFor(level, num);
             placed = rec && rec.placed && typeof rec.placed === 'object' ? rec.placed : {};
             pours = rec && Array.isArray(rec.pours) ? rec.pours : [];
             hints = rec ? rec.hints | 0 : 0; won = !!(rec && rec.won); failed = !won && mode === 'daily' && !!(rec && rec.failed); revealing = false;

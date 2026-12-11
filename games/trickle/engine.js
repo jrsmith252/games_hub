@@ -159,6 +159,21 @@
         return best && best.p;
     }
 
+    // ---------- dailies and endless practice, made on the phone ----------
+    // From day DAILY_FROM, each day's three puzzles are made from the day's number, and practice carries on past the
+    // stored bank with puzzles made from their number. Both go through make(), so the solver checks every one, and
+    // the same number always gives the same puzzle on every phone. Dailies and practice use separate seed ranges, so
+    // they never share a puzzle (and the bank used seeds below 10,000).
+    // CHANGING make(), solve(), pour(), rng() OR LEVELS CHANGES FUTURE DAILIES. tools/check-daily.js guards this:
+    // run it after any change to this file and it fails if a coming daily would be different.
+    var DAILY_FROM = 14, LVS = ['easy', 'medium', 'hard'];
+    function fromSeeds(base, level) {
+        for (var t = 0; t < 60; t++) { var p = make(base + t * 7919, level); if (p) return p; }
+        return null;
+    }
+    function dailyPuzzle(day, level) { return fromSeeds(1000000 + day * 101 + LVS.indexOf(level) * 13, level); }
+    function practicePuzzle(n, level) { return fromSeeds(50000000 + n * 101 + LVS.indexOf(level) * 13, level); }
+
     // ---------- storing puzzles as short text ----------
     // w h ramps | grid rows joined | springs | pots   e.g. "5,6,2|.....o....H......|0,4,0,0,0|-1,2,-1,2,-1"
     function encode(p) { return [p.w, p.h, p.ramps].join(',') + '|' + p.grid.join('') + '|' + p.springs.join(',') + '|' + p.pots.join(','); }
@@ -171,7 +186,7 @@
     var EPOCH = Date.UTC(2026, 10, 29);
     function dayNumber(d) { d = d || new Date(); var t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); return Math.floor((t - EPOCH) / 86400000) + 1; }
 
-    var api = { VERSION: VERSION, pour: pour, solve: solve, make: make, encode: encode, decode: decode, LEVELS: LEVELS, EPOCH: EPOCH, dayNumber: dayNumber };
+    var api = { VERSION: VERSION, DAILY_FROM: DAILY_FROM, dailyPuzzle: dailyPuzzle, practicePuzzle: practicePuzzle, pour: pour, solve: solve, make: make, encode: encode, decode: decode, LEVELS: LEVELS, EPOCH: EPOCH, dayNumber: dayNumber };
     root.Trickle = api;
     if (typeof module !== 'undefined') module.exports = api;
 })(typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : globalThis);
