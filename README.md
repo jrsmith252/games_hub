@@ -20,7 +20,11 @@ Pushing to `main` runs `.github/workflows/pages.yml`, which publishes the static
 
 ## Shipping an update
 
-Edit any file, then bump `CACHE_VERSION` in `sw.js` so installed copies refresh.
+Edit any file, then bump `CACHE_VERSION` in `sw.js` so installed copies refresh. Bump `HUB_VERSION` in `shared/hub.js` and the footer version to match, so statistics show which version people are on.
+
+## Play statistics
+
+Anonymous play statistics go to PostHog (EU, Frankfurt) from `shared/hub.js` (`HubStats`): `game_opened` and `game_played` (seconds on screen) from every game page, and `hub_opened`, `daily_done` and `level_reached` from the dashboard (only changes are sent). Each phone has a random ID (`hub_anon_id`); no cookies, no IP (`$geoip_disable`, and the project discards IPs), no person profiles. Events wait in `hub_stats_q` until sent, so offline play counts. Nothing is sent from localhost or file://. Players switch it off on `privacy.html`; `privacy.html?tester=1` marks a device as a tester's (`tester: true` on its events) so it can be filtered out.
 
 ## Adding a game
 

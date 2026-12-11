@@ -128,6 +128,84 @@
         }
     } catch (e) { /* ignore */ }
 
+    // ---- Anonymous play statistics ----
+    // So we can see which games people enjoy and come back to. What's sent: which game was opened, how long it was
+    // played (time on screen), dailies finished and the furthest level reached, the app version, and whether it's
+    // the website or the installed app. Each phone gets a random ID (not linked to anything about the player) so we
+    // can tell whether people come back. No names, no emails, no IP addresses (PostHog is told to drop them), no
+    // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
+    // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
+    var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
+    window.HUB_VERSION = '1.48.0';
+    function uuid() {
+        try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+    }
+    function statsOn() { return HubStorage.getString('hub_stats_off', '') !== 'true'; }
+    // only the real site (and the app) report; tests on this computer and copies opened from files don't
+    function statsLive() { return /^https:$/.test(location.protocol) && !/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname); }
+    function anonId() { var id = HubStorage.getString('hub_anon_id', ''); if (!id) { id = uuid(); HubStorage.setString('hub_anon_id', id); } return id; }
+    function readQ() { try { var q = JSON.parse(HubStorage.getString('hub_stats_q', '[]')); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+    function writeQ(q) { HubStorage.setString('hub_stats_q', JSON.stringify(q.slice(-400))); }
+    var sending = false;
+    function flush(keepalive) {
+        if (sending || !statsOn() || !statsLive() || (navigator.onLine === false)) return;
+        var q = readQ(); if (!q.length) return;
+        var batch = q.slice(0, 50), ids = batch.map(function (e) { return e.uuid; });
+        sending = true;
+        try {
+            fetch(STATS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: !!keepalive,
+                body: JSON.stringify({ api_key: STATS_KEY, batch: batch }) })
+                .then(function (r) {
+                    sending = false;
+                    if (!r.ok) return;
+                    // take the sent ones off the queue, then send the next lot
+                    writeQ(readQ().filter(function (e) { return ids.indexOf(e.uuid) < 0; }));
+                    if (readQ().length) setTimeout(flush, 500);
+                }, function () { sending = false; });
+        } catch (e) { sending = false; }
+    }
+    var platform = (function () {
+        try { if (window.Capacitor && window.Capacitor.getPlatform) return window.Capacitor.getPlatform(); } catch (e) { /* ignore */ }
+        try { if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) return 'installed'; } catch (e) { /* ignore */ }
+        return 'web';
+    })();
+    window.HubStats = {
+        enabled: statsOn,
+        // record one event; properties must never hold anything about the player
+        track: function (event, props) {
+            if (!statsOn()) return;
+            var p = { distinct_id: anonId(), $process_person_profile: false, $geoip_disable: true, $ip: null,
+                app_version: window.HUB_VERSION, platform: platform, tester: HubStorage.getString('hub_tester', '') === 'true' };
+            for (var k in (props || {})) p[k] = props[k];
+            var q = readQ(); q.push({ event: event, uuid: uuid(), timestamp: new Date().toISOString(), properties: p }); writeQ(q);
+        },
+        flush: flush,
+        setEnabled: function (on) {
+            HubStorage.setString('hub_stats_off', on ? 'false' : 'true');
+            // switching off also throws away anything not yet sent
+            if (!on) HubStorage.remove('hub_stats_q');
+        }
+    };
+    // on a game page: that it was opened, and on leaving, how long it was actually on screen
+    try {
+        var gm = location.pathname.match(/\/games\/([\w-]+)\//);
+        if (gm && gm[1] !== 'cards') {
+            var game = gm[1], shown = 0, since = document.hidden ? 0 : Date.now(), reported = 0;
+            window.HubStats.track('game_opened', { game: game });
+            var report = function () {
+                if (since) { shown += Date.now() - since; since = 0; }
+                var secs = Math.round((shown - reported) / 1000);
+                if (secs >= 3) { reported = shown; window.HubStats.track('game_played', { game: game, seconds: Math.min(secs, 4 * 3600) }); }
+                flush(true);
+            };
+            document.addEventListener('visibilitychange', function () { if (document.hidden) report(); else since = Date.now(); });
+            window.addEventListener('pagehide', report);
+        }
+    } catch (e) { /* ignore */ }
+    window.addEventListener('online', function () { flush(); });
+    setTimeout(flush, 1500);
+
     // ---- Register service worker (PWA / offline). Safe no-op where unsupported or on file:// ----
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
         window.addEventListener('load', function () {
