@@ -68,4 +68,90 @@ Precache: `games/crease/engine.js`, `games/crease/puzzles.js`.
  }
 ```
 
+## Pipewright (archived 11 December 2026)
+
+Pipewright (turn pipe pieces so water from the tap reaches every outlet with no leaks; 100 hand-checked levels then endless ones made on the phone (`endless(n)`; from level 200 they include 7x7 and 8x8 boards with three outlets), and a daily made from the day's number (7x7 with three outlets on weekdays, 8x8 at weekends), all with par, the fewest taps, found by the solver. `node games/pipewright/tools/check-daily.js` fails if an engine change would alter coming dailies or endless levels in `games/pipewright/engine.js`, puzzles built by `games/pipewright/tools/make-bank.js`)
+
+Precache: `games/pipewright/engine.js`, `games/pipewright/puzzles.js`. Its daily line in `dailyState()` read `pipewright_daily2` (see git history).
+
+```json
+{
+  "slug": "pipewright",
+  "name": "Pipewright",
+  "blurb": "Turn the pipes to get the water through",
+  "about": "Water runs from the tap and spills from any open end. Tap pipe pieces to turn them (bolted ones stay put) until it reaches every outlet with no leaks, in as few taps as you can. Endless levels and a daily puzzle. A solver works out every par, so it's the true fewest taps.",
+  "icon": "🔧",
+  "bg": "linear-gradient(135deg, #e0894a, #23384d)",
+  "cat": "puzzle",
+  "tags": [
+   "Levels",
+   "Daily"
+  ],
+  "fresh": 25,
+  "progress": [
+   "pipewright_progress",
+   "unlocked",
+   "Level"
+  ],
+  "daily": "games/pipewright/index.html?mode=daily"
+ }
+```
+
+## 2048 (archived 11 December 2026)
+
+No extra precache files.
+
+```json
+{
+  "slug": "twenty48",
+  "name": "2048",
+  "blurb": "Slide and merge tiles",
+  "about": "Slide the tiles; matching numbers merge. Reach 2048, then keep going.",
+  "icon": "🔢",
+  "bg": "linear-gradient(135deg, #8b5cf6, #7c3aed)",
+  "cat": "puzzle",
+  "tags": [
+   "Endless"
+  ]
+ }
+```
+
+## Block Drop (archived 11 December 2026)
+
+No extra precache files.
+
+```json
+{
+  "slug": "tetris",
+  "name": "Block Drop",
+  "blurb": "Classic falling blocks",
+  "about": "Turn and drop the falling blocks to fill whole rows and clear them.",
+  "icon": "🧱",
+  "bg": "linear-gradient(135deg, #06b6d4, #0891b2)",
+  "cat": "puzzle",
+  "tags": [
+   "Endless"
+  ]
+ }
+```
+
+## Brick Breaker (archived 11 December 2026)
+
+No extra precache files.
+
+```json
+{
+  "slug": "breakout",
+  "name": "Brick Breaker",
+  "blurb": "Break all the bricks",
+  "about": "Bounce the ball off your paddle to break every brick.",
+  "icon": "🎾",
+  "bg": "linear-gradient(135deg, #a855f7, #9333ea)",
+  "cat": "arcade",
+  "tags": [
+   "Levels"
+  ]
+ }
+```
+
 Games removed earlier (Grapevine, Wanderlings) were deleted rather than archived; they're in git history (before v1.47.0 and v1.47.1).
