@@ -20,7 +20,7 @@ Pushing to `main` runs `.github/workflows/pages.yml`, which publishes the static
 
 ## Shipping an update
 
-Edit any file, then bump `CACHE_VERSION` in `sw.js` so installed copies refresh. Bump `HUB_VERSION` in `shared/hub.js` and the footer version to match, so statistics show which version people are on.
+Edit any file and publish: the workflow runs `tools/stamp-sw.js`, which writes a fingerprint of every file into the published `sw.js`, so phones download just the changed files and pages open instantly from the saved copy (changes show from the next page opened). `CACHE_VERSION` in `sw.js` is now just a label. Bump `HUB_VERSION` in `shared/hub.js` and the footer version to match, so statistics show which version people are on.
 
 ## Play statistics
 
