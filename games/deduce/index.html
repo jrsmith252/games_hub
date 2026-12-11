@@ -47,6 +47,8 @@
         .game-sub { font-size: 0.62rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #5b4316; margin-top: -2px; }
         .level-btn { background: none; border: 0; font: inherit; color: var(--ink); font-size: 0.85rem; min-height: 26px; padding: 0 8px; cursor: pointer; }
         .level-btn .tricky { color: #9a3412; font-weight: 700; }
+        .level-btn.on { background: rgba(255,255,255,0.6); border-radius: 8px; font-weight: 700; }
+        .level-btn:not(.on) { color: #5b4316; }
 
         /* Whole screen: header, board (always visible), scrolling clue pane, controls */
         html, body.deduce { height: 100%; }
@@ -177,6 +179,8 @@
         .modal ol { text-align: left; color: var(--ink-soft); font-size: 0.93rem; line-height: 1.5; padding-left: 20px; margin-bottom: 14px; }
         .modal ol li { margin-bottom: 6px; }
         .modal ol b { color: var(--ink); }
+        .next-daily { text-align: center; font-size: 0.85rem; color: var(--ink-soft, #6b6457); margin: 0 0 6px; }
+        .next-daily:empty { display: none; }
         .stars { font-size: 2.2rem; letter-spacing: 6px; margin: 2px 0 10px; color: #d6cdb9; }
         .stars .lit { color: #d97706; }
         .btn { display: block; width: 100%; min-height: 48px; border-radius: 12px; border: 0; margin-top: 8px; background: var(--ink); color: #fff; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
@@ -222,7 +226,7 @@
         </a>
         <div class="title-block">
             <div class="game-title" id="gameTitle">Deduce</div>
-            <div class="sub-row"><span class="game-sub">Logic Grids</span><button class="level-btn" id="levelBtn" aria-label="Choose case">Case 1</button></div>
+            <div class="sub-row"><button class="level-btn" id="dailyBtn">Daily</button><button class="level-btn" id="levelBtn" aria-label="Choose case">Case 1</button></div>
         </div>
         <button class="icon-btn" id="helpBtn" aria-label="How to play">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg>
@@ -274,6 +278,7 @@
                 <li>Read the <b>clues</b> and mark the grid: tap a square once for <b>✗</b> (can't be), twice for <b>✓</b> (it's a match), three times to clear it.</li>
                 <li>Use what you've marked to work out more. If A goes with B, and B doesn't go with C, then A doesn't go with C either.</li>
                 <li>Every case has exactly one answer, and you can always reach it by reasoning. You never need to guess.</li>
+                <li><b>Daily</b>: a new case every day, the same for everyone; bigger and trickier at weekends. <b>Cases</b>: work your way up, one case after another.</li>
                 <li>If you fill in every match but something's wrong, you'll get a free <b>Not quite</b> message (it won't say where).</li>
             </ol>
             <p>Stuck? <b>Hint</b> points out a wrong mark, or explains the next step you can work out. You get <b>2 hints</b> per case: solve with none for 3 stars, one hint for 2 stars, two hints for 1 star. Undo and Clear are free.</p>
@@ -295,7 +300,9 @@
             <h2 id="winTitle">Case solved!</h2>
             <div class="stars" id="winStars"></div>
             <p id="winText"></p>
+            <p class="next-daily" id="winNext"></p>
             <button class="btn" id="nextBtn">Next case</button>
+            <button class="btn secondary" id="shareBtn">Share result</button>
             <button class="btn secondary" id="replayBtn">Replay for 3 stars</button>
         </div>
     </div>
@@ -350,6 +357,13 @@
         var MAX_HINTS = 2;   // 1 hint = 2 stars, 2 hints = 1 star
         // autoX: crosses that auto-cross added for each tick, so removing the tick can take them away again
         var autoX = {};
+        // Daily: one case a day, the same for everyone (CaseEngine.dailyCase). Cases: the numbered run.
+        var DAILY_EPOCH = new Date(2026, 11, 11);
+        function dailyNo() { var d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - DAILY_EPOCH) / 86400000) + 1; }
+        var today = dailyNo(), q = new URLSearchParams(location.search);
+        var daily = q.get('mode') === 'daily' ? true : q.get('mode') === 'cases' ? false : S.getString('deduce_mode', 'cases') === 'daily';
+        function dailySaved() { try { var o = JSON.parse(S.getString('deduce_daily', 'null')); return o && o.day === today ? o : null; } catch (e) { return null; } }
+        function untilMidnight() { var d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), min = Math.max(1, Math.round((m - d) / 60000)); return (min >= 60 ? Math.floor(min / 60) + 'h ' : '') + (min % 60) + 'm'; }
         var levelNo = progress.level, pz = null, K = null, history = [], hintsUsed = 0, doneClues = {}, solved = false;
         var hintTarget = null;
 
@@ -362,12 +376,13 @@
         function setK(a, i, b, j, v) { E.setK({ K: K, size: pz.size }, a, i, b, j, v); }
 
         function saveState() {
+            if (pz.daily) { if (pz.daily === today) { var o = dailySaved() || {}; S.setString('deduce_daily', JSON.stringify({ v: 2, day: pz.daily, K: K, ax: autoX, hints: hintsUsed, done: doneClues, solved: solved, stars: o.stars || 0 })); } return; }
             S.setString(KEY_STATE, JSON.stringify({ v: 2, level: levelNo, K: K, ax: autoX, hints: hintsUsed, done: doneClues, solved: solved }));
         }
         function loadState(n) {
             try {
-                var o = JSON.parse(S.getString(KEY_STATE, 'null'));
-                if (!o || o.level !== n || !Array.isArray(o.K) || o.K.length !== pz.k) return false;
+                var o = pz.daily ? dailySaved() : JSON.parse(S.getString(KEY_STATE, 'null'));
+                if (!o || (!pz.daily && o.level !== n) || !Array.isArray(o.K) || o.K.length !== pz.k) return false;
                 // validate shape
                 for (var a = 0; a < pz.k; a++) for (var b = 0; b < pz.k; b++) {
                     var g = o.K[a][b];
@@ -474,13 +489,23 @@
             }).join('');
         }
         function renderLevelLabel() {
-            $('levelBtn').innerHTML = 'Case ' + levelNo + (pz.tricky ? ' · <span class="tricky">Tricky</span>' : '') + ' ▾';
+            $('levelBtn').innerHTML = 'Case ' + levelNo + (!daily && pz.tricky ? ' · <span class="tricky">Tricky</span>' : '') + (daily ? '' : ' ▾');
+            var ds = dailySaved();
+            $('dailyBtn').innerHTML = 'Daily #' + today + (ds && ds.solved ? ' ✓' : '');
+            $('dailyBtn').classList.toggle('on', daily); $('levelBtn').classList.toggle('on', !daily);
+            $('dailyBtn').setAttribute('aria-pressed', daily ? 'true' : 'false');
+            $('levelBtn').setAttribute('aria-label', daily ? 'Go to case ' + levelNo : 'Choose case');
+        }
+        function setMode(d) {
+            daily = d; S.setString('deduce_mode', d ? 'daily' : 'cases');
+            if (!d) levelNo = Math.max(1, levelNo);
+            startLevel(levelNo);
         }
 
         // ---------- play ----------
         function startLevel(n) {
             levelNo = n;
-            pz = E.generate(n);
+            pz = daily ? E.dailyCase(today) : E.generate(n);
             hintTarget = null; history = [];
             if (!loadState(n)) { K = E.newKnowledge(pz.k, pz.size); autoX = {}; hintsUsed = 0; doneClues = {}; solved = false; }
             ['winModal', 'levelModal', 'clearModal'].forEach(closeModal);
@@ -615,6 +640,7 @@
             }
         }
         function onWin() {
+            if (pz.daily) return onDailyWin();
             solved = true; hideHint();
             var s = starsFor();
             if (s > (stars[levelNo] || 0)) stars[levelNo] = s;
@@ -626,7 +652,39 @@
             $('winStars').innerHTML = html; $('winStars').setAttribute('aria-label', s + ' of 3 stars');
             $('winText').textContent = s === 3 ? 'Solved by pure deduction, no hints needed.' : 'Solved with ' + hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's') + '. Try again without for 3 stars.';
             $('replayBtn').style.display = s === 3 ? 'none' : '';
+            $('winTitle').textContent = 'Case solved!'; $('nextBtn').textContent = 'Next case';
+            $('shareBtn').style.display = 'none'; $('winNext').textContent = '';
             setTimeout(function () { openModal('winModal'); }, 400);
+        }
+        // the daily: one go, stars kept, a day streak, shareable
+        function onDailyWin() {
+            solved = true; hideHint();
+            var s = starsFor(), st;
+            saveState();
+            var o = dailySaved(); if (o && !o.stars) { o.stars = s; S.setString('deduce_daily', JSON.stringify(o)); }
+            try { st = JSON.parse(S.getString('deduce_dstats', 'null')); } catch (e) { st = null; }
+            if (!st || typeof st !== 'object') st = { played: 0, streak: 0, best: 0, last: 0, stars: [0, 0, 0, 0] };
+            if (st.last !== pz.daily) {
+                st.played++; st.streak = st.last === pz.daily - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, st.streak); st.last = pz.daily; st.stars[s] = (st.stars[s] || 0) + 1;
+                S.setString('deduce_dstats', JSON.stringify(st));
+            }
+            renderControls(); renderLevelLabel(); confetti();
+            var html = ''; for (var i = 1; i <= 3; i++) html += '<span class="' + (i <= s ? 'lit' : '') + '">★</span>';
+            $('winStars').innerHTML = html; $('winStars').setAttribute('aria-label', s + ' of 3 stars');
+            $('winTitle').textContent = 'Daily case solved!';
+            $('winText').textContent = (s === 3 ? 'Solved by pure deduction, no hints needed.' : 'Solved with ' + hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's') + '.') +
+                ' Day streak: ' + st.streak + (st.best > st.streak ? ' (best ' + st.best + ')' : '') + '.';
+            $('winNext').textContent = 'A new daily case in ' + untilMidnight() + '.';
+            $('replayBtn').style.display = 'none'; $('shareBtn').style.display = '';
+            $('nextBtn').textContent = 'Carry on with Case ' + levelNo;
+            setTimeout(function () { openModal('winModal'); }, 400);
+        }
+        function share() {
+            var o = dailySaved(), s = (o && o.stars) || starsFor(), str = '★★★☆☆☆'.slice(3 - s, 6 - s);
+            var text = SHORT_NAME + ' daily #' + pz.daily + (pz.weekend ? ' (weekend)' : '') + ' ' + str + '\n' + (s === 3 ? 'No hints needed' : hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's')) +
+                '\n' + location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+            if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
+            try { navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); }
         }
         function openLevels() {
             var html = '', max = Math.max(progress.level, levelNo);
@@ -660,15 +718,19 @@
             closeModal('clearModal'); paintCells(); renderClues(); renderControls(); saveState();
         });
         $('clearNo').addEventListener('click', function () { closeModal('clearModal'); });
-        $('nextBtn').addEventListener('click', function () { startLevel(levelNo + 1); });
-        $('replayBtn').addEventListener('click', function () { resetCase(levelNo); });
+        $('nextBtn').addEventListener('click', function () { if (daily) setMode(false); else startLevel(levelNo + 1); });
+        $('shareBtn').addEventListener('click', share);
+        $('dailyBtn').addEventListener('click', function () { if (!daily) setMode(true); });
+        // left open past midnight: move on to the new day's case
+        document.addEventListener('visibilitychange', function () { if (!document.hidden && dailyNo() !== today) { today = dailyNo(); if (daily) startLevel(levelNo); else renderLevelLabel(); } });
+        $('replayBtn').addEventListener('click', function () { if (!daily) resetCase(levelNo); });
         $('helpBtn').addEventListener('click', function () { openModal('helpModal'); });
         $('helpClose').addEventListener('click', function () { closeModal('helpModal'); S.setFlag(KEY_SEEN, true); });
         $('bigToggle').checked = bigCells;
         $('bigToggle').addEventListener('change', function () { bigCells = this.checked; S.setString('caseclosed_bigcells', bigCells ? 'true' : 'false'); renderBoard(); });
         $('autoToggle').checked = autoCross;
         $('autoToggle').addEventListener('change', function () { autoCross = this.checked; S.setString(KEY_AUTO, autoCross ? 'true' : 'false'); });
-        $('levelBtn').addEventListener('click', openLevels);
+        $('levelBtn').addEventListener('click', function () { if (daily) setMode(false); else openLevels(); });
         $('levelClose').addEventListener('click', function () { closeModal('levelModal'); });
         $('levelGrid').addEventListener('click', function (e) {
             var b = e.target.closest('.level-cell'); if (!b) return;
@@ -686,7 +748,7 @@
         startLevel(levelNo);
         if (solved) { renderControls(); }
         if (!S.getFlag(KEY_SEEN)) openModal('helpModal');
-        window.__case = function () { return { pz: pz, K: K }; };   // read by the automated play-tests
+        window.__case = function () { return { pz: pz, K: K, daily: daily, solved: solved }; };   // read by the automated play-tests
     })();
     </script>
 </body>
