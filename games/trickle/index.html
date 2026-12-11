@@ -555,7 +555,8 @@
                 $('dNext').onclick = function () { if (nx) level = nx; else mode = 'practice'; load(false); };
                 $('dShare').style.display = '';
             } else {
-                $('dText').textContent = 'Practice ' + LNAME[level] + ' #' + num + '.';
+                var solvedN = Object.keys(solvedPractice(level)).length;
+                $('dText').textContent = 'You\'ve solved ' + solvedN + ' ' + LNAME[level] + ' practice puzzle' + (solvedN === 1 ? '' : 's') + '.';
                 $('dNext').textContent = 'Next ' + LNAME[level] + ' puzzle →';
                 $('dNext').onclick = function () { num = pickPractice(); setJSON('trickle_cur_' + level, { num: num }); load(false); };
                 $('dShare').style.display = '';
