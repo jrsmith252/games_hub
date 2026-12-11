@@ -29,46 +29,6 @@ window.HUB_GAMES = [
   "daily": "games/pipewright/index.html?mode=daily"
  },
  {
-  "slug": "outposts",
-  "name": "Outposts",
-  "blurb": "Place three outposts and claim the best land",
-  "about": "Every square of land goes to the nearest outpost. Place your three to claim the most points: against rival towers in the daily and practice boards (each board's best possible score is worked out, so you can see how close you got), or against a friend. With a friend you both place on the same land without seeing each other's, then everything is revealed at once.",
-  "icon": "🚩",
-  "bg": "linear-gradient(135deg, #3fc6d4, #1b4030)",
-  "cat": "board",
-  "tags": [
-   "Play a friend",
-   "Daily",
-   "Strategy",
-   "Original"
-  ],
-  "fresh": 24,
-  "friends": true,
-  "daily": "games/outposts/index.html?mode=daily"
- },
- {
-  "slug": "crease",
-  "name": "Crease",
-  "blurb": "Fold see-through paper to complete the picture",
-  "about": "The paper is see-through and each square carries a few ink lines. Fold it along the creases, mirroring each part you fold over, until the stacked lines make exactly the target picture. 120 levels from first folds to hard, plus a daily puzzle. Every one is checked by a solver, and par is the fewest folds it can be done in.",
-  "icon": "📄",
-  "bg": "linear-gradient(135deg, #e86a52, #7a2f2a)",
-  "cat": "logic",
-  "tags": [
-   "Logic",
-   "Levels",
-   "Daily",
-   "Original"
-  ],
-  "fresh": 23,
-  "progress": [
-   "crease_progress",
-   "unlocked",
-   "Level"
-  ],
-  "daily": "games/crease/index.html?mode=daily"
- },
- {
   "slug": "trickle",
   "name": "Trickle",
   "blurb": "Steer the rain so every garden gets just enough",
