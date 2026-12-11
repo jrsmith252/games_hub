@@ -110,7 +110,10 @@
         medium: { w: 5, h: 5, outlets: 1, par: [9, 14], bolts: 3, blanks: 2 },
         hard: { w: 5, h: 5, outlets: 2, par: [12, 18], bolts: 3, blanks: 1 },
         expert: { w: 6, h: 6, outlets: 2, par: [16, 26], bolts: 4, blanks: 2 },
-        master: { w: 7, h: 7, outlets: 2, par: [22, 36], bolts: 5, blanks: 3 }
+        master: { w: 7, h: 7, outlets: 2, par: [22, 36], bolts: 5, blanks: 3 },
+        // bigger, busier boards: three outlets, few blanks (so more decoys), few bolts (so fewer giveaways)
+        grand: { w: 7, h: 7, outlets: 3, par: [26, 44], bolts: 3, blanks: 1 },
+        giant: { w: 8, h: 8, outlets: 3, par: [34, 56], bolts: 4, blanks: 1 }
     };
     function rng(seed) { var s = (seed >>> 0) || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
     function shuffle(R, a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -150,9 +153,11 @@
         cells[start] |= W;
         for (var k = 0; k < a.path.length - 1; k++) { var d = dirBetween(a.path[k], a.path[k + 1], w); cells[a.path[k]] |= d; cells[a.path[k + 1]] |= OPP[d]; }
         var last = a.path[a.path.length - 1]; cells[last] |= a.out; outlets.push({ i: last, d: a.out });
-        if (L.outlets > 1) {
-            // a branch off the main pipe (making a tee) to a second outlet
-            var mids = shuffle(R, a.path.slice(1, -1)), ok = false;
+        // more outlets: each a branch off the pipe so far (making a tee). The first branch comes off the main pipe;
+        // later ones (three-outlet boards) can come off any piece already laid.
+        for (var br = 1; br < L.outlets; br++) {
+            var mids = br === 1 ? shuffle(R, a.path.slice(1, -1))
+                : shuffle(R, Object.keys(used).map(Number).filter(function (i) { return i !== start && !outlets.some(function (o) { return o.i === i; }); })), ok = false;
             for (var m = 0; m < mids.length && !ok; m++) {
                 var from = mids[m], dirs = shuffle(R, [N, E, S, W]);
                 for (var q = 0; q < 4 && !ok; q++) {
@@ -160,8 +165,8 @@
                     var s = step(from, dirs[q], w); if (s.x < 0 || s.y < 0 || s.x >= w || s.y >= h) continue;
                     var j = s.y * w + s.x; if (used[j]) continue;
                     var used2 = Object.assign({}, used), b = walk(R, w, h, used2, j, 2); if (!b) continue;
-                    // the second outlet mustn't share a cell side with the first
-                    var bl = b.path[b.path.length - 1]; if (bl === last && b.out === a.out) continue;
+                    // a new outlet mustn't share a cell side with another
+                    var bl = b.path[b.path.length - 1]; if (outlets.some(function (o) { return o.i === bl && o.d === b.out; })) continue;
                     cells[from] |= dirs[q]; cells[j] |= OPP[dirs[q]];
                     b.path.forEach(function (i) { used[i] = true; });
                     for (var k2 = 0; k2 < b.path.length - 1; k2++) { var d2 = dirBetween(b.path[k2], b.path[k2 + 1], w); cells[b.path[k2]] |= d2; cells[b.path[k2 + 1]] |= OPP[d2]; }
@@ -200,9 +205,22 @@
     // still goes through make(), so the solver proves it and sets its par. The same number always makes the same level,
     // so CHANGING make() OR LEVELS CHANGES THESE LEVELS: only do that knowingly.
     function endless(n) {
-        var k = n % 10, tier = k < 3 ? 'hard' : k < 7 ? 'expert' : 'master';
+        var k = n % 10, tier = n < 200 ? (k < 3 ? 'hard' : k < 7 ? 'expert' : 'master')
+            // from level 200, the big three-outlet boards join in
+            : (k < 3 ? 'master' : k < 7 ? 'grand' : 'giant');
         for (var t = 0; t < 20; t++) { var p = make(100000 + n + t * 1000003, tier); if (p) return p; }
         return make(n, 'hard');
+    }
+
+    // ---------- dailies, made on the phone from the day's number ----------
+    // From day DAILY_FROM: a 7x7 board with three outlets on weekdays, 8x8 at weekends. Same day, same puzzle on
+    // every phone. tools/check-daily.js fails if a change here would alter a coming daily.
+    var DAILY_FROM = 14;
+    function dailyTier(day) { var dow = new Date(EPOCH + (day - 1) * 86400000).getUTCDay(); return dow === 0 || dow === 6 ? 'giant' : 'grand'; }
+    function dailyPuzzle(day) {
+        var tier = dailyTier(day);
+        for (var t = 0; t < 40; t++) { var p = make(2000000 + day * 101 + t * 7919, tier); if (p) return p; }
+        return make(day, 'expert');
     }
 
     // ---------- short text ----------
@@ -216,7 +234,7 @@
     var EPOCH = Date.UTC(2026, 10, 29);
     function dayNumber(d) { d = d || new Date(); var t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); return Math.floor((t - EPOCH) / 86400000) + 1; }
 
-    var api = { VERSION: 2, N: N, E: E, S: S, W: W, OPP: OPP, rot: rot, turnsTo: turnsTo, flow: flow, won: won, solve: solve, nextTap: nextTap, make: make, endless: endless, encode: encode, decode: decode, LEVELS: LEVELS, dayNumber: dayNumber };
+    var api = { VERSION: 2, N: N, E: E, S: S, W: W, OPP: OPP, rot: rot, turnsTo: turnsTo, flow: flow, won: won, solve: solve, nextTap: nextTap, make: make, endless: endless, dailyPuzzle: dailyPuzzle, dailyTier: dailyTier, DAILY_FROM: DAILY_FROM, encode: encode, decode: decode, LEVELS: LEVELS, dayNumber: dayNumber };
     root.Pipewright = api;
     if (typeof module !== 'undefined') module.exports = api;
 })(typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : globalThis);
