@@ -300,15 +300,17 @@ window.HUB_GAMES = [
   "slug": "fourfold",
   "name": "Fourfold",
   "blurb": "Crack four words at once in nine tries",
-  "about": "Guess four words at once. Every guess counts for all four boards.",
+  "about": "Guess four words at once. Every guess counts for all four boards. Four daily words, the same for everyone, plus endless practice.",
   "icon": "🔡",
   "bg": "linear-gradient(135deg, #3b6fd8, #4e9a57)",
   "cat": "word",
   "tags": [
    "Words",
+   "Daily",
    "Endless"
   ],
-  "fresh": 7
+  "fresh": 7,
+  "daily": "games/fourfold/index.html?mode=daily"
  },
  {
   "slug": "crackword",

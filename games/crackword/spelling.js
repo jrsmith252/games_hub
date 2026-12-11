@@ -24,3 +24,28 @@
     }
     window.CrackSpelling = { get: get, set: set, lists: lists, text: text };
 })();
+
+/* Daily words for Crackword and Fourfold: the same for everyone, taken only from words spelt the same in British
+   and American English, each list in a fixed shuffle. Daily #1 is 11 December 2026. Changing words.js or the
+   shuffles below changes the words of coming days. */
+(function () {
+    'use strict';
+    var W = window.CRACKWORD_WORDS, EPOCH = new Date(2026, 11, 11), cache = {};
+    function dayNo(d) { d = d || new Date(); var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - EPOCH) / 86400000) + 1; }
+    function shuffled(n, seed, k1, k2) {
+        var key = n + ':' + seed; if (cache[key]) return cache[key];
+        var list = W[n].a.split(' ').filter(Boolean).sort(), a = seed >>> 0;
+        for (var i = list.length - 1; i > 0; i--) { a = (Math.imul(a ^ (a >>> k1), k2) + 12345) >>> 0; var j = a % (i + 1); var t = list[i]; list[i] = list[j]; list[j] = t; }
+        return (cache[key] = list);
+    }
+    function at(L, i) { return L[((i % L.length) + L.length) % L.length]; }
+    function crackword(n, day) { return at(shuffled(n, n * 40503 + 977, 13, 1597334677), (day || dayNo()) - 1); }
+    // four different words, never that day's 5-letter Crackword word
+    function fourfold(day) {
+        day = day || dayNo();
+        var L = shuffled(5, 777767, 15, 2246822519), avoid = crackword(5, day), out = [], i = (day - 1) * 4;
+        while (out.length < 4) { var w = at(L, i++); if (w !== avoid && out.indexOf(w) < 0) out.push(w); }
+        return out;
+    }
+    window.CrackDaily = { dayNo: dayNo, crackword: crackword, fourfold: fourfold };
+})();

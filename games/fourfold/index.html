@@ -89,7 +89,11 @@
         .key svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
         .spacer { flex: 0.5; }
         .donebar { flex: none; width: 100%; max-width: 520px; margin: 0 auto; padding: 6px 16px calc(14px + env(safe-area-inset-bottom)); }
-        .donebar[hidden], .keyboard[hidden] { display: none; }
+        .donebar[hidden], .keyboard[hidden], .tally[hidden] { display: none; }
+        .seg { display: inline-flex; background: #e9e7e0; border-radius: 12px; padding: 3px; }
+        .seg button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.85rem; color: var(--ink-soft); padding: 0 12px; min-height: 32px; border-radius: 9px; cursor: pointer; }
+        .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+        .next { text-align: center; font-size: 0.85rem; color: var(--ink-soft); margin-top: 8px; }
         @media (max-height: 700px) { .key { height: 44px; } .keyboard { gap: 5px; } }
 
         .toast { position: fixed; left: 50%; top: 110px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60; white-space: nowrap; }
@@ -167,7 +171,13 @@
         </div>
     </header>
 
-    <div class="options"><div class="tally" id="tally" aria-live="polite"></div></div>
+    <div class="options">
+        <div class="seg" role="group" aria-label="Mode">
+            <button data-mode="daily" aria-pressed="false">Daily</button>
+            <button data-mode="practice" aria-pressed="false">Practice</button>
+        </div>
+        <div class="tally" id="tally" aria-live="polite"></div>
+    </div>
 
     <main><div class="boards" id="boards" aria-label="Four boards"></div></main>
 
@@ -192,6 +202,7 @@
             <p><b>N</b> isn't in that board's word.</p>
             <div class="exkey" aria-hidden="true"><span class="key lit"><span class="q q0 right"></span><span class="q q1 none"></span><span class="q q2 near"></span><span class="q q3"></span><span class="k">A</span></span>
                 <p style="margin:0">Each key is split into four corners, one for each board, in the same positions as the boards. Here A is right on the top-left board, in the wrong place on the bottom-left, not in the top-right word, and not tried yet on the bottom-right.</p></div>
+            <p><b>Daily:</b> four new words every day, the same for everyone, and one go at them. <b>Practice:</b> as many sets of four as you like.</p>
             <ul>
                 <li>When you find a board's word, that board is done and stops taking guesses.</li>
                 <li><b>Type into any tile:</b> tap a tile in the current row to choose it, then type.</li>
@@ -219,6 +230,7 @@
             <h3>All four solved in</h3>
             <div class="dist" id="dist"></div>
             <div id="endBtns"></div>
+            <p class="next" id="nextDaily"></p>
         </div>
     </div>
 
@@ -240,16 +252,29 @@
         function buildLists() { var l = SP.lists(LEN); ANSWERS = l.answers; VALID = l.valid; }
         buildLists();
 
+        // ---------- daily or practice ----------
+        // Daily: four words a day, the same for everyone, one go. Practice: endless random sets.
+        var CD = window.CrackDaily, today = CD.dayNo();
+        var q = new URLSearchParams(location.search);
+        var mode = q.get('mode') === 'daily' || q.get('mode') === 'practice' ? q.get('mode') : S.getString('fourfold_mode', 'daily');
+        if (mode !== 'daily' && mode !== 'practice') mode = 'daily';
+        function dailyRec() {
+            var d = loadJSON('fourfold_daily', null), w = CD.fourfold(today);
+            return d && d.day === today && Array.isArray(d.answers) && d.answers.join() === w.join() && Array.isArray(d.guesses) && Array.isArray(d.solvedAt) ? d : null;
+        }
+        function dailyDone() { var r = dailyRec(); return !!(r && r.done); }
+
         // ---------- settings and saved data ----------
         var hc = S.getFlag('hub_colourBlindShapes');   // hub-wide colour-blind setting
         document.body.classList.toggle('hc', hc);
         function loadJSON(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
+        function statsKey() { return mode === 'daily' ? 'fourfold_dstats' : 'fourfold_stats'; }
         function stats() {
-            var s = loadJSON('fourfold_stats', null);
+            var s = loadJSON(statsKey(), null);
             if (!s || !Array.isArray(s.dist) || s.dist.length !== ROWS - MIN + 1) s = { played: 0, won: 0, streak: 0, best: 0, words: 0, dist: [0, 0, 0, 0, 0, 0] };
             return s;
         }
-        function saveStats(s) { S.setString('fourfold_stats', JSON.stringify(s)); }
+        function saveStats(s) { S.setString(statsKey(), JSON.stringify(s)); }
 
         // ---------- game state ----------
         var game = null;   // { answers: [4], guesses: [], solvedAt: [row index or -1], done, won }
@@ -258,6 +283,7 @@
             // four words you haven't had before; only once every word has been played does it start again
             var played = loadJSON('fourfold_recent', []); if (!Array.isArray(played)) played = [];
             var seen = {}; played.forEach(function (w) { seen[w] = 1; });
+            CD.fourfold(today).forEach(function (w) { seen[w] = 1; });   // never today's daily words
             var fresh = ANSWERS.filter(function (w) { return !seen[w]; });
             if (fresh.length < N) {
                 played = played.slice(-20); seen = {}; played.forEach(function (w) { seen[w] = 1; });
@@ -271,13 +297,20 @@
             return { answers: picks, guesses: [], solvedAt: [-1, -1, -1, -1], done: false, won: false };
         }
         function loadGame() {
+            if (mode === 'daily') {
+                game = dailyRec() || { day: today, answers: CD.fourfold(today), guesses: [], solvedAt: [-1, -1, -1, -1], done: false, won: false };
+                clearCur(); return;
+            }
             var g = loadJSON('fourfold_game', null);
             var ok = g && Array.isArray(g.answers) && g.answers.length === N && Array.isArray(g.guesses) && Array.isArray(g.solvedAt);
             game = ok ? g : newGame();
             if (!ok) saveGame();
             clearCur();
         }
-        function saveGame() { S.setString('fourfold_game', JSON.stringify(game)); }
+        function saveGame() {
+            if (game.day) { if (game.day === today) S.setString('fourfold_daily', JSON.stringify(game)); }
+            else S.setString('fourfold_game', JSON.stringify(game));
+        }
         function clearCur() { cur = []; for (var i = 0; i < LEN; i++) cur.push(''); sel = 0; }
         function solved(b) { return game.solvedAt[b] >= 0; }
         // rows a board shows: up to and including the row it was solved on
@@ -300,7 +333,16 @@
             var byW = Math.floor((bw - (LEN - 1) * 3) / LEN), byH = Math.floor((bh - (ROWS - 1) * 3) / ROWS);
             return Math.max(16, Math.min(46, byW, byH));
         }
-        function drawBoards() {
+        // what sits around the boards (keyboard or finish buttons, practice tally) changes the room they have,
+        // so set those first and only then measure the tiles
+        function chrome() {
+            var over = game.done && !busy; $('keyboard').hidden = over; $('doneBar').hidden = !over;
+            if (over) $('doneNext').textContent = nextLabel();
+            $('tally').hidden = mode === 'daily';
+            document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'); });
+        }
+        function drawBoards(again) {
+            chrome();
             var t = tileSize(), html = '';
             for (var b = 0; b < N; b++) {
                 html += '<div class="board" data-b="' + b + '" role="grid" aria-label="Board ' + (b + 1) + '">';
@@ -313,10 +355,12 @@
             }
             $('boards').innerHTML = html;
             paint();
+            var m = document.querySelector('main');
+            if (!again && $('boards').offsetHeight > m.clientHeight - 4) drawBoards(true);
         }
         var NAMES = { right: 'correct', near: 'in the word, wrong place', none: 'not in the word' };
         function paint() {
-            var over = game.done && !busy; $('keyboard').hidden = over; $('doneBar').hidden = !over;
+            chrome();
             var active = game.done ? -1 : game.guesses.length;
             var boards = $('boards').children;
             for (var b = 0; b < N; b++) {
@@ -344,7 +388,7 @@
             }
             paintKeys();
             var found = game.solvedAt.filter(function (x) { return x >= 0; }).length;
-            $('sub').textContent = game.done ? (game.won ? 'All four solved' : found + ' of 4 found') : found + ' of 4 found · ' + (ROWS - game.guesses.length) + ' guess' + (ROWS - game.guesses.length === 1 ? '' : 'es') + ' left';
+            $('sub').textContent = (mode === 'daily' ? 'Daily #' + today + ' · ' : 'Practice · ') + (game.done ? (game.won ? 'All four solved' : found + ' of 4 found') : found + ' of 4 found · ' + (ROWS - game.guesses.length) + ' guess' + (ROWS - game.guesses.length === 1 ? '' : 'es') + ' left');
             var st = stats();
             var rate = st.played ? Math.round(100 * st.won / st.played) + '%' : '–';
             $('tally').innerHTML = '<span aria-label="' + st.won + ' solved"><b class="ok">✓</b> ' + st.won + '</span><span aria-label="' + (st.played - st.won) + ' missed"><b class="no">✕</b> ' + (st.played - st.won) + '</span>' +
@@ -457,7 +501,10 @@
         function finish() {
             var s = stats(), found = game.solvedAt.filter(function (x) { return x >= 0; }).length;
             s.played++; s.words = (s.words || 0) + found;
-            if (game.won) { s.won++; s.dist[game.guesses.length - MIN]++; s.streak++; s.best = Math.max(s.best, s.streak); }
+            if (game.day) {   // daily streak: days in a row with all four found
+                if (game.won) { s.won++; s.dist[game.guesses.length - MIN]++; s.streak = s.lastDaily === game.day - 1 ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); s.lastDaily = game.day; }
+                else s.streak = 0;
+            } else if (game.won) { s.won++; s.dist[game.guesses.length - MIN]++; s.streak++; s.best = Math.max(s.best, s.streak); }
             else s.streak = 0;
             saveStats(s);
             paint();
@@ -482,7 +529,7 @@
         function openStats() {
             var s = stats();
             $('statsGrid').innerHTML = '<div>' + s.played + '<small>Played</small></div><div>' + (s.played ? Math.round(100 * s.won / s.played) : 0) + '<small>Win %</small></div>' +
-                '<div>' + s.streak + '<small>Current streak</small></div><div>' + s.best + '<small>Best streak</small></div>';
+                '<div>' + (mode === 'daily' && (s.lastDaily || 0) < today - (dailyDone() ? 0 : 1) ? 0 : s.streak) + '<small>' + (mode === 'daily' ? 'Day streak' : 'Current streak') + '</small></div><div>' + s.best + '<small>Best streak</small></div>';
             var max = Math.max.apply(null, s.dist.concat([1])), html = '';
             s.dist.forEach(function (v, i) {
                 var now = game.done && game.won && game.guesses.length === i + MIN;
@@ -495,7 +542,11 @@
                 for (var b = 0; b < N; b++) res += wordCard(b);
             }
             $('result').innerHTML = res;
-            $('endBtns').innerHTML = game.done ? '<button class="btn" id="againBtn">Next four words</button><button class="btn secondary" id="shareBtn">Share result</button>' : '';
+            var toDaily = mode === 'practice' && game.done && !dailyDone();
+            $('endBtns').innerHTML = game.done ? '<button class="btn" id="againBtn">' + esc(nextLabel()) + '</button><button class="btn secondary" id="shareBtn">Share result</button>' +
+                (toDaily ? '<button class="btn secondary" id="toDaily">Play today\'s daily</button>' : '') : '';
+            if ($('toDaily')) $('toDaily').addEventListener('click', function () { closeModal('statsModal'); setMode('daily'); });
+            $('nextDaily').textContent = mode === 'daily' && game.done ? 'New daily words in ' + untilMidnight() + '.' : '';
             if ($('shareBtn')) $('shareBtn').addEventListener('click', share);
             if ($('againBtn')) $('againBtn').addEventListener('click', nextGame);
             openModal('statsModal');
@@ -503,7 +554,7 @@
         function share() {
             var NUM = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
             var cell = function (b) { return solved(b) ? NUM[game.solvedAt[b] + 1] : '🟥'; };
-            var text = GAME_NAME + ' ' + (game.won ? game.guesses.length : 'X') + '/' + ROWS + '\n' + cell(0) + cell(1) + '\n' + cell(2) + cell(3);
+            var text = GAME_NAME + (game.day ? ' #' + game.day : '') + ' ' + (game.won ? game.guesses.length : 'X') + '/' + ROWS + '\n' + cell(0) + cell(1) + '\n' + cell(2) + cell(3);
             // a link to this game (its folder, so it works wherever the hub is hosted)
             var link = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
             text += '\n' + link;
@@ -513,7 +564,14 @@
 
         // ---------- modals and wiring ----------
         var statsTimer = null;
-        function nextGame() { clearTimeout(statsTimer); closeModal('statsModal'); game = newGame(); saveGame(); clearCur(); drawBoards(); }
+        function untilMidnight() { var d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), min = Math.max(1, Math.round((m - d) / 60000)); return (min >= 60 ? Math.floor(min / 60) + 'h ' : '') + (min % 60) + 'm'; }
+        function nextLabel() { return mode === 'daily' ? 'Practise four more' : 'Next four words'; }
+        function nextGame() {
+            clearTimeout(statsTimer); closeModal('statsModal');
+            if (mode === 'daily') { setMode('practice'); return; }
+            game = newGame(); saveGame(); clearCur(); drawBoards();
+        }
+        function setMode(m) { if (busy) return; mode = m; S.setString('fourfold_mode', m); loadGame(); drawBoards(); }
         function openModal(id) { $(id).classList.add('active'); var m = $(id).querySelector('.modal'); if (m) m.scrollTop = 0; var b = $(id).querySelector('.modal-x'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } } }
         function closeModal(id) { $(id).classList.remove('active'); }
         function anyModal() { return document.querySelector('.modal-overlay.active'); }
@@ -545,6 +603,9 @@
         $('statsBtn').addEventListener('click', openStats);
         $('doneNext').addEventListener('click', nextGame);
         $('doneInfo').addEventListener('click', openStats);
+        document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.mode !== mode) setMode(b.dataset.mode); }); });
+        // left open past midnight: move on to the new day's words
+        document.addEventListener('visibilitychange', function () { if (!document.hidden && CD.dayNo() !== today) { today = CD.dayNo(); if (mode === 'daily' && !busy) { loadGame(); drawBoards(); } } });
         $('statsX').addEventListener('click', function () { closeModal('statsModal'); });
         ['helpModal', 'statsModal'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === $(id)) { if (id === 'helpModal') closeHelp(); else closeModal(id); } }); });
         $('usToggle').checked = SP.get() === 'us';
@@ -557,7 +618,7 @@
         loadGame();
         drawBoards();
         if (!S.getFlag('fourfold_seen')) openModal('helpModal');
-        window.__four = function () { return { game: game, cur: cur, sel: sel }; };   // read by the automated play-tests
+        window.__four = function () { return { game: game, cur: cur, sel: sel, mode: mode, today: today }; };   // read by the automated play-tests
     })();
     </script>
 </body>
