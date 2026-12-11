@@ -1,77 +1,41 @@
-/* Game Hub service worker: precache everything so the whole app works offline.
-   Pages and assets are fetched network-first, so updates show up straight away when online.
-   Bump CACHE_VERSION (and the version in the hub footer) when releasing. */
-const CACHE_VERSION = 'v1.51.0';
-const CACHE = 'game-hub-' + CACHE_VERSION;
+/* Game Hub service worker: the whole app works offline, and opens instantly.
 
-const GAMES = [
-  'balance', 'breakout', 'bubble-doubles', 'connect-four', 'crackword', 'deduce', 'depot-dash', 'fizz-drop', 'flip-side', 'fourfold', 'freecell', 'go-between', 'hangman', 'kindred', 'kingdoms', 'lights-out', 'memory-match', 'minesweeper', 'moving-in', 'pick-and-mix', 'pipewright', 'pyramid', 'simon', 'solitaire', 'spider', 'spot-on', 'trickle', 'tripeaks',
-  'sliding-puzzle', 'snake', 'sudoku', 'tetris', 'tic-tac-toe', 'twenty48', 'way-out', 'word-search'
-];
-
-const PRECACHE = [
-  './',
-  'index.html',
-  'catalogue.js',
-  'privacy.html',
-  'manifest.webmanifest',
-  'shared/base.css',
-  'shared/fonts.css',
-  'shared/hub.js',
-  'shared/duel.js',
-  'shared/fonts/dm-sans-latin-400-normal.woff2',
-  'shared/fonts/dm-sans-latin-500-normal.woff2',
-  'shared/fonts/dm-sans-latin-600-normal.woff2',
-  'shared/fonts/fraunces-latin-600-normal.woff2',
-  'shared/fonts/fraunces-latin-700-normal.woff2',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon-maskable-512.png',
-  'games/depot-dash/engine.js',
-  'games/depot-dash/worker.js',
-  'games/deduce/engine.js',
-  'games/kingdoms/engine.js',
-  'games/go-between/links.js',
-  'games/moving-in/engine.js',
-  'games/tripeaks/engine.js',
-  'games/tripeaks/worker.js',
-  'games/cards/cardkit.js',
-  'games/cards/cardkit.css',
-  'games/freecell/engine.js',
-  'games/freecell/worker.js',
-  'games/pyramid/engine.js',
-  'games/pyramid/worker.js',
-  'games/spider/engine.js',
-  'games/spider/worker.js',
-  'games/spider/deals.js',
-  'games/flip-side/engine.js',
-  'games/pipewright/engine.js',
-  'games/pipewright/puzzles.js',
-  'games/trickle/engine.js',
-  'games/trickle/puzzles.js',
-  'games/pick-and-mix/engine.js',
-  'games/pick-and-mix/levels.js',
-  'games/spot-on/engine.js',
-  'games/spot-on/worker.js',
-  'games/spot-on/puzzles.js',
-  'games/solitaire/engine.js',
-  'games/solitaire/worker.js',
-  'games/kindred/engine.js',
-  'games/kindred/categories.js',
-  'games/balance/engine.js',
-  'games/way-out/engine.js',
-  'games/crackword/words.js',
-  'games/crackword/definitions.js',
-  'games/crackword/spelling.js',
-  'games/way-out/worker.js',
-  'games/way-out/levels.json',
-  ...GAMES.map((g) => 'games/' + g + '/index.html')
-];
+   Pages and files are served straight from the copy saved on the phone. When a new version is published, the
+   publish step writes a fingerprint of every file into FILES below (tools/stamp-sw.js), which changes this file, so
+   the phone notices. The new worker then downloads only the files whose fingerprint changed, copies the rest from
+   the old saved copy, and takes over. Changes show up from the next page opened.
+   Without a stamp (testing on this computer), it stays out of the way and everything comes from the network. */
+const CACHE_VERSION = 'v1.51.1';   // kept for reference; the stamp is what tells phones there's an update
+const BUILD = 'unstamped';
+const FILES = {}; // filled in by tools/stamp-sw.js when publishing
+const CACHE = 'game-hub-' + BUILD;
+const STAMPED = Object.keys(FILES).length > 0;
+const SCOPE = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
-  );
+  if (!STAMPED) { self.skipWaiting(); return; }
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // the copy we had before, and the fingerprints it was made from
+    const olds = (await caches.keys()).filter((k) => k.startsWith('game-hub-') && k !== CACHE);
+    let old = null, oldFiles = {};
+    for (const k of olds) {
+      const c = await caches.open(k), m = await c.match('__files');
+      if (m) { old = c; oldFiles = await m.json(); break; }
+    }
+    const paths = Object.keys(FILES);
+    // a few at a time, so it doesn't swamp a weak connection
+    for (let i = 0; i < paths.length; i += 6) {
+      await Promise.all(paths.slice(i, i + 6).map(async (p) => {
+        if (old && oldFiles[p] === FILES[p]) { const hit = await old.match(p); if (hit) return cache.put(p, hit); }
+        const res = await fetch(p, { cache: 'reload' });
+        if (!res.ok) throw new Error('could not fetch ' + p);
+        return cache.put(p, res);
+      }));
+    }
+    await cache.put('__files', new Response(JSON.stringify(FILES), { headers: { 'content-type': 'application/json' } }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -82,32 +46,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network first: always load the latest version when online (and refresh the
-// offline copy as we go); fall back to the saved copy when offline or very slow.
-const NETWORK_TIMEOUT_MS = 4000;
-
-function fromNetwork(req) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), NETWORK_TIMEOUT_MS);
-    fetch(req, { cache: 'no-cache' }).then((res) => {
-      clearTimeout(timer);
-      if (res && res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
-      }
-      resolve(res);
-    }, (err) => { clearTimeout(timer); reject(err); });
-  });
-}
-
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (!STAMPED || req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
+  let p = decodeURIComponent(url.pathname.slice(SCOPE.length));
+  if (p === '' || p.endsWith('/')) p += 'index.html';
+  if (!(p in FILES)) return;
   event.respondWith(
-    fromNetwork(req).catch(() =>
-      caches.match(req, { ignoreSearch: true }).then((hit) =>
-        hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())
-      )
-    )
+    caches.open(CACHE).then((cache) => cache.match(p)).then((hit) => hit || fetch(req).catch(() =>
+      req.mode === 'navigate' ? caches.open(CACHE).then((c) => c.match('index.html')) : Response.error()))
   );
 });
