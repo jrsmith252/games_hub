@@ -102,7 +102,8 @@
 
         .modal-overlay { position: fixed; inset: 0; background: rgba(20,20,30,0.55); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 50; }
         .modal-overlay.active { display: flex; }
-        .modal { position: relative; width: 100%; max-width: 420px; background: var(--card); border-radius: 18px; padding: 22px 20px 18px; max-height: 90vh; overflow-y: auto; }
+        .modal { position: relative; width: 100%; max-width: 420px; background: var(--card); border-radius: 18px; padding: 22px 20px 18px; max-height: 90vh; max-height: calc(var(--app-h, 100dvh) - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
+        .modal-overlay { padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
         .modal h2 { font-family: 'Fraunces', serif; font-size: 1.35rem; margin-bottom: 10px; color: var(--deep); text-align: center; }
         .modal h3 { font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); margin: 14px 0 8px; text-align: center; }
         .modal p { color: var(--ink-soft); font-size: 0.93rem; line-height: 1.5; margin-bottom: 10px; }
@@ -128,6 +129,17 @@
         .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
         .stats div { font-size: 1.6rem; font-weight: 800; color: var(--ink); }
         .stats small { display: block; font-size: 0.7rem; color: var(--ink-soft); font-weight: 500; line-height: 1.2; }
+        .cols { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; align-items: end; height: 74px; }
+        .cols .c { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+        .cols .v { font-size: 0.75rem; font-weight: 700; color: var(--ink); }
+        .cols .b { width: 100%; max-width: 34px; background: var(--none); border-radius: 4px 4px 2px 2px; }
+        .cols .c.now .b { background: var(--right); }
+        .cols .c.now .v { color: var(--right); }
+        .cols .n { font-size: 0.78rem; font-weight: 700; color: var(--ink-soft); }
+        .btnrow { display: flex; gap: 8px; }
+        .btnrow .btn { flex: 1; }
+        .modal .answer { margin: 0 0 4px; }
+        .modal h3 { margin: 10px 0 6px; }
         .dist { display: flex; flex-direction: column; gap: 4px; }
         .dist .bar { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; }
         .dist .bar span:first-child { width: 12px; }
@@ -135,13 +147,20 @@
         .dist .bar.now span:last-child { background: var(--right); }
         .answer { text-align: center; font-size: 1.05rem; margin-bottom: 6px; }
         .modal .answer { color: var(--ink); }
-        .wordcard { background: var(--bg); border-radius: 12px; padding: 10px 14px; margin: 8px 0; text-align: left; }
-        .wordcard .wh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-        .wordcard .w { font-weight: 800; letter-spacing: 3px; font-size: 1.15rem; text-transform: uppercase; color: var(--ink); }
+        .wordcard { background: var(--bg); border-radius: 10px; margin: 6px 0; text-align: left; }
+        .wordcard summary { list-style: none; cursor: pointer; padding: 8px 12px; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+        .wordcard summary::-webkit-details-marker { display: none; }
+        .wordcard .wh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .wordcard .w { font-weight: 800; letter-spacing: 2px; font-size: 1rem; text-transform: uppercase; color: var(--ink); }
+        .wordcard .w::after { content: '▸'; display: inline-block; margin-left: 6px; font-size: 0.75rem; color: var(--ink-soft); letter-spacing: 0; transition: transform 0.15s; }
+        .wordcard[open] .w::after { transform: rotate(90deg); }
+        .wordcard .short { font-size: 0.82rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+        .wordcard[open] .short { display: none; }
+        .wordcard .more { padding: 0 12px 10px; }
         .wordcard .st { font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
         .wordcard .st.ok { color: var(--right); } .wordcard .st.no { color: #b4473e; }
         body.hc .wordcard .st.ok { color: #b85a12; }
-        .modal .wordcard p { margin: 0 0 3px; color: var(--ink); font-size: 0.92rem; line-height: 1.4; }
+        .modal .wordcard p { margin: 0 0 3px; color: var(--ink); font-size: 0.88rem; line-height: 1.4; }
         .modal .wordcard p:last-child { margin-bottom: 0; }
         .wordcard .pos { font-style: italic; color: var(--ink-soft); margin-right: 6px; }
         .modal .wordcard .exs { color: var(--ink-soft); font-style: italic; }
@@ -228,7 +247,7 @@
             <div id="result"></div>
             <div class="stats" id="statsGrid"></div>
             <h3>All four solved in</h3>
-            <div class="dist" id="dist"></div>
+            <div class="cols" id="dist" role="list"></div>
             <div id="endBtns"></div>
             <p class="next" id="nextDaily"></p>
         </div>
@@ -519,12 +538,16 @@
         function wordCard(b) {
             var w = game.answers[b], d = (window.CRACKWORD_DEFS || {})[w], ok = solved(b);
             if (d) d = d.map(function (x) { return SP.text(x); });   // British or American spelling
-            var h = '<div class="wordcard"><div class="wh"><span class="w">' + esc(w) + '</span><span class="st ' + (ok ? 'ok">✓ Guess ' + (game.solvedAt[b] + 1) : 'no">✕ Not found') + '</span></div>';
+            // one line each; tap to read the whole meaning
+            var mean = d ? d[1].charAt(0).toUpperCase() + d[1].slice(1) : '';
+            var h = '<details class="wordcard"><summary><div class="wh"><span class="w">' + esc(w) + '</span><span class="st ' + (ok ? 'ok">✓ Guess ' + (game.solvedAt[b] + 1) : 'no">✕ Not found') + '</span></div>' +
+                (d ? '<div class="short">' + esc(mean) + '</div>' : '') + '</summary>';
             if (d) {
-                h += '<p>' + (d[0] ? '<span class="pos">' + esc(d[0]) + '</span>' : '') + esc(d[1].charAt(0).toUpperCase() + d[1].slice(1)) + '</p>';
+                h += '<div class="more"><p>' + (d[0] ? '<span class="pos">' + esc(d[0]) + '</span>' : '') + esc(mean) + '</p>';
                 if (d[2]) h += '<p class="exs">“' + esc(d[2]) + '”</p>';
+                h += '</div>';
             }
-            return h + '</div>';
+            return h + '</details>';
         }
         function openStats() {
             var s = stats();
@@ -533,7 +556,7 @@
             var max = Math.max.apply(null, s.dist.concat([1])), html = '';
             s.dist.forEach(function (v, i) {
                 var now = game.done && game.won && game.guesses.length === i + MIN;
-                html += '<div class="bar' + (now ? ' now' : '') + '"><span>' + (i + MIN) + '</span><span style="width:' + Math.max(8, Math.round(92 * v / max)) + '%">' + v + '</span></div>';
+                html += '<div class="c' + (now ? ' now' : '') + '" aria-label="' + (i + MIN) + ' guesses: ' + v + '"><span class="v" aria-hidden="true">' + v + '</span><span class="b" style="height:' + Math.max(4, Math.round(40 * v / max)) + 'px"></span><span class="n" aria-hidden="true">' + (i + MIN) + '</span></div>';
             });
             $('dist').innerHTML = html;
             var found = game.solvedAt.filter(function (x) { return x >= 0; }).length, res = '';
@@ -543,7 +566,7 @@
             }
             $('result').innerHTML = res;
             var toDaily = mode === 'practice' && game.done && !dailyDone();
-            $('endBtns').innerHTML = game.done ? '<button class="btn" id="againBtn">' + esc(nextLabel()) + '</button><button class="btn secondary" id="shareBtn">Share result</button>' +
+            $('endBtns').innerHTML = game.done ? '<div class="btnrow"><button class="btn" id="againBtn">' + esc(nextLabel()) + '</button><button class="btn secondary" id="shareBtn">Share</button></div>' +
                 (toDaily ? '<button class="btn secondary" id="toDaily">Play today\'s daily</button>' : '') : '';
             if ($('toDaily')) $('toDaily').addEventListener('click', function () { closeModal('statsModal'); setMode('daily'); });
             $('nextDaily').textContent = mode === 'daily' && game.done ? 'New daily words in ' + untilMidnight() + '.' : '';
