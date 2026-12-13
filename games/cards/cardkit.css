@@ -85,3 +85,8 @@
 /* rank and suit side by side in the corner, so an overlapped card still shows both */
 .card .tl { white-space: nowrap; }
 .card .tl i { display: inline; font-size: 0.82em; margin-left: 1px; }
+
+/* the daily deal */
+.ctrl[hidden] { display: none; }
+.daily-note { margin: 4px 0 10px; }
+.daily-note p { margin: 0 0 8px; }

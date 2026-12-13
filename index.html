@@ -141,7 +141,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.57.5"></script>
+    <script src="catalogue.js?v=1.58.0"></script>
 </head>
 <body>
     <div class="app">
@@ -194,7 +194,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.57.5</footer>
+        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.58.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -364,6 +364,11 @@
             out['fourfold'] = { text: ffDone ? (ff.won ? 'All four found in ' + ff.guesses.length + ' ✓' : ffFound + ' of 4 found today') : 'Today\'s four words to find', done: ffDone ? 1 : 0, total: 1 };
             var dd = json('deduce_daily', null), ddDone = !!(dd && dd.day === cwNo && dd.solved), dds = ddDone ? (dd.stars || 1) : 0;
             out['deduce'] = { text: ddDone ? 'Solved today ' + '★★★☆☆☆'.slice(3 - dds, 6 - dds) : 'Today\'s case to crack', done: ddDone ? 1 : 0, total: 1 };
+            // the card games' daily deal: solved today, and how fast
+            ['freecell', 'solitaire', 'spider', 'pyramid', 'tripeaks'].forEach(function (g) {
+                var r = json(g + '_dailyrec', null), ok = !!(r && r.day === cwNo && r.won), t = ok ? Math.floor((r.time || 0) / 1000) : 0;
+                out[g] = { text: ok ? 'Solved today in ' + Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2) + ' ✓' : 'Today\'s deal to play', done: ok ? 1 : 0, total: 1 };
+            });
             var gb = json('gobetween_dstats', null), gbDone = !!(gb && gb.last === ds), r = gb && gb.lastResult;
             out['go-between'] = { text: gbDone ? (r ? (r.pass ? 'Solved today ' + '★★★☆☆☆'.slice(3 - r.stars, 6 - r.stars) : 'Missed today. New one tomorrow') : 'Done today ✓') : 'Today\'s mystery word to find', done: gbDone ? 1 : 0, total: 1 };
             return out;
