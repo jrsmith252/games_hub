@@ -559,7 +559,7 @@
             if (busy) return;
             mode = m; S.setString('crackword_mode', m);
             if (n) { len = n; S.setString('crackword_len', String(n)); }
-            else if (m === 'daily') { var l = dailyLeft(); if (l.length && l.indexOf(len) < 0) { len = l[0]; S.setString('crackword_len', String(len)); } }
+            else if (m === 'daily') { len = dailyLeft()[0] || 4; S.setString('crackword_len', String(len)); }
             loadInto();
         }
         function openModal(id) { $(id).classList.add('active'); var m = $(id).querySelector('.modal'); if (m) m.scrollTop = 0; var b = $(id).querySelector('.modal-x'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } } }
@@ -591,7 +591,7 @@
         document.querySelectorAll('[data-len]').forEach(function (b) { b.addEventListener('click', function () { setLen(+b.dataset.len); }); });
         document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.mode !== mode) setMode(b.dataset.mode); }); });
         // left open past midnight: move on to the new day's words
-        document.addEventListener('visibilitychange', function () { if (!document.hidden && dailyNo() !== today) { today = dailyNo(); if (mode === 'daily' && !busy) loadInto(); else paint(); } });
+        document.addEventListener('visibilitychange', function () { if (!document.hidden && dailyNo() !== today) { today = dailyNo(); if (mode === 'daily' && !busy) { len = 4; loadInto(); } else paint(); } });
         function closeHelp() { closeModal('helpModal'); S.setFlag('crackword_seen', true); }
         $('helpBtn').addEventListener('click', function () { openModal('helpModal'); });
         $('helpClose').addEventListener('click', closeHelp);
@@ -613,7 +613,8 @@
         var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!busy) drawBoard(); }, 150); });
 
         drawKeys();
-        if (mode === 'daily') { var dl = dailyLeft(); if (dl.length && dl.indexOf(len) < 0) len = dl[0]; }
+        // the daily always opens at the first length not done today, so 4 letters first each new day
+        if (mode === 'daily') len = dailyLeft()[0] || 4;
         loadInto();
         if (!S.getFlag('crackword_seen')) openModal('helpModal');
         window.__crack = function () { return { game: game, cur: cur, sel: sel, len: len, mode: mode, today: today, dailyWord: dailyWord }; };   // read by the automated play-tests
