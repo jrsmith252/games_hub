@@ -331,6 +331,86 @@ window.HUB_GAMES = [
   ]
  },
  {
+  "slug": "freecell",
+  "name": "FreeCell",
+  "blurb": "Every card face up, four cells to help",
+  "about": "Every card face up, four free cells to help. Almost every deal can be won with careful play. A daily deal too, the same for everyone and always winnable.",
+  "icon": "🗂️",
+  "bg": "linear-gradient(135deg, #6a4b99, #2d1f47)",
+  "cat": "cards",
+  "tags": [
+   "Cards",
+   "Daily",
+   "Skill"
+  ],
+  "fresh": 15,
+  "daily": "games/freecell/index.html?mode=daily"
+ },
+ {
+  "slug": "solitaire",
+  "name": "Solitaire",
+  "blurb": "Classic patience, Draw 1 or Draw 3",
+  "about": "Classic patience: build the four suits up from Ace to King. Draw 1 or Draw 3, with winnable deals. A daily deal too (Draw 1), the same for everyone and always winnable.",
+  "icon": "🃏",
+  "bg": "linear-gradient(135deg, #2e8b57, #0f3d2a)",
+  "cat": "cards",
+  "tags": [
+   "Cards",
+   "Daily",
+   "Classic"
+  ],
+  "fresh": 13,
+  "daily": "games/solitaire/index.html?mode=daily"
+ },
+ {
+  "slug": "spider",
+  "name": "Spider",
+  "blurb": "Build King-to-Ace runs, 1, 2 or 4 suits",
+  "about": "Build runs from King down to Ace in one suit. Play with 1, 2 or 4 suits. A daily deal too (2 suits), the same for everyone and always winnable.",
+  "icon": "🕷️",
+  "bg": "linear-gradient(135deg, #8c4646, #3f1d1d)",
+  "cat": "cards",
+  "tags": [
+   "Cards",
+   "Daily",
+   "Classic"
+  ],
+  "fresh": 17,
+  "daily": "games/spider/index.html?mode=daily"
+ },
+ {
+  "slug": "pyramid",
+  "name": "Pyramid",
+  "blurb": "Pair cards that add up to 13",
+  "about": "Pair cards that add up to 13 to clear the pyramid. Kings go on their own. A daily deal too, the same for everyone and always winnable.",
+  "icon": "🔺",
+  "bg": "linear-gradient(135deg, #9c7a35, #4a3812)",
+  "cat": "cards",
+  "tags": [
+   "Cards",
+   "Daily",
+   "Numbers"
+  ],
+  "fresh": 16,
+  "daily": "games/pyramid/index.html?mode=daily"
+ },
+ {
+  "slug": "tripeaks",
+  "name": "TriPeaks",
+  "blurb": "Clear three peaks one card higher or lower",
+  "about": "Clear three peaks by playing cards one higher or lower than the pile. Build long chains for big scores. A daily deal too, the same for everyone and always winnable.",
+  "icon": "⛰️",
+  "bg": "linear-gradient(135deg, #2d7391, #133746)",
+  "cat": "cards",
+  "tags": [
+   "Cards",
+   "Daily",
+   "Chains"
+  ],
+  "fresh": 14,
+  "daily": "games/tripeaks/index.html?mode=daily"
+ },
+ {
   "slug": "word-search",
   "name": "Word Search",
   "blurb": "Find hidden words",
@@ -353,76 +433,6 @@ window.HUB_GAMES = [
   "tags": [
    "5 Categories"
   ]
- },
- {
-  "slug": "solitaire",
-  "name": "Solitaire",
-  "blurb": "Classic patience, Draw 1 or Draw 3",
-  "about": "Classic patience: build the four suits up from Ace to King. Draw 1 or Draw 3, with winnable deals.",
-  "icon": "🃏",
-  "bg": "linear-gradient(135deg, #2e8b57, #0f3d2a)",
-  "cat": "cards",
-  "tags": [
-   "Cards",
-   "Classic"
-  ],
-  "fresh": 13
- },
- {
-  "slug": "tripeaks",
-  "name": "TriPeaks",
-  "blurb": "Clear three peaks one card higher or lower",
-  "about": "Clear three peaks by playing cards one higher or lower than the pile. Build long chains for big scores.",
-  "icon": "⛰️",
-  "bg": "linear-gradient(135deg, #2d7391, #133746)",
-  "cat": "cards",
-  "tags": [
-   "Cards",
-   "Chains"
-  ],
-  "fresh": 14
- },
- {
-  "slug": "freecell",
-  "name": "FreeCell",
-  "blurb": "Every card face up, four cells to help",
-  "about": "Every card face up, four free cells to help. Almost every deal can be won with careful play.",
-  "icon": "🗂️",
-  "bg": "linear-gradient(135deg, #6a4b99, #2d1f47)",
-  "cat": "cards",
-  "tags": [
-   "Cards",
-   "Skill"
-  ],
-  "fresh": 15
- },
- {
-  "slug": "pyramid",
-  "name": "Pyramid",
-  "blurb": "Pair cards that add up to 13",
-  "about": "Pair cards that add up to 13 to clear the pyramid. Kings go on their own.",
-  "icon": "🔺",
-  "bg": "linear-gradient(135deg, #9c7a35, #4a3812)",
-  "cat": "cards",
-  "tags": [
-   "Cards",
-   "Numbers"
-  ],
-  "fresh": 16
- },
- {
-  "slug": "spider",
-  "name": "Spider",
-  "blurb": "Build King-to-Ace runs, 1, 2 or 4 suits",
-  "about": "Build runs from King down to Ace in one suit. Play with 1, 2 or 4 suits.",
-  "icon": "🕷️",
-  "bg": "linear-gradient(135deg, #8c4646, #3f1d1d)",
-  "cat": "cards",
-  "tags": [
-   "Cards",
-   "Classic"
-  ],
-  "fresh": 17
  },
  {
   "slug": "tic-tac-toe",

@@ -35,6 +35,7 @@
     <div class="bar">
         <button class="ctrl" id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
         <button class="ctrl" id="hintBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg>Hint</button>
+        <button class="ctrl" id="dailyBtn"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Daily</span></button>
         <button class="ctrl" id="newBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New deal</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -77,6 +78,8 @@
     </div>
 
     <script src="../cards/cardkit.js"></script>
+    <script src="../cards/daily-deals.js"></script>
+    <script src="../cards/daily.js"></script>
     <script src="engine.js"></script>
     <script>
     (function () {
@@ -85,22 +88,24 @@
         document.body.classList.add('ck');
         function nameOf(c) { return CK.name(E.rank(c), E.suit(c)); }
 
+        // the daily deal (../cards/daily.js): same for everyone, proved winnable
+        var D = window.CardDaily('freecell', 'FreeCell');
         var winnable = S.getString('freecell_winnable', 'true') !== 'false';
         var auto = S.getString('freecell_auto', 'true') !== 'false';
         var four = CK.fourColour('freecell_four');
 
         var g = null, history = [], moves = 0, started = false, finished = false, counted = false;
         var clock = CK.clock(function () { if (g) info(); });
-        function save() { if (!g) return; S.setString('freecell_state', JSON.stringify({ v: 1, g: g, history: history.slice(-80), moves: moves, elapsed: clock.elapsed, started: started, counted: counted })); }
+        function save() { if (!g) return; S.setString(D.stateKey(), JSON.stringify({ v: 1, day: D.on ? D.today : 0, g: g, history: history.slice(-80), moves: moves, elapsed: clock.elapsed, started: started, counted: counted })); }
         function load() {
-            try { var o = JSON.parse(S.getString('freecell_state', 'null'));
+            try { var o = JSON.parse(S.getString(D.stateKey(), 'null')); if (o && D.on && o.day !== D.today) o = null;
                 if (!o || o.v !== 1 || !o.g || !Array.isArray(o.g.cols) || o.g.cols.length !== 8) return false;
                 g = o.g; history = o.history || []; moves = o.moves | 0; clock.elapsed = o.elapsed || 0; started = !!o.started; counted = !!o.counted;
                 if (started) clock.start(); return true;
             } catch (e) { return false; }
         }
-        function stats() { return CK.stats('freecell_stats', ['all']); }
-        function countPlayed() { if (counted) return; counted = true; var o = stats(); o.all.played++; CK.saveStats('freecell_stats', o); }
+        function stats() { return CK.stats(D.statsKey(), ['all']); }
+        function countPlayed() { if (counted) return; counted = true; var o = stats(); o.all.played++; CK.saveStats(D.statsKey(), o); }
 
         // ---------- dealing and hints come from a background worker ----------
         var worker = null, wid = 0, waiting = {};
@@ -114,7 +119,8 @@
         }
         var dealId = 0;
         function newDeal() {
-            if (started && !finished && counted) { var o = stats(); o.all.streak = 0; CK.saveStats('freecell_stats', o); }
+            if (D.on) { leaveDaily(); return; }
+            if (started && !finished && counted) { var o = stats(); o.all.streak = 0; CK.saveStats(D.statsKey(), o); }
             var seed = CK.newSeed(); CK.closeAll();
             if (!winnable) { begin(E.deal(seed)); return; }
             $('dealing').classList.add('on'); $('table').style.visibility = 'hidden';
@@ -159,7 +165,7 @@
             for (var f = 0; f < 4; f++) for (var r = 0; r < g.found[f]; r++) put(f * 13 + r, slotX(4 + f), top0, 1 + r);
             for (var col = 0; col < 8; col++) { var ys = colYs(col); g.cols[col].forEach(function (c, i) { put(c, slotX(col), ys[i], 100 + i); }); }
             $('undoBtn').disabled = !history.length || finished;
-            $('sub').textContent = (winnable ? 'Winnable deal' : 'Random deal') + ' · ' + E.freeCells(g) + ' free cell' + (E.freeCells(g) === 1 ? '' : 's');
+            $('sub').textContent = (winnable ? 'Winnable deal' : 'Random deal') + ' · ' + E.freeCells(g) + ' free cell' + (E.freeCells(g) === 1 ? '' : 's'); D.sub($('sub'));
             var fin = canFinish() && !E.won(g) && !finished;
             $('hintBtn').innerHTML = fin ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Finish' : '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg>Hint';
             $('hintBtn').classList.toggle('go', fin);
@@ -268,10 +274,10 @@
             step();
         }
         function win() {
-            finished = true; clock.stop();
+            finished = true; D.markWon(clock.elapsed, moves); clock.stop();
             var o = stats(), st = o.all; st.won++; st.streak++; st.best = Math.max(st.best, st.streak);
             if (!st.fastest || clock.elapsed < st.fastest) st.fastest = clock.elapsed; if (!st.fewest || moves < st.fewest) st.fewest = moves;
-            CK.saveStats('freecell_stats', o); S.setString('freecell_state', 'null');
+            CK.saveStats(D.statsKey(), o); S.setString(D.stateKey(), 'null');
             $('winText').textContent = 'Won in ' + CK.fmt(clock.elapsed) + ' and ' + moves + ' moves.';
             $('winStats').innerHTML = CK.statRow(st);
             CK.buzz(50); CK.confetti(); setTimeout(function () { CK.open('winModal'); }, 900);
@@ -298,7 +304,14 @@
         try { new ResizeObserver(refit).observe(document.querySelector('main')); } catch (e) { /* ignore */ }
         document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
 
-        if (load()) { build(); render(); } else newDeal();
+
+        function dailyDeal() { return E.deal(D.seed()); }
+        function boot() { CK.closeAll(); if (load()) { build(); render(); } else if (D.on) begin(dailyDeal()); else newDeal(); D.paint(); }
+        function enterDaily() { save(); started = false; counted = false; D.set(true); boot(); }
+        function leaveDaily() { save(); started = false; counted = false; D.set(false); boot(); }
+        $('dailyBtn').addEventListener('click', function () { if (D.on) leaveDaily(); else enterDaily(); });
+        D.onNewDay(function () { started = false; counted = false; boot(); });
+        boot();
         if (!S.getFlag('freecell_seen')) { S.setFlag('freecell_seen', true); syncMenu(); CK.open('menuModal'); }
         window.__fc = function () { return { g: g, moves: moves, finished: finished }; };
         window.__act = act;

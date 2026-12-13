@@ -37,6 +37,7 @@
     <div class="bar">
         <button class="ctrl" id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
         <button class="ctrl" id="hintBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg>Hint</button>
+        <button class="ctrl" id="dailyBtn"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Daily</span></button>
         <button class="ctrl" id="newBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New deal</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -79,6 +80,8 @@
     </div>
 
     <script src="../cards/cardkit.js"></script>
+    <script src="../cards/daily-deals.js"></script>
+    <script src="../cards/daily.js"></script>
     <script src="engine.js"></script>
     <script>
     (function () {
@@ -86,6 +89,8 @@
         var E = window.TriPeaks, S = window.HubStorage, CK = window.CardKit, $ = CK.$;
         document.body.classList.add('ck');
 
+        // the daily deal (../cards/daily.js): same for everyone, proved winnable
+        var D = window.CardDaily('tripeaks', 'TriPeaks');
         var winnable = S.getString('tripeaks_winnable', 'true') !== 'false';
         var open = S.getFlag('tripeaks_open');
         var four = CK.fourColour('tripeaks_four');
@@ -95,22 +100,23 @@
         // g: the deal; chain: cards played in a row; score; history holds earlier { g, chain, score }
         var g = null, chain = 0, score = 0, bestChain = 0, history = [], moves = 0, started = false, finished = false, counted = false;
         var clock = CK.clock(function () { if (g) info(); });
-        function save() { if (!g) return; S.setString('tripeaks_state', JSON.stringify({ v: 1, g: g, chain: chain, score: score, bestChain: bestChain, history: history.slice(-60), moves: moves, elapsed: clock.elapsed, started: started, counted: counted, open: open })); }
+        function save() { if (!g) return; S.setString(D.stateKey(), JSON.stringify({ v: 1, day: D.on ? D.today : 0, g: g, chain: chain, score: score, bestChain: bestChain, history: history.slice(-60), moves: moves, elapsed: clock.elapsed, started: started, counted: counted, open: open })); }
         function load() {
-            try { var o = JSON.parse(S.getString('tripeaks_state', 'null'));
+            try { var o = JSON.parse(S.getString(D.stateKey(), 'null')); if (o && D.on && o.day !== D.today) o = null;
                 if (!o || o.v !== 1 || !o.g || !Array.isArray(o.g.tab) || o.g.tab.length !== 28) return false;
                 g = o.g; chain = o.chain | 0; score = o.score | 0; bestChain = o.bestChain | 0; history = o.history || []; moves = o.moves | 0; clock.elapsed = o.elapsed || 0; started = !!o.started; counted = !!o.counted; open = !!o.open;
                 if (started) clock.start(); return true;
             } catch (e) { return false; }
         }
-        function stats() { return CK.stats('tripeaks_stats', ['classic', 'open']); }
-        function countPlayed() { if (counted) return; counted = true; var o = stats(); o[mode()].played++; CK.saveStats('tripeaks_stats', o); }
+        function stats() { return CK.stats(D.statsKey(), ['classic', 'open']); }
+        function countPlayed() { if (counted) return; counted = true; var o = stats(); o[mode()].played++; CK.saveStats(D.statsKey(), o); }
 
         // ---------- dealing ----------
         var worker = null, wid = 0;
         try { worker = new Worker('worker.js'); } catch (e) { worker = null; }
         function newDeal() {
-            if (started && !finished && counted) { var o = stats(); o[mode()].streak = 0; CK.saveStats('tripeaks_stats', o); }
+            if (D.on) { leaveDaily(); return; }
+            if (started && !finished && counted) { var o = stats(); o[mode()].streak = 0; CK.saveStats(D.statsKey(), o); }
             var seed = CK.newSeed(); CK.closeAll();
             var id = ++wid, done = function (d) { if (id !== wid) return; $('dealing').classList.remove('on'); begin(d); };
             if (winnable && worker) {
@@ -178,7 +184,7 @@
             countEl.style.left = x0 + 'px'; countEl.style.top = (deckY + ch + 4) + 'px'; countEl.style.width = (deckX(Math.max(0, g.stock.length - 1)) - x0 + cw) + 'px';
             slotEl.style.display = g.stock.length ? 'none' : '';
             $('undoBtn').disabled = !history.length || finished;
-            $('sub').textContent = (open ? 'Face up' : 'Classic') + (winnable ? ' · winnable' : '');
+            $('sub').textContent = (open ? 'Face up' : 'Classic') + (winnable ? ' · winnable' : ''); D.sub($('sub'));
             info();
         }
         function info() { $('info').textContent = 'Score ' + score + ' · chain ' + chain + ' · ' + CK.fmt(clock.elapsed); }
@@ -243,10 +249,10 @@
 
         // ---------- the end ----------
         function win() {
-            finished = true; clock.stop();
+            finished = true; D.markWon(clock.elapsed, moves); clock.stop();
             var o = stats(), st = o[mode()]; st.won++; st.streak++; st.best = Math.max(st.best, st.streak);
             if (!st.fastest || clock.elapsed < st.fastest) st.fastest = clock.elapsed; st.top = Math.max(st.top, score); st.fewest = Math.max(st.fewest, bestChain);
-            CK.saveStats('tripeaks_stats', o); S.setString('tripeaks_state', 'null');
+            CK.saveStats(D.statsKey(), o); S.setString(D.stateKey(), 'null');
             $('endTitle').textContent = 'You cleared the peaks!';
             $('endText').textContent = 'Score ' + score + ' in ' + CK.fmt(clock.elapsed) + '. Longest chain ' + bestChain + (g.stock.length ? ', with ' + g.stock.length + ' deck cards to spare.' : '.');
             $('endStats').innerHTML = CK.statRow(st); $('endStats').style.display = ''; $('endUndo').style.display = 'none';
@@ -288,7 +294,14 @@
         try { new ResizeObserver(refit).observe(document.querySelector('main')); } catch (e) { /* ignore */ }
         document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
 
-        if (load()) { build(); render(); if (E.stuck(g)) setTimeout(stuckEnd, 300); } else newDeal();
+
+        function dailyDeal() { return E.deal(D.seed()); }
+        function boot() { CK.closeAll(); if (load()) { build(); render(); if (E.stuck(g)) setTimeout(stuckEnd, 300); } else if (D.on) begin(dailyDeal()); else newDeal(); D.paint(); }
+        function enterDaily() { save(); started = false; counted = false; D.set(true); boot(); }
+        function leaveDaily() { save(); started = false; counted = false; D.set(false); boot(); }
+        $('dailyBtn').addEventListener('click', function () { if (D.on) leaveDaily(); else enterDaily(); });
+        D.onNewDay(function () { started = false; counted = false; boot(); });
+        boot();
         if (!S.getFlag('tripeaks_seen')) { S.setFlag('tripeaks_seen', true); syncMenu(); CK.open('menuModal'); }
         window.__tp = function () { return { g: g, score: score, chain: chain, finished: finished }; };
         window.__act = act;

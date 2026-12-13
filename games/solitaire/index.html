@@ -79,6 +79,9 @@
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .dealing { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-weight: 700; opacity: 0.85; }
         .dealing.on { display: flex; }
+        .ctrl[hidden] { display: none; }
+        .daily-note { margin: 4px 0 10px; }
+        .daily-note p { margin: 0 0 8px; }
     </style>
     <meta name="theme-color" content="#0a0f1a">
     <meta name="hub-root" content="../../">
@@ -104,6 +107,7 @@
     <div class="bar">
         <button class="ctrl" id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
         <button class="ctrl" id="hintBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg>Hint</button>
+        <button class="ctrl" id="dailyBtn"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Daily</span></button>
         <button class="ctrl" id="newBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New deal</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -148,6 +152,8 @@
         </div>
     </div>
 
+    <script src="../cards/daily-deals.js"></script>
+    <script src="../cards/daily.js"></script>
     <script src="engine.js"></script>
     <script>
     (function () {
@@ -160,6 +166,8 @@
         function nameOf(c) { return RANK_NAMES[E.rank(c)] + ' of ' + SUIT_NAMES[E.suit(c)]; }
 
         // ---------- settings ----------
+        // the daily deal (../cards/daily.js): same for everyone, proved winnable
+        var D = window.CardDaily('solitaire', 'Solitaire');
         var draw = S.getString('solitaire_draw', '1') === '3' ? 3 : 1;
         var winnable = S.getString('solitaire_winnable', 'true') !== 'false';
         var four = S.getFlag('solitaire_four') || S.getFlag('hub_colourBlindShapes');
@@ -168,22 +176,23 @@
 
         // ---------- game state ----------
         var g = null, history = [], moves = 0, elapsed = 0, started = false, finished = false, lastTick = 0, counted = false;
-        function save() { if (!g) return; S.setString('solitaire_state', JSON.stringify({ v: 1, g: g, history: history.slice(-60), moves: moves, elapsed: elapsed, started: started, finished: finished, counted: counted })); }
+        function save() { if (!g) return; S.setString(D.stateKey(), JSON.stringify({ v: 1, day: D.on ? D.today : 0, g: g, history: history.slice(-60), moves: moves, elapsed: elapsed, started: started, finished: finished, counted: counted })); }
         function load() {
-            try { var o = JSON.parse(S.getString('solitaire_state', 'null'));
+            try { var o = JSON.parse(S.getString(D.stateKey(), 'null')); if (o && D.on && o.day !== D.today) o = null;
                 if (!o || o.v !== 1 || !o.g || !Array.isArray(o.g.cols) || o.finished) return false;
                 g = o.g; history = o.history || []; moves = o.moves | 0; elapsed = o.elapsed || 0; started = !!o.started; counted = !!o.counted; finished = false; draw = g.draw; return true;
             } catch (e) { return false; }
         }
         // stats per draw mode
-        function stats() { var o; try { o = JSON.parse(S.getString('solitaire_stats', 'null')); } catch (e) { o = null; } if (!o || typeof o !== 'object') o = {}; [1, 3].forEach(function (d) { if (!o[d]) o[d] = { played: 0, won: 0, streak: 0, best: 0, fastest: 0, fewest: 0 }; }); return o; }
-        function saveStats(o) { S.setString('solitaire_stats', JSON.stringify(o)); }
+        function stats() { var o; try { o = JSON.parse(S.getString(D.statsKey(), 'null')); } catch (e) { o = null; } if (!o || typeof o !== 'object') o = {}; [1, 3].forEach(function (d) { if (!o[d]) o[d] = { played: 0, won: 0, streak: 0, best: 0, fastest: 0, fewest: 0 }; }); return o; }
+        function saveStats(o) { S.setString(D.statsKey(), JSON.stringify(o)); }
         function countPlayed() { if (counted) return; counted = true; var o = stats(); o[draw].played++; saveStats(o); }
 
         // ---------- dealing (winnable deals come from a background worker) ----------
         var worker = null, wid = 0;
         try { worker = new Worker('worker.js'); } catch (e) { worker = null; }
         function newDeal(seed) {
+            if (D.on) { leaveDaily(); return; }
             if (started && !finished && counted) { var o = stats(); o[draw].streak = 0; saveStats(o); }   // abandoning a game ends the streak
             seed = seed || (Date.now() % 2147483647) ^ Math.floor(Math.random() * 1e9);
             closeAll();
@@ -263,7 +272,7 @@
             for (var f = 0; f < 4; f++) for (var r = 0; r < g.found[f]; r++) put(f * 13 + r, xFound(f), top0, z++, true);
             for (var col = 0; col < 7; col++) { var ys = colOffsets(col); g.cols[col].forEach(function (c, i) { put(c, slotX(col), ys[i], 100 + i, i >= g.down[col]); }); }
             $('undoBtn').disabled = !history.length;
-            $('sub').textContent = 'Draw ' + draw + (draw === 1 ? ' (easier)' : ' (harder)') + (winnable ? ' · winnable' : '');
+            $('sub').textContent = 'Draw ' + draw + (draw === 1 ? ' (easier)' : ' (harder)') + (winnable ? ' · winnable' : ''); D.sub($('sub'));
             info();
             var autoBtn = canFinish() && !E.won(g) && !finished;
             $('hintBtn').innerHTML = autoBtn ? '<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Finish' : '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg>Hint';
@@ -418,10 +427,10 @@
             step();
         }
         function win() {
-            finished = true;
+            finished = true; D.markWon(elapsed, moves);
             var o = stats(), st = o[draw]; st.won++; st.streak++; st.best = Math.max(st.best, st.streak);
             if (!st.fastest || elapsed < st.fastest) st.fastest = elapsed; if (!st.fewest || moves < st.fewest) st.fewest = moves; saveStats(o);
-            S.setString('solitaire_state', 'null');
+            S.setString(D.stateKey(), 'null');
             $('winText').textContent = 'Won in ' + fmt(elapsed) + ' and ' + moves + ' moves.';
             $('winStats').innerHTML = statRow(st);
             buzz(50); confetti();
@@ -469,7 +478,14 @@
         document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
 
         if (window.HubNoSwipeBack) window.HubNoSwipeBack(document.querySelector('main'), { onBlocked: function () { toast('Tap ‹ at the top left to leave the game', 2200); } });
-        if (load()) { build(); render(); } else newDeal();
+
+        function dailyDeal() { draw = 1; return E.deal(D.seed(), 1); }
+        function boot() { closeAll(); if (load()) { build(); render(); } else if (D.on) begin(dailyDeal()); else newDeal(); D.paint(); }
+        function enterDaily() { save(); started = false; counted = false; D.set(true); boot(); }
+        function leaveDaily() { save(); started = false; counted = false; D.set(false); draw = S.getString('solitaire_draw', '1') === '3' ? 3 : 1; boot(); }
+        $('dailyBtn').addEventListener('click', function () { if (D.on) leaveDaily(); else enterDaily(); });
+        D.onNewDay(function () { started = false; counted = false; boot(); });
+        boot();
         if (!S.getFlag('solitaire_seen')) { S.setFlag('solitaire_seen', true); syncMenu(); openModal('menuModal'); }
         window.__so = function () { return { g: g, moves: moves, finished: finished, history: history.length }; };
         window.__act = act;

@@ -39,6 +39,7 @@
     <div class="bar">
         <button class="ctrl" id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
         <button class="ctrl" id="hintBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg>Hint</button>
+        <button class="ctrl" id="dailyBtn"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Daily</span></button>
         <button class="ctrl" id="newBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New deal</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -81,6 +82,8 @@
     </div>
 
     <script src="../cards/cardkit.js"></script>
+    <script src="../cards/daily-deals.js"></script>
+    <script src="../cards/daily.js"></script>
     <script src="engine.js"></script>
     <script>
     (function () {
@@ -91,27 +94,30 @@
         function nameOf(c) { return CK.name(E.rank(c), E.suit(c)); }
         function needName(v) { return v === 1 ? 'an Ace' : v === 11 ? 'a Jack' : v === 12 ? 'a Queen' : v === 8 ? 'an 8' : 'a ' + v; }
 
+        // the daily deal (../cards/daily.js): same for everyone, proved winnable
+        var D = window.CardDaily('pyramid', 'Pyramid');
         var winnable = S.getString('pyramid_winnable', 'true') !== 'false';
         var showVals = S.getFlag('pyramid_values');
         var four = CK.fourColour('pyramid_four');
 
         var g = null, sel = null, history = [], moves = 0, started = false, finished = false, counted = false;
         var clock = CK.clock(function () { if (g) info(); });
-        function save() { if (!g) return; S.setString('pyramid_state', JSON.stringify({ v: 1, g: g, history: history.slice(-80), moves: moves, elapsed: clock.elapsed, started: started, counted: counted })); }
+        function save() { if (!g) return; S.setString(D.stateKey(), JSON.stringify({ v: 1, day: D.on ? D.today : 0, g: g, history: history.slice(-80), moves: moves, elapsed: clock.elapsed, started: started, counted: counted })); }
         function load() {
-            try { var o = JSON.parse(S.getString('pyramid_state', 'null'));
+            try { var o = JSON.parse(S.getString(D.stateKey(), 'null')); if (o && D.on && o.day !== D.today) o = null;
                 if (!o || o.v !== 1 || !o.g || !Array.isArray(o.g.pyr) || o.g.pyr.length !== 28) return false;
                 g = o.g; history = o.history || []; moves = o.moves | 0; clock.elapsed = o.elapsed || 0; started = !!o.started; counted = !!o.counted;
                 if (started) clock.start(); return true;
             } catch (e) { return false; }
         }
-        function stats() { return CK.stats('pyramid_stats', ['all']); }
-        function countPlayed() { if (counted) return; counted = true; var o = stats(); o.all.played++; CK.saveStats('pyramid_stats', o); }
+        function stats() { return CK.stats(D.statsKey(), ['all']); }
+        function countPlayed() { if (counted) return; counted = true; var o = stats(); o.all.played++; CK.saveStats(D.statsKey(), o); }
 
         var worker = null, wid = 0;
         try { worker = new Worker('worker.js'); } catch (e) { worker = null; }
         function newDeal() {
-            if (started && !finished && counted) { var o = stats(); o.all.streak = 0; CK.saveStats('pyramid_stats', o); }
+            if (D.on) { leaveDaily(); return; }
+            if (started && !finished && counted) { var o = stats(); o.all.streak = 0; CK.saveStats(D.statsKey(), o); }
             var seed = CK.newSeed(); CK.closeAll();
             var id = ++wid, done = function (d) { if (id !== wid) return; $('dealing').classList.remove('on'); begin(d); };
             if (winnable && worker) {
@@ -192,7 +198,7 @@
             pickEl.textContent = sc >= 0 ? VNAME[E.rank(sc)] + ' picked: find ' + needName(13 - E.val(sc)) : '';
             CK.place(pickEl, 0, deckY + ch + 26, W, 20);
             $('undoBtn').disabled = !history.length || finished;
-            $('sub').textContent = (winnable ? 'Winnable deal' : 'Random deal') + ' · ' + E.left(g) + ' left';
+            $('sub').textContent = (winnable ? 'Winnable deal' : 'Random deal') + ' · ' + E.left(g) + ' left'; D.sub($('sub'));
             info();
         }
         function info() { $('info').textContent = moves + ' move' + (moves === 1 ? '' : 's') + ' · ' + CK.fmt(clock.elapsed); }
@@ -243,10 +249,10 @@
             if (!r.win && r.states <= 40000) CK.toast('This deal can\'t be cleared from here. Undo might help', 2400);
         }
         function win() {
-            finished = true; clock.stop();
+            finished = true; D.markWon(clock.elapsed, moves); clock.stop();
             var o = stats(), st = o.all; st.won++; st.streak++; st.best = Math.max(st.best, st.streak);
             if (!st.fastest || clock.elapsed < st.fastest) st.fastest = clock.elapsed; if (!st.fewest || moves < st.fewest) st.fewest = moves;
-            CK.saveStats('pyramid_stats', o); S.setString('pyramid_state', 'null');
+            CK.saveStats(D.statsKey(), o); S.setString(D.stateKey(), 'null');
             $('endTitle').textContent = 'Pyramid cleared!';
             $('endText').textContent = 'Cleared in ' + CK.fmt(clock.elapsed) + ' and ' + moves + ' moves' + (g.passes ? '.' : ', first time through the deck.');
             $('endStats').innerHTML = CK.statRow(st); $('endStats').style.display = ''; $('endUndo').style.display = 'none';
@@ -281,7 +287,14 @@
         try { new ResizeObserver(refit).observe(document.querySelector('main')); } catch (e) { /* ignore */ }
         document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
 
-        if (load()) { build(); render(); if (E.stuck(g)) setTimeout(stuckEnd, 300); } else newDeal();
+
+        function dailyDeal() { return E.deal(D.seed()); }
+        function boot() { CK.closeAll(); if (load()) { build(); render(); if (E.stuck(g)) setTimeout(stuckEnd, 300); } else if (D.on) begin(dailyDeal()); else newDeal(); D.paint(); }
+        function enterDaily() { save(); started = false; counted = false; D.set(true); boot(); }
+        function leaveDaily() { save(); started = false; counted = false; D.set(false); boot(); }
+        $('dailyBtn').addEventListener('click', function () { if (D.on) leaveDaily(); else enterDaily(); });
+        D.onNewDay(function () { started = false; counted = false; boot(); });
+        boot();
         if (!S.getFlag('pyramid_seen')) { S.setFlag('pyramid_seen', true); syncMenu(); CK.open('menuModal'); }
         window.__py = function () { return { g: g, moves: moves, finished: finished, sel: sel }; };
         window.__act = act;
