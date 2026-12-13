@@ -51,7 +51,7 @@
         var row = document.createElement('div');
         row.className = 'mode-row';
         row.innerHTML = '<div class="mode-seg" role="group" aria-label="Mode"><button data-daily="1">Daily</button><button data-daily="0">Practice</button></div>' +
-            (D.levels.length ? '<div class="mode-seg lv-seg" role="group" aria-label="Daily level">' + D.levels.map(function (l) { return '<button data-lv="' + l.id + '">' + l.name + '</button>'; }).join('') + '</div>' : '');
+            (D.levels.length ? '<div class="mode-seg lv-seg" role="group" aria-label="Level"></div>' : '');
         var hdr = document.querySelector('header'); if (hdr) hdr.parentNode.insertBefore(row, hdr.nextSibling);
         var onToggle = null, onLevel = null;
         D.onToggle = function (fn) { onToggle = fn; };
@@ -59,20 +59,21 @@
         row.addEventListener('click', function (e) {
             var b = e.target.closest('button'); if (!b) return;
             if (b.dataset.lv) { if (b.dataset.lv !== D.level && onLevel) onLevel(b.dataset.lv); return; }
+            if (b.dataset.plv) { if (D.practice && b.dataset.plv !== D.practice.current()) D.practice.pick(b.dataset.plv); return; }
             var on = b.dataset.daily === '1'; if (on !== D.on && onToggle) onToggle(on);
         });
         D.paint = function () {
             var all = D.levels.length ? D.levels.every(function (l) { return D.rec(l.id); }) : !!D.rec(), bs = row.querySelectorAll('[data-daily]'), r = all;
             bs[0].textContent = 'Daily' + (r ? ' ✓' : '');
             var lv = row.querySelector('.lv-seg');
+            // the level switch: the daily's levels in the daily; the game's own choice (D.practice) in practice
             if (lv) {
-                lv.hidden = !D.on;
-                Array.prototype.forEach.call(lv.querySelectorAll('button'), function (b) {
-                    var done = D.rec(b.dataset.lv);
-                    b.textContent = D.levelName(b.dataset.lv) + (done ? ' ✓' : '');
-                    b.setAttribute('aria-pressed', b.dataset.lv === D.level ? 'true' : 'false');
-                    b.setAttribute('aria-label', D.levelName(b.dataset.lv) + (done ? ', solved today' : ''));
-                });
+                var P = D.practice, list = D.on ? D.levels : P ? P.levels : [];
+                lv.hidden = !list.length;
+                lv.innerHTML = list.map(function (l) {
+                    var done = D.on && D.rec(l.id), on = D.on ? l.id === D.level : l.id === P.current();
+                    return '<button ' + (D.on ? 'data-lv' : 'data-plv') + '="' + l.id + '" aria-pressed="' + on + '" aria-label="' + l.name + (done ? ', solved today' : '') + '">' + (l.btn || l.name) + (done ? ' ✓' : '') + '</button>';
+                }).join('');
             } bs[0].setAttribute('aria-pressed', D.on ? 'true' : 'false');
             bs[0].setAttribute('aria-label', 'Today\'s daily deal' + (r ? ', solved' : ''));
             bs[1].setAttribute('aria-pressed', D.on ? 'false' : 'true');
