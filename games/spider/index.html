@@ -94,7 +94,7 @@
         document.body.classList.add('ck');
 
         // the daily deal (../cards/daily.js): same for everyone, proved winnable
-        var D = window.CardDaily('spider', 'Spider', [{ id: '1', name: '1 suit', short: '1-suit' }, { id: '2', name: '2 suits', short: '2-suit' }]);
+        var D = window.CardDaily('spider', 'Spider', [{ id: '1', name: '1 suit', short: '1-suit' }, { id: '2', name: '2 suits', short: '2-suit', btn: '2' }]);
         D.legacy = '2'; D.level = D.firstLevel();   // before levels, the daily was 2 suits
         var suits = +S.getString('spider_suits', '1'); if ([1, 2, 4].indexOf(suits) < 0) suits = 1;
         var four = CK.fourColour('spider_four');
@@ -330,7 +330,7 @@
             [1, 2, 4].forEach(function (n) { $('s' + n).classList.toggle('on', suits === n); $('s' + n).setAttribute('aria-pressed', suits === n); });
             $('suitNote').textContent = NOTES[suits].replace(' Every deal can be won.', checked(suits) ? ' Every deal can be won.' : ''); $('fourToggle').checked = four;
         }
-        function setSuits(n) { if (n === suits) return; if (started && !finished && moves > 3 && window.confirm && !window.__noConfirm && !window.confirm('Start a new deal? This game will count as a loss.')) return; suits = n; S.setString('spider_suits', String(n)); syncMenu(); newDeal(); CK.toast(n + ' suit' + (n === 1 ? '' : 's') + ': new deal'); }
+        function setSuits(n) { if (n === suits) return; if (started && !finished && moves > 3 && window.confirm && !window.__noConfirm && !window.confirm('Start a new deal? This game will count as a loss.')) return; suits = n; S.setString('spider_suits', String(n)); syncMenu(); newDeal(); D.paint(); CK.toast(n + ' suit' + (n === 1 ? '' : 's') + ': new deal'); }
         [1, 2, 4].forEach(function (n) { $('s' + n).addEventListener('click', function () { setSuits(n); }); });
         $('menuBtn').addEventListener('click', function () { syncMenu(); CK.open('menuModal'); });
         $('statsBtn').addEventListener('click', openStats);
@@ -358,6 +358,9 @@
         function enterDaily() { save(); started = false; counted = false; D.set(true); boot(); }
         function leaveDaily() { save(); started = false; counted = false; D.set(false); suits = +S.getString('spider_suits', '1'); if ([1, 2, 4].indexOf(suits) < 0) suits = 1; boot(); }
         D.onToggle(function (on) { if (on) enterDaily(); else leaveDaily(); });
+        // in practice the same switch picks 1, 2 or 4 suits (the setting in the menu too)
+        D.practice = { levels: [{ id: '1', name: '1 suit' }, { id: '2', name: '2 suits', btn: '2' }, { id: '4', name: '4 suits', btn: '4' }],
+            current: function () { return String(suits); }, pick: function (id) { setSuits(+id); } };
         D.onLevel(function (id) { save(); started = false; counted = false; D.setLevel(id); boot(); });
         D.onNewDay(function () { started = false; counted = false; boot(); });
         boot();
