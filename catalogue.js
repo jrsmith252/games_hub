@@ -366,7 +366,7 @@ window.HUB_GAMES = [
   "slug": "spider",
   "name": "Spider",
   "blurb": "Build King-to-Ace runs, 1, 2 or 4 suits",
-  "about": "Build runs from King down to Ace in one suit. Play with 1, 2 or 4 suits. A daily deal too (2 suits), the same for everyone and always winnable.",
+  "about": "Build runs from King down to Ace in one suit. Play with 1, 2 or 4 suits. Two daily deals too, 1 suit and 2 suits, the same for everyone and always winnable.",
   "icon": "🕷️",
   "bg": "linear-gradient(135deg, #8c4646, #3f1d1d)",
   "cat": "cards",

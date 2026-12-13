@@ -141,7 +141,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.58.2"></script>
+    <script src="catalogue.js?v=1.59.0"></script>
 </head>
 <body>
     <div class="app">
@@ -194,7 +194,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.58.2</footer>
+        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.59.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -365,7 +365,11 @@
             var dd = json('deduce_daily', null), ddDone = !!(dd && dd.day === cwNo && dd.solved), dds = ddDone ? (dd.stars || 1) : 0;
             out['deduce'] = { text: ddDone ? 'Solved today ' + '★★★☆☆☆'.slice(3 - dds, 6 - dds) : 'Today\'s case to crack', done: ddDone ? 1 : 0, total: 1 };
             // the card games' daily deal: solved today, and how fast
-            ['freecell', 'solitaire', 'spider', 'pyramid', 'tripeaks'].forEach(function (g) {
+            // Spider's daily has two levels, 1 suit and 2 suits (a win before levels was the 2-suit one)
+            var sp = json('spider_dailyrec', null), spl = sp && sp.day === cwNo ? (sp.levels || (sp.won ? { 2: sp } : {})) : {}, spn = 0;
+            var spText = [['1', '1 suit'], ['2', '2 suits']].map(function (l) { var w = spl[l[0]] && spl[l[0]].won; if (w) spn++; return l[1] + (w ? ' ✓' : ''); }).join(' · ');
+            out['spider'] = { text: spn === 2 ? 'Both done today ✓' : spn ? spText : '1 suit and 2 suits to play', done: spn, total: 2 };
+            ['freecell', 'solitaire', 'pyramid', 'tripeaks'].forEach(function (g) {
                 var r = json(g + '_dailyrec', null), ok = !!(r && r.day === cwNo && r.won), t = ok ? Math.floor((r.time || 0) / 1000) : 0;
                 out[g] = { text: ok ? 'Solved today in ' + Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2) + ' ✓' : 'Today\'s deal to play', done: ok ? 1 : 0, total: 1 };
             });

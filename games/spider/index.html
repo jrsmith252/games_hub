@@ -94,7 +94,8 @@
         document.body.classList.add('ck');
 
         // the daily deal (../cards/daily.js): same for everyone, proved winnable
-        var D = window.CardDaily('spider', 'Spider');
+        var D = window.CardDaily('spider', 'Spider', [{ id: '1', name: '1 suit', short: '1-suit' }, { id: '2', name: '2 suits', short: '2-suit' }]);
+        D.legacy = '2'; D.level = D.firstLevel();   // before levels, the daily was 2 suits
         var suits = +S.getString('spider_suits', '1'); if ([1, 2, 4].indexOf(suits) < 0) suits = 1;
         var four = CK.fourColour('spider_four');
         function nameOf(c) { return CK.name(E.rank(c), E.suit(g, c)); }
@@ -134,7 +135,7 @@
         }
         var dealId = 0;
         function newDeal() {
-            if (D.on) { leaveDaily(); return; }
+            if (D.on) { var nx = D.nextLevel(); if (nx) { save(); started = false; counted = false; D.setLevel(nx); boot(); } else leaveDaily(); return; }
             if (started && !finished && counted) { var o = stats(); o[suits].streak = 0; CK.saveStats(D.statsKey(), o); }
             CK.closeAll();
             if (suits !== 1 && checked(suits)) { begin(E.deal(bankSeed(suits), suits, 1 + Math.floor(Math.random() * 1e6))); return; }
@@ -348,11 +349,16 @@
         document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
 
 
-        function dailyDeal() { suits = 2; var L = BANK[2]; return E.deal(L[(D.today - 1) % L.length], 2, D.today); }
+        // 1 suit: proved winnable in advance (../cards/daily-deals.js); 2 suits: from the checked deals in deals.js
+        function dailyDeal() {
+            if (D.level === '1') { suits = 1; var L1 = (window.CARD_DAILY || {}).spider1 || [1]; return E.deal(L1[(D.today - 1) % L1.length], 1); }
+            suits = 2; var L = BANK[2]; return E.deal(L[(D.today - 1) % L.length], 2, D.today);
+        }
         function boot() { CK.closeAll(); if (load()) { build(); render(); } else if (D.on) begin(dailyDeal()); else newDeal(); D.paint(); }
         function enterDaily() { save(); started = false; counted = false; D.set(true); boot(); }
         function leaveDaily() { save(); started = false; counted = false; D.set(false); suits = +S.getString('spider_suits', '1'); if ([1, 2, 4].indexOf(suits) < 0) suits = 1; boot(); }
         D.onToggle(function (on) { if (on) enterDaily(); else leaveDaily(); });
+        D.onLevel(function (id) { save(); started = false; counted = false; D.setLevel(id); boot(); });
         D.onNewDay(function () { started = false; counted = false; boot(); });
         boot();
         if (!S.getFlag('spider_seen')) { S.setFlag('spider_seen', true); syncMenu(); CK.open('menuModal'); }
