@@ -45,7 +45,7 @@
             '.mode-seg button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.9rem; color: rgba(255,255,255,0.8); padding: 0 16px; min-height: 34px; border-radius: 9px; cursor: pointer; }' +
             '.mode-row { gap: 8px; flex-wrap: wrap; } .lv-seg[hidden] { display: none; } .mode-seg button { white-space: nowrap; }' +
             '.mode-seg button[aria-pressed="true"] { background: #fff; color: #123d2a; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }' +
-            '#sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }' +
+            '.title-block { min-width: 0; } #sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }' +
             '.ctrl[hidden], .btn[hidden] { display: none !important; } .daily-note { margin: 4px 0 10px; } .daily-note p { margin: 0 0 8px; }';
         document.head.appendChild(css);
         var row = document.createElement('div');
