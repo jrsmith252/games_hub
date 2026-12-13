@@ -1,6 +1,6 @@
 /* The card games' daily deal: one deal a day, the same for everyone, proved winnable in advance
    (daily-deals.js; Spider uses its own checked 2-suit deals). Daily #1 is 11 December 2026.
-   Each game keeps its daily game and stats apart from free play ('<game>_dstate', '<game>_dstats'),
+   Each game keeps its daily game and stats apart from practice ('<game>_dstate', '<game>_dstats'),
    and '<game>_dailyrec' records today's win for the hub's Daily page. */
 (function () {
     'use strict';
@@ -19,15 +19,30 @@
         D.seed = function () { var L = (window.CARD_DAILY || {})[game]; return L && L.length ? L[(D.today - 1) % L.length] : 1; };
         D.rec = function () { var o = null; try { o = JSON.parse(S.getString(game + '_dailyrec', 'null')); } catch (e) { /* ignore */ } return o && o.day === D.today ? o : null; };
         D.set = function (on) { D.on = on; S.setString(game + '_mode', on ? 'daily' : 'free'); D.paint(); D.winNote(); };
-        D.sub = function (el) { if (D.on && el) el.textContent = 'Daily #' + D.today + ' · ' + el.textContent; };
+        // every daily deal is winnable, so the daily's header line doesn't need to say so
+        D.sub = function (el) { if (D.on && el) el.textContent = 'Daily #' + D.today + ' · ' + el.textContent.replace(/^(Winnable|Random) deal · /, '').replace(/ · (winnable|random deal)/, ''); };
 
-        // the bottom bar: "Daily" in free play, "Free play" in the daily; New deal only in free play
+        // a Daily | Practice switch under the header, as in the other daily games; New deal only in practice
+        var css = document.createElement('style');
+        css.textContent = '.mode-row { flex: none; display: flex; justify-content: center; padding: 8px 10px 2px; }' +
+            '.mode-seg { display: inline-flex; background: rgba(0,0,0,0.22); border-radius: 12px; padding: 3px; }' +
+            '.mode-seg button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.9rem; color: rgba(255,255,255,0.8); padding: 0 16px; min-height: 34px; border-radius: 9px; cursor: pointer; }' +
+            '.mode-seg button[aria-pressed="true"] { background: #fff; color: #123d2a; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }' +
+            '#sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }' +
+            '.ctrl[hidden], .btn[hidden] { display: none !important; } .daily-note { margin: 4px 0 10px; } .daily-note p { margin: 0 0 8px; }';
+        document.head.appendChild(css);
+        var row = document.createElement('div');
+        row.className = 'mode-row';
+        row.innerHTML = '<div class="mode-seg" role="group" aria-label="Mode"><button data-daily="1">Daily</button><button data-daily="0">Practice</button></div>';
+        var hdr = document.querySelector('header'); if (hdr) hdr.parentNode.insertBefore(row, hdr.nextSibling);
+        var onToggle = null;
+        D.onToggle = function (fn) { onToggle = fn; };
+        row.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var on = b.dataset.daily === '1'; if (on !== D.on && onToggle) onToggle(on); });
         D.paint = function () {
-            var b = $('dailyBtn'); if (!b) return;
-            var r = D.rec();
-            b.lastChild.textContent = D.on ? 'Free play' : 'Daily' + (r ? ' ✓' : '');
-            b.classList.toggle('go', !D.on && !r);
-            b.setAttribute('aria-label', D.on ? 'Back to free play' : 'Today\'s daily deal' + (r ? ', solved' : ''));
+            var r = D.rec(), bs = row.querySelectorAll('button');
+            bs[0].textContent = 'Daily' + (r ? ' ✓' : ''); bs[0].setAttribute('aria-pressed', D.on ? 'true' : 'false');
+            bs[0].setAttribute('aria-label', 'Today\'s daily deal' + (r ? ', solved' : ''));
+            bs[1].setAttribute('aria-pressed', D.on ? 'false' : 'true');
             if ($('newBtn')) $('newBtn').hidden = D.on;
             if ($('menuNew')) $('menuNew').hidden = D.on;
         };
@@ -51,7 +66,7 @@
                 if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
                 try { navigator.clipboard.writeText(text).then(function () { var t = $('toast'); if (t) { t.textContent = 'Copied to clipboard'; t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 1800); } }); } catch (e) { /* ignore */ }
             };
-            if (first) first.textContent = 'Play a free deal';
+            if (first) first.textContent = 'Practise a new deal';
         };
         // left open past midnight: move on to the new day's deal
         D.onNewDay = function (cb) {
