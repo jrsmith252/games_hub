@@ -65,6 +65,30 @@
         if (m && /viewport-fit\s*=\s*cover/.test(m.content)) m.setAttribute('content', m.content.replace(/,?\s*viewport-fit\s*=\s*cover/, ''));
     })();
 
+    // Every end-of-game pop-up (win, lose, game over, stuck) gets a ✕ to close it and look at the finished board,
+    // unless it has one already. Fizz Drop is left out: its game-over pop-up is the only way to play again.
+    (function () {
+        var END = /^(win|lose|result|over|end|stuck|out|gameOver)Modal$/;
+        function add() {
+            if (/\/fizz-drop\//.test(location.pathname)) return;
+            var css = document.createElement('style');
+            css.textContent = '.hub-x { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(0,0,0,0.06); color: inherit; font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0.75; z-index: 2; }' +
+                '.hub-x:hover, .hub-x:focus-visible { opacity: 1; }';
+            document.head.appendChild(css);
+            Array.prototype.forEach.call(document.querySelectorAll('.modal-overlay'), function (ov) {
+                if (!END.test(ov.id || '')) return;
+                var box = ov.querySelector('.modal, .modal-content') || ov.firstElementChild;
+                if (!box || box.querySelector('.modal-x, .hub-x, [data-close]')) return;
+                if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+                var x = document.createElement('button');
+                x.className = 'hub-x'; x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.textContent = '✕';
+                x.addEventListener('click', function (e) { e.stopPropagation(); ov.classList.remove('active', 'show', 'open'); });
+                box.insertBefore(x, box.firstChild);
+            });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
+    })();
+
     // The height a full-screen game can really use. Some Android browsers count the space under their own toolbar
     // in 100dvh, which pushed the bottom of the keyboard off screen, so games size to --app-h, measured here.
     (function () {
@@ -162,7 +186,7 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.58.1';
+    window.HUB_VERSION = '1.58.2';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
