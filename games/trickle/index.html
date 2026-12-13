@@ -185,6 +185,8 @@
         var mode = q.get('mode') === 'practice' ? 'practice' : q.get('mode') === 'daily' ? 'daily' : S.getString('trickle_mode', 'daily');
         if (mode !== 'daily' && mode !== 'practice') mode = 'daily';
         var level = S.getString('trickle_level', 'easy'); if (LV.indexOf(level) < 0) level = 'easy';
+        // the daily always opens at the first level not done today, so easy first each new day
+        function firstDaily() { var d = dailyStore(); return LV.filter(function (l) { return !(d.levels[l] && (d.levels[l].won || d.levels[l].failed)); })[0] || 'easy'; }
         var P = null, num = 1, placed = {}, pours = [], hints = 0, won = false, failed = false, revealing = false, lastPour = null, pouring = false, lastKey = '';
         // the daily allows this many pours; practice has no limit
         var MAX_POURS = 5;
@@ -245,7 +247,7 @@
             $('sub').textContent = mode === 'daily' ? 'Daily #' + today + ' · ' + LNAME[level] : 'Practice · ' + LNAME[level] + ' #' + num;
             $('quitBtn').style.display = mode === 'practice' ? '' : 'none';
         }
-        $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || pouring || b.dataset.m === mode) return; mode = b.dataset.m; load(false); });
+        $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || pouring || b.dataset.m === mode) return; mode = b.dataset.m; if (mode === 'daily') level = firstDaily(); load(false); });
         $('lvSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || pouring || b.dataset.l === level) return; level = b.dataset.l; load(false); });
 
         // ---------- drawing the board ----------
@@ -651,6 +653,7 @@
         function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 1800); }
 
         window.TrickleView = { puzzle: function () { return P; }, placed: function () { return placed; }, num: function () { return num; } };
+        if (mode === 'daily') level = firstDaily();
         load(false);
         if (!S.getFlag('trickle_seen')) { drawHelpPic(); drawSound(); open('helpM'); }
     })();

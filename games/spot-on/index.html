@@ -708,7 +708,8 @@
         }
 
         // ---------- menus ----------
-        function setMode(m) { saveProgress(); mode = m; S.setString('spoton_mode', m); load(); }
+        function firstDaily() { return LEVELS.filter(function (lv) { return !dailyRecord(lv); })[0] || 'easy'; }
+        function setMode(m) { saveProgress(); mode = m; S.setString('spoton_mode', m); if (m === 'daily') { level = firstDaily(); S.setString('spoton_level', level); } load(); }
         function setLevel(lv) { saveProgress(); level = lv; S.setString('spoton_level', lv); load(); }
         function newPractice() { if (P && !done) clearProgress(); pickPractice(); load(); }
         $('dailyTab').addEventListener('click', function () { if (mode !== 'daily') setMode('daily'); });
@@ -745,7 +746,8 @@
         document.addEventListener('visibilitychange', function () { if (document.hidden) saveProgress(); else { var d = Math.max(1, E.dayNumber()); if (d !== today) { today = d; if (mode === 'daily') load(); } } });
         if (window.HubNoSwipeBack) window.HubNoSwipeBack(document.querySelector('main'), { onBlocked: function () { toast('Tap ‹ at the top left to leave the game', 2200); } });
 
-        if (openDaily) { var firstOpen = LEVELS.filter(function (lv) { return !dailyRecord(lv); })[0]; if (firstOpen) level = firstOpen; }
+        // the daily always opens at the first level not done today, so easy first each new day
+        if (mode === 'daily') level = firstDaily(); void openDaily;
         load();
         if (!S.getFlag('spoton_seen')) { S.setFlag('spoton_seen', true); $('mistakeToggle').checked = showBad; open('helpModal'); }
         window.__so = function () { return { P: P, placed: placed, done: done, hints: hints, mode: mode, level: level }; };
