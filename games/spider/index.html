@@ -203,7 +203,7 @@
             }); }
             for (var n = 0; n < 104; n++) if (!onTable[n] && !shown[n]) els[n].style.display = 'none'; else if (shown[n]) els[n].style.display = '';
             $('undoBtn').disabled = !history.length || finished;
-            $('sub').textContent = suits + ' suit' + (suits === 1 ? '' : 's') + ' · ' + (checked(suits) ? 'winnable' : 'random deal') + ' · ' + g.done.length + '/8 runs'; D.sub($('sub'));
+            $('sub').textContent = suits + ' suit' + (suits === 1 ? '' : 's') + ' · ' + (checked(suits) ? 'winnable' : 'may not be winnable') + ' · ' + g.done.length + '/8 runs'; D.sub($('sub'));
             info();
         }
         // pick one card to stand for each finished run (any card not on the table or in the deck)
@@ -320,7 +320,7 @@
         // ---------- menus ----------
         var NOTES = { 1: 'Every card is a spade, so any run can move. A good place to start. Every deal can be won.',
             2: 'Spades and hearts. You\'ll need to keep the two suits apart. Every deal can be won.',
-            4: 'All four suits: the full challenge, and not every deal can be won, even with perfect play.' };
+            4: 'All four suits: the full challenge. These deals are random: some can\'t be won even with perfect play, and they\'re too hard to check in advance, which is why there\'s no 4-suit daily.' };
         function openStats() {
             var o = stats();
             $('statsBody').innerHTML = [1, 2, 4].map(function (n) { var st = o[n]; return '<h3>' + n + ' suit' + (n === 1 ? '' : 's') + '</h3><div class="stats">' + CK.statRow(st) + '</div><p style="margin:6px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; }).join('');
@@ -330,7 +330,7 @@
             [1, 2, 4].forEach(function (n) { $('s' + n).classList.toggle('on', suits === n); $('s' + n).setAttribute('aria-pressed', suits === n); });
             $('suitNote').textContent = NOTES[suits].replace(' Every deal can be won.', checked(suits) ? ' Every deal can be won.' : ''); $('fourToggle').checked = four;
         }
-        function setSuits(n) { if (n === suits) return; if (started && !finished && moves > 3 && window.confirm && !window.__noConfirm && !window.confirm('Start a new deal? This game will count as a loss.')) return; suits = n; S.setString('spider_suits', String(n)); syncMenu(); newDeal(); D.paint(); CK.toast(n + ' suit' + (n === 1 ? '' : 's') + ': new deal'); }
+        function setSuits(n) { if (n === suits) return; if (started && !finished && moves > 3 && window.confirm && !window.__noConfirm && !window.confirm('Start a new deal? This game will count as a loss.')) return; suits = n; S.setString('spider_suits', String(n)); syncMenu(); newDeal(); D.paint(); if (n === 4) CK.toast('4 suits: some deals can\'t be won, and they\'re too hard to check first, so there\'s no 4-suit daily', 4500); else CK.toast(n + ' suit' + (n === 1 ? '' : 's') + ': new deal'); }
         [1, 2, 4].forEach(function (n) { $('s' + n).addEventListener('click', function () { setSuits(n); }); });
         $('menuBtn').addEventListener('click', function () { syncMenu(); CK.open('menuModal'); });
         $('statsBtn').addEventListener('click', openStats);
