@@ -493,7 +493,7 @@
 
         // ---------- changing the board ----------
         function snapshot() { return { placed: placed.map(function (p) { return p ? { a: p.a, r: p.r } : null; }), trayRot: trayRot.slice() }; }
-        function commit(before) { history.push(before); if (history.length > 200) history.shift(); saveProgress(); render(); checkWin(); }
+        function commit(before) { markStarted(); history.push(before); if (history.length > 200) history.shift(); saveProgress(); render(); checkWin(); }
         function place(d, a, r) { if (!fits(d, a, r)) return false; var before = snapshot(); placed[d] = { a: a, r: r }; sel = -1; commit(before); var v = P.dominoes[d]; announce('Placed ' + v[0] + ' and ' + v[1] + '.'); return true; }
         function unplace(d) { if (!placed[d]) return; var before = snapshot(); trayRot[d] = placed[d].r; placed[d] = null; commit(before); }
         // a square was tapped while a tray domino is picked: put it there, turned whichever way fits
@@ -645,7 +645,16 @@
         function dailyRecord(lv) { var rec = getJSON('spoton_daily', {}); return rec.day === today && rec.levels && rec.levels[lv] ? rec.levels[lv] : null; }
         function stats() {
             var o = getJSON('spoton_stats', {}); ['daily', 'practice'].forEach(function (m) { o[m] = o[m] || {}; LEVELS.forEach(function (lv) { var s = o[m][lv] = o[m][lv] || {}; ['solved', 'streak', 'best', 'fastest', 'last', 'nohint', 'gaveup', 'quit'].forEach(function (k) { if (typeof s[k] !== 'number') s[k] = 0; }); if (s.gaveup) { s.quit += s.gaveup; s.gaveup = 0; } }); });
+            // a daily started (a first move made) but not solved by the end of its day counts as unfinished
+            var changed = false;
+            LEVELS.forEach(function (lv) { var d = o.daily[lv]; if (d.pending && d.pending < today) { d.unfinished = (d.unfinished || 0) + 1; d.pending = 0; changed = true; } });
+            if (changed) setJSON('spoton_stats', o);
             return o;
+        }
+        function markStarted() {
+            if (mode !== 'daily' || done || dailyRecord(level)) return;
+            var o = stats(), d = o.daily[level]; if (d.pending === today) return;
+            d.pending = today; setJSON('spoton_stats', o);
         }
         function checkWin() {
             if (done || !placed.every(function (p) { return p; })) return;
@@ -665,6 +674,7 @@
             }
             if (!st.fastest || elapsed < st.fastest) st.fastest = elapsed;
             if (mode === 'daily') {
+                st.pending = 0;
                 st.streak = st.last === today - 1 ? st.streak + 1 : st.last === today ? st.streak : 1; st.last = today; st.best = Math.max(st.best, st.streak);
                 var rec = getJSON('spoton_daily', {}); if (rec.day !== today) rec = { day: today, levels: {} };
                 rec.levels[level] = { time: elapsed, hints: hints, placed: placed, code: code0 }; setJSON('spoton_daily', rec);
@@ -727,10 +737,10 @@
             $('statsDaily').classList.toggle('on', statsView === 'daily'); $('statsPractice').classList.toggle('on', statsView === 'practice');
             $('statsBody').innerHTML = LEVELS.map(function (lv) {
                 var s = o[statsView][lv], row;
-                if (statsView === 'daily') row = cell(s.solved, 'Solved') + cell(s.streak, 'Streak') + cell(s.best, 'Best streak') + cell(s.fastest ? fmt(s.fastest) : '–', 'Fastest');
+                if (statsView === 'daily') { var dt = s.solved + (s.unfinished || 0); row = cell(s.solved, 'Solved') + cell(dt ? Math.round(100 * s.solved / dt) + '%' : '–', 'Success') + cell(s.streak + ' / ' + s.best, 'Streak / best') + cell(s.fastest ? fmt(s.fastest) : '–', 'Fastest'); }
                 else { var tried = s.solved + s.quit; row = cell(s.solved, 'Solved') + cell(tried ? Math.round(100 * s.solved / tried) + '%' : '–', 'Success') + cell(s.quit, 'Quit') + cell(s.fastest ? fmt(s.fastest) : '–', 'Fastest'); }
                 return '<h3>' + LNAME[lv] + '</h3><div class="stats">' + row + '</div>';
-            }).join('') + (statsView === 'practice' ? '<p style="text-align:center;font-size:0.8rem;color:var(--ink-soft);margin-top:8px">Success counts puzzles solved out of those solved or quit.</p>' : '');
+            }).join('') + '<p style="text-align:center;font-size:0.8rem;color:var(--ink-soft);margin-top:8px">' + (statsView === 'practice' ? 'Success counts puzzles solved out of those solved or quit.' : 'Success counts dailies solved out of those started. One left unfinished at midnight counts as missed.') + '</p>';
         }
         $('statsDaily').addEventListener('click', function () { statsView = 'daily'; drawStats(); });
         $('statsPractice').addEventListener('click', function () { statsView = 'practice'; drawStats(); });
