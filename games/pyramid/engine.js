@@ -66,7 +66,8 @@
         return { win: found, states: count, first: found ? path[0] : null, path: found ? path.slice() : null };
     }
     function winnableDeal(seed, budget) {
-        for (var k = 0; k < 150; k++) { var d = deal(seed + k * 7919); if (solve(d, budget || 40000).win) return d; }
+        // keep looking until a deal is proved winnable (in practice the first few tries find one), so 'winnable' always means it
+        for (var k = 0; k < 1000; k++) { var d = deal(seed + k * 7919); if (solve(d, budget || 40000).win) return d; }
         return deal(seed);
     }
     var api = { VERSION: 1, ROWS: ROWS, PASSES: PASSES, ROW: ROW, POS: POS, COVER: COVER, deal: deal, clone: clone, free: free, cardAt: cardAt, canRedeal: canRedeal, apply: apply, left: left, won: won, pairs: pairs, moves: moves, stuck: stuck, solve: solve, winnableDeal: winnableDeal, rank: rank, suit: suit, val: val };

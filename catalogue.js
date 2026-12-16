@@ -419,7 +419,7 @@ window.HUB_GAMES = [
   "bg": "linear-gradient(135deg, #10b981, #059669)",
   "cat": "word",
   "tags": [
-   "6 Themes"
+   "4 Themes"
   ]
  },
  {

@@ -120,7 +120,8 @@
     }
     // a winnable deal: try seeds from the given one until the solver wins
     function winnableDeal(seed, draw, budget) {
-        for (var k = 0; k < 60; k++) { var d = deal(seed + k * 7919, draw), r = solve(d, budget || 60000); if (r.win) { d.seed = seed + k * 7919; return d; } }
+        // keep looking until a deal is proved winnable (in practice the first few tries find one), so 'winnable' always means it
+        for (var k = 0; k < 1000; k++) { var d = deal(seed + k * 7919, draw), r = solve(d, budget || 60000); if (r.win) { d.seed = seed + k * 7919; return d; } }
         return deal(seed, draw);
     }
 

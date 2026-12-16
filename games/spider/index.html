@@ -142,7 +142,7 @@
             var seed = CK.newSeed();
             if (suits !== 1) { begin(E.deal(seed, suits)); return; }
             $('dealing').classList.add('on'); $('table').style.visibility = 'hidden';
-            var my = dealId = ask({ type: 'deal', seed: seed, suits: 1, winnable: true }, function (r) { if (my !== dealId) return; $('dealing').classList.remove('on'); begin(r.deal); }, function () { return { deal: E.deal(seed, 1) }; }, 8000);
+            var my = dealId = ask({ type: 'deal', seed: seed, suits: 1, winnable: true }, function (r) { if (my !== dealId) return; $('dealing').classList.remove('on'); begin(r.deal); }, function () { return { deal: E.winnableDeal(seed, 1) || E.deal(seed, 1) }; }, 8000);
         }
         function begin(d) {
             g = d; history = []; moves = 0; started = false; finished = false; counted = false;
