@@ -123,7 +123,7 @@
             var seed = CK.newSeed(); CK.closeAll();
             if (!winnable) { begin(E.deal(seed)); return; }
             $('dealing').classList.add('on'); $('table').style.visibility = 'hidden';
-            var my = dealId = ask({ type: 'deal', seed: seed, winnable: true }, function (r) { if (my !== dealId) return; $('dealing').classList.remove('on'); begin(r.deal); }, function () { return { deal: E.deal(seed) }; });
+            var my = dealId = ask({ type: 'deal', seed: seed, winnable: true }, function (r) { if (my !== dealId) return; $('dealing').classList.remove('on'); begin(r.deal); }, function () { return { deal: E.winnableDeal(seed) }; });
         }
         function begin(d) {
             g = d; history = []; moves = 0; started = false; finished = false; counted = false; sel = null;

@@ -315,19 +315,52 @@
             puzzle = solution.map(row => [...row]);
             given = Array(81).fill(true);
 
+            // Take numbers away one at a time, in a shuffled order, keeping each removal only if the puzzle still has
+            // exactly one answer. So every puzzle is fair: the numbers marked wrong really are wrong.
             const toRemove = getRemoveCount(state.difficulty, state.puzzleId);
+            const order = HubRandom.shuffle(Array.from({ length: 81 }, (_, i) => i), random);
             let removed = 0;
-            let attempts = 0;
-
-            while (removed < toRemove && attempts < 200) {
-                const i = Math.floor(random() * 81);
-                if (given[i]) {
-                    given[i] = false;
-                    puzzle[Math.floor(i / 9)][i % 9] = 0;
-                    removed++;
-                }
-                attempts++;
+            for (const i of order) {
+                if (removed >= toRemove) break;
+                const r = Math.floor(i / 9), c = i % 9, keep = puzzle[r][c];
+                puzzle[r][c] = 0;
+                if (countAnswers(puzzle, 2) === 1) { given[i] = false; removed++; }
+                else puzzle[r][c] = keep;
             }
+        }
+
+        // How many answers a grid has, stopping at cap. Fills the square with the fewest options first.
+        function countAnswers(grid, cap) {
+            const rows = new Array(9).fill(0), cols = new Array(9).fill(0), boxes = new Array(9).fill(0), empty = [];
+            for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+                const v = grid[r][c];
+                if (v) { const bit = 1 << v; rows[r] |= bit; cols[c] |= bit; boxes[Math.floor(r / 3) * 3 + Math.floor(c / 3)] |= bit; }
+                else empty.push(r * 9 + c);
+            }
+            let found = 0;
+            (function rec(left) {
+                if (found >= cap) return;
+                if (!left) { found++; return; }
+                let best = -1, bestMask = 0, bestN = 10;
+                for (let k = 0; k < empty.length; k++) {
+                    const i = empty[k]; if (i < 0) continue;
+                    const r = Math.floor(i / 9), c = i % 9, used = rows[r] | cols[c] | boxes[Math.floor(r / 3) * 3 + Math.floor(c / 3)];
+                    const mask = ~used & 0x3FE; let n = 0; for (let m = mask; m; m &= m - 1) n++;
+                    if (n < bestN) { bestN = n; best = k; bestMask = mask; if (n <= 1) break; }
+                }
+                if (!bestN) return;
+                const i = empty[best], r = Math.floor(i / 9), c = i % 9, b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+                empty[best] = -1;
+                for (let v = 1; v <= 9; v++) {
+                    const bit = 1 << v; if (!(bestMask & bit)) continue;
+                    rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit;
+                    rec(left - 1);
+                    rows[r] &= ~bit; cols[c] &= ~bit; boxes[b] &= ~bit;
+                    if (found >= cap) break;
+                }
+                empty[best] = i;
+            })(empty.length);
+            return found;
         }
 
         function fillBoard(board, random) {

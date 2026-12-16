@@ -40,6 +40,9 @@ Trickle (the flagship: steer exact amounts of rain with ramps so every garden ge
 
 Card game dailies: FreeCell, Solitaire (Draw 1), Spider (1 and 2 suits), Pyramid and TriPeaks each have a daily deal, the same for everyone. `games/cards/daily-deals.js` holds two years of deals from 11 December 2026, each proved winnable by the game's own solver (made by `node games/cards/tools/make-daily-deals.js 730`, about 25 minutes; re-running gives the same deals, so raise the count to add days). Spider's daily has two levels: 1 suit (`spider1` in the same file) and 2 suits (from its checked 2-suit deals). 4 suits isn't offered: the solver can't prove those winnable. `games/cards/daily.js` runs the Daily / Practice switch, keeps the daily game and stats apart, and records today's win for the Daily page. After the last day the deals start again from the first.
 
+Winnability audit: `node tools/check-winnable.js [game ...]` checks, with each game's own engine and solver, that every puzzle and deal players can get can be won: two years of dailies for every daily game, the stored and made levels of the level games (`LEVELS=300` by default), Sudoku puzzles having exactly one answer, Word Search words all placed, and the card games' daily deals re-proved. Everything takes about 25 minutes; name games to run just those. Run it after changing any puzzle maker or solver.
+
+
 
 ## Archived games
 

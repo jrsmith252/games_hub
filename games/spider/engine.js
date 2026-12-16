@@ -135,7 +135,7 @@
         return { win: false, states: count, path: null, first: null };
     }
     function winnableDeal(seed, suits, budget, tries) {
-        for (var k = 0; k < (tries || 30); k++) { var d = deal(seed + k * 7919, suits); if (solve(d, budget || 25000).win) return d; }
+        for (var k = 0; k < (tries || 1000); k++) { var d = deal(seed + k * 7919, suits); if (solve(d, budget || 25000).win) return d; }
         return null;
     }
     var api = { VERSION: 1, deal: deal, clone: clone, apply: apply, won: won, runOk: runOk, runStart: runStart, fits: fits, canDeal: canDeal, moves: moves, solve: solve, winnableDeal: winnableDeal, rank: rank, suitOf: suitOf, suit: suit };
