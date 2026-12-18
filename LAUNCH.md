@@ -125,6 +125,7 @@ NEW CHALLENGES EVERY DAY
 The same puzzles for everyone, every day:
 • Trickle: place the ramps so the water reaches every garden
 • Spot On: lay the dominoes so every rule is met
+• Kingdoms: crown every row, column and kingdom, with no two crowns touching
 • Crackword: find the hidden word in six guesses, at 4, 5 and 6 letters
 • Fourfold: crack four words at once
 

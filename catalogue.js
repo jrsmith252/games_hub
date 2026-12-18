@@ -204,11 +204,12 @@ window.HUB_GAMES = [
   "slug": "kingdoms",
   "name": "Kingdoms",
   "blurb": "One crown per row, column and kingdom",
-  "about": "Place one crown in every row, column and coloured kingdom, with no two crowns touching.",
+  "about": "Place one crown in every row, column and coloured kingdom, with no two crowns touching. Three daily puzzles, Easy, Medium and Hard, the same for everyone, plus endless practice levels.",
   "icon": "👑",
   "bg": "linear-gradient(135deg, #4a3872, #e0b44c)",
   "cat": "logic",
   "tags": [
+   "Daily",
    "Logic",
    "Endless Levels"
   ],
@@ -217,7 +218,8 @@ window.HUB_GAMES = [
    "kingdoms_progress",
    "level",
    "Level"
-  ]
+  ],
+  "daily": "games/kingdoms/index.html?mode=daily"
  },
  {
   "slug": "memory-match",

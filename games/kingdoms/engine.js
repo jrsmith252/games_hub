@@ -289,14 +289,18 @@
     var cache = {};
     function generate(n) {
         if (cache[n]) return cache[n];
-        var N = sizeFor(n), want = wantLevel(n), r = rng(n * 7919 + 17), best = null;
+        return (cache[n] = build(n, sizeFor(n), wantLevel(n), n * 7919 + 17, isTough(n)));
+    }
+    // A board of N squares a side whose reasoning level sits within want, from a seed.
+    function build(n, N, want, seed, tough) {
+        var r = rng(seed), best = null;
         for (var attempt = 0; attempt < 400; attempt++) {
             var sol = randomCrowns(N, r);
             var reg = growRegions(N, sol, r);
             // Lots of one-square kingdoms make it too easy (each is a free crown)
             if (n > 3 && countSingles(N, reg) > 1) continue;
             if (!makeUnique(N, reg, sol, r)) continue;
-            var pz = { number: n, N: N, reg: reg, sol: sol, tough: isTough(n) };
+            var pz = { number: n, N: N, reg: reg, sol: sol, tough: tough };
             pz.groups = groupsOf(N, reg);
             var res = solveHuman(pz, want.max);
             if (!res.solved) continue;
@@ -305,8 +309,21 @@
             if (!best) best = pz;   // fallback: easier than planned, but still fair
         }
         if (!best) throw new Error('Kingdoms: no puzzle for level ' + n);
-        cache[n] = best;
         return best;
+    }
+
+    // ---------- the daily puzzles ----------
+    // Three a day, the same for everyone, from their own seeds (never the same as a practice level). Day 1 is
+    // 11 December 2026 (the page works out the day from HubDaily). Easy: 6x6 with the simpler deductions; medium: 7x7
+    // needing the harder steps; hard: 9x9 needing the harder steps. tools/check-winnable.js checks two years ahead.
+    var DAILY = { easy: { N: 6, want: { max: 2, min: 2 }, salt: 101 }, medium: { N: 7, want: { max: 3, min: 3 }, salt: 211 }, hard: { N: 9, want: { max: 3, min: 3 }, salt: 307 } };
+    var dcache = {};
+    function dailyPuzzle(day, lv) {
+        var k = day + lv; if (dcache[k]) return dcache[k];
+        var d = DAILY[lv] || DAILY.easy;
+        var pz = build(-day, d.N, d.want, (Math.imul(day, 2654435761) ^ Math.imul(d.salt, 40503)) >>> 0, lv === 'hard');
+        pz.daily = day; pz.dlevel = lv;
+        return (dcache[k] = pz);
     }
 
     // ---------- play helpers (marks: 0 empty, 1 cross, 2 crown) ----------
@@ -347,7 +364,7 @@
         return null;
     }
 
-    var api = { generate: generate, sizeFor: sizeFor, isTough: isTough, isSolved: isSolved, conflicts: conflicts, hint: hint,
+    var api = { generate: generate, dailyPuzzle: dailyPuzzle, sizeFor: sizeFor, isTough: isTough, isSolved: isSolved, conflicts: conflicts, hint: hint,
                 countSolutions: countSolutions, solveHuman: solveHuman, shadow: shadow };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.KingdomsEngine = api;
