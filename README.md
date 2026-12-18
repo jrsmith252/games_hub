@@ -42,6 +42,9 @@ Card game dailies: FreeCell, Solitaire (Draw 1), Spider (1 and 2 suits), Pyramid
 
 Winnability audit: `node tools/check-winnable.js [game ...]` checks, with each game's own engine and solver, that every puzzle and deal players can get can be won: two years of dailies for every daily game, the stored and made levels of the level games (`LEVELS=300` by default), Sudoku puzzles having exactly one answer, Word Search words all placed, and the card games' daily deals re-proved. Everything takes about 25 minutes; name games to run just those. Run it after changing any puzzle maker or solver.
 
+Daily archive and streaks: `HubDaily` in `shared/hub.js`. Daily #1 is launch day, 1 January 2027 (before then, days from 11 December 2026 play as a preview). A daily game opened with `?date=YYYY-MM-DD` plays that day's puzzles: the games ask `HubDaily.date()` instead of the clock (their own puzzle numbering is unchanged, so every day's puzzle stays as checked by `tools/check-winnable.js`), and archive plays save apart from today's (`HubDaily.key`). Every finished daily is logged per game and level in `hub_daily_log` (the first result for a day stands), and streaks come from that log: current = consecutive days done up to today (or yesterday while today is still to play), longest = most consecutive days ever; archive days count. The Daily page's 'Play past days' opens a month calendar per game.
+
+
 
 
 ## Archived games

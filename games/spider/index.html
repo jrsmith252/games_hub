@@ -313,7 +313,7 @@
             if (!st.fastest || clock.elapsed < st.fastest) st.fastest = clock.elapsed; if (!st.fewest || moves < st.fewest) st.fewest = moves;
             CK.saveStats(D.statsKey(), o); S.setString(D.stateKey(), 'null');
             $('winText').textContent = 'All eight runs cleared in ' + CK.fmt(clock.elapsed) + ' and ' + moves + ' moves.';
-            $('winStats').innerHTML = CK.statRow(st);
+            $('winStats').innerHTML = CK.statRow(D.fix(st));
             CK.buzz(50); CK.confetti(); setTimeout(function () { CK.open('winModal'); }, 900);
         }
 
@@ -323,7 +323,7 @@
             4: 'All four suits: the full challenge. These deals are random: some can\'t be won even with perfect play, and they\'re too hard to check in advance, which is why there\'s no 4-suit daily.' };
         function openStats() {
             var o = stats();
-            $('statsBody').innerHTML = [1, 2, 4].map(function (n) { var st = o[n]; return '<h3>' + n + ' suit' + (n === 1 ? '' : 's') + '</h3><div class="stats">' + CK.statRow(st) + '</div><p style="margin:6px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; }).join('');
+            $('statsBody').innerHTML = [1, 2, 4].map(function (n) { var st = D.fix(o[n], String(n)); return '<h3>' + n + ' suit' + (n === 1 ? '' : 's') + '</h3><div class="stats">' + CK.statRow(st) + '</div><p style="margin:6px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; }).join('');
             CK.open('statsModal');
         }
         function syncMenu() {

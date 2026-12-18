@@ -256,7 +256,7 @@
         var CD = window.CrackDaily, dailyNo = CD.dayNo;
         var today = dailyNo();
         function dailyWord(n, day) { return CD.crackword(n, day || today); }
-        function dailyStore() { var d = loadJSON('crackword_daily', null); if (!d || d.day !== today || !d.words) d = { day: today, words: {} }; return d; }
+        function dailyStore() { var d = loadJSON(HubDaily.key('crackword_daily'), null); if (!d || d.day !== today || !d.words) d = { day: today, words: {} }; return d; }
         function dailyRec(n) { var r = dailyStore().words[n]; return r && r.answer === dailyWord(n) ? r : null; }
         function dailyLeft() { return [4, 5, 6].filter(function (n) { var r = dailyRec(n); return !(r && r.done); }); }
         var hard = S.getFlag('crackword_hard');
@@ -306,7 +306,7 @@
             cur = []; for (var i = 0; i < len; i++) cur.push(''); sel = 0;
         }
         function saveGame() {
-            if (game.day) { var d = dailyStore(); if (game.day !== d.day) return; d.words[len] = game; S.setString('crackword_daily', JSON.stringify(d)); }
+            if (game.day) { var d = dailyStore(); if (game.day !== d.day) return; d.words[len] = game; S.setString(HubDaily.key('crackword_daily'), JSON.stringify(d)); }
             else S.setString(stateKey(), JSON.stringify(game));
         }
 
@@ -364,7 +364,7 @@
                 }
             }
             paintKeys();
-            $('sub').textContent = mode === 'daily' ? 'Daily #' + today + ' · ' + len + ' letters' : 'Practice · ' + len + ' letters';
+            $('sub').textContent = mode === 'daily' ? HubDaily.title() + ' · ' + len + ' letters' : 'Practice · ' + len + ' letters';
             document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'); });
             document.querySelectorAll('[data-len]').forEach(function (b) {
                 var n = +b.dataset.len, r = mode === 'daily' && dailyRec(n), mk = r && r.done ? (r.won ? '✓' : '✗') : '';
@@ -470,6 +470,7 @@
         function finish() {
             var s = stats();
             s.played++;
+            if (game.day) HubDaily.log('crackword', String(len), game.won);   // the archive and streaks (shared/hub.js)
             if (game.day) {   // daily streak: days in a row solved at this length
                 if (game.won) { s.won++; s.dist[game.guesses.length - 1]++; s.streak = s.lastDaily === game.day - 1 ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); s.lastDaily = game.day; }
                 else s.streak = 0;
@@ -499,12 +500,14 @@
             if (d[3]) { var m = /^(noun|verb|adjective|adverb): (.*)$/.exec(d[3]); h += '<p class="also">' + esc(m ? 'As ' + (m[1] === 'adjective' || m[1] === 'adverb' ? 'an ' : 'a ') + m[1] + ': ' + m[2] : /^Also /.test(d[3]) ? d[3] : 'Also: ' + d[3]) + '</p>'; }
             return h + '</div>';
         }
-        function shownStreak(s) { return mode === 'daily' && s.lastDaily < today - (dailyRec(len) && dailyRec(len).done ? 0 : 1) ? 0 : s.streak; }
+        // daily streaks come from the shared log, so archive days count: current up to today, longest ever
+        function shownStreak(s) { return mode === 'daily' ? HubDaily.streak('crackword', String(len)).current : s.streak; }
+        function shownBest(s) { return mode === 'daily' ? HubDaily.streak('crackword', String(len)).best : s.best; }
         function openStats() {
             var s = stats();
             $('statsFor').textContent = (mode === 'daily' ? 'Daily · ' : 'Practice · ') + len + ' letters';
             $('statsGrid').innerHTML = '<div>' + s.played + '<small>Played</small></div><div>' + (s.played ? Math.round(100 * s.won / s.played) : 0) + '<small>Win %</small></div>' +
-                '<div>' + shownStreak(s) + '<small>' + (mode === 'daily' ? 'Day streak' : 'Current streak') + '</small></div><div>' + s.best + '<small>Best streak</small></div>';
+                '<div>' + shownStreak(s) + '<small>' + (mode === 'daily' ? 'Day streak' : 'Current streak') + '</small></div><div>' + shownBest(s) + '<small>' + (mode === 'daily' ? 'Longest streak' : 'Best streak') + '</small></div>';
             var max = Math.max.apply(null, s.dist.concat([1])), html = '';
             s.dist.forEach(function (v, i) {
                 var now = game.done && game.won && game.guesses.length === i + 1;
@@ -521,12 +524,12 @@
             if ($('toDaily')) $('toDaily').addEventListener('click', function () { closeModal('statsModal'); setMode('daily', todo.indexOf(len) >= 0 ? len : todo[0]); });
             if ($('shareBtn')) $('shareBtn').addEventListener('click', share);
             if ($('againBtn')) $('againBtn').addEventListener('click', nextWord);
-            $('nextDaily').textContent = mode === 'daily' && !dailyLeft().length ? 'New daily words in ' + untilMidnight() + '.' : '';
+            $('nextDaily').textContent = mode === 'daily' && !dailyLeft().length ? (HubDaily.isArchive() ? 'All three done for ' + HubDaily.short() + '.' : 'New daily words in ' + untilMidnight() + '.') : '';
             openModal('statsModal');
         }
         function share() {
             var sq = hc ? { right: '🟧', near: '🟦', none: '⬜' } : { right: '🟩', near: '🟨', none: '⬜' };
-            var head = (game.day ? GAME_NAME + ' #' + game.day + ' · ' + len + ' letters ' : GAME_NAME + ' (' + len + ' letters) ') + (game.won ? game.guesses.length : 'X') + '/' + ROWS + (hard ? '*' : '');
+            var head = (game.day ? GAME_NAME + ' ' + HubDaily.tag() + ' · ' + len + ' letters ' : GAME_NAME + ' (' + len + ' letters) ') + (game.won ? game.guesses.length : 'X') + '/' + ROWS + (hard ? '*' : '');
             var text = head + '\n' + game.results.map(function (r) { return r.map(function (x) { return sq[x]; }).join(''); }).join('\n');
             // a link to this game (its folder, so it works wherever the hub is hosted)
             var link = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');

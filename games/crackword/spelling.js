@@ -31,7 +31,7 @@
 (function () {
     'use strict';
     var W = window.CRACKWORD_WORDS, EPOCH = new Date(2026, 11, 11), cache = {};
-    function dayNo(d) { d = d || new Date(); var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - EPOCH) / 86400000) + 1; }
+    function dayNo(d) { d = d || (window.HubDaily ? window.HubDaily.date() : new Date()); var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - EPOCH) / 86400000) + 1; }
     function shuffled(n, seed, k1, k2) {
         var key = n + ':' + seed; if (cache[key]) return cache[key];
         var list = W[n].a.split(' ').filter(Boolean).sort(), a = seed >>> 0;

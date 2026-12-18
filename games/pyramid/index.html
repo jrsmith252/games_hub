@@ -254,7 +254,7 @@
             CK.saveStats(D.statsKey(), o); S.setString(D.stateKey(), 'null');
             $('endTitle').textContent = 'Pyramid cleared!';
             $('endText').textContent = 'Cleared in ' + CK.fmt(clock.elapsed) + ' and ' + moves + ' moves' + (g.passes ? '.' : ', first time through the deck.');
-            $('endStats').innerHTML = CK.statRow(st); $('endStats').style.display = ''; $('endUndo').style.display = 'none';
+            $('endStats').innerHTML = CK.statRow(D.fix(st)); $('endStats').style.display = ''; $('endUndo').style.display = 'none';
             CK.buzz(50); CK.confetti(); setTimeout(function () { CK.open('endModal'); }, 700);
         }
         function stuckEnd() {
@@ -265,7 +265,7 @@
             CK.open('endModal');
         }
 
-        function openStats() { var st = stats().all; $('statsBody').innerHTML = '<div class="stats">' + CK.statRow(st) + '</div><p style="margin:8px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; CK.open('statsModal'); }
+        function openStats() { var st = D.fix(stats().all); $('statsBody').innerHTML = '<div class="stats">' + CK.statRow(st) + '</div><p style="margin:8px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; CK.open('statsModal'); }
         function syncMenu() { $('winToggle').checked = winnable; $('valToggle').checked = showVals; $('fourToggle').checked = four; }
         $('menuBtn').addEventListener('click', function () { syncMenu(); CK.open('menuModal'); });
         $('statsBtn').addEventListener('click', openStats);

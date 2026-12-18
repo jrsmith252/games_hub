@@ -428,7 +428,7 @@
             if (!st.fastest || elapsed < st.fastest) st.fastest = elapsed; if (!st.fewest || moves < st.fewest) st.fewest = moves; saveStats(o);
             S.setString(D.stateKey(), 'null');
             $('winText').textContent = 'Won in ' + fmt(elapsed) + ' and ' + moves + ' moves.';
-            $('winStats').innerHTML = statRow(st);
+            $('winStats').innerHTML = statRow(D.fix(st));
             buzz(50); confetti();
             setTimeout(function () { openModal('winModal'); }, 900);
         }
@@ -446,7 +446,7 @@
         function closeAll() { ['menuModal', 'statsModal', 'winModal'].forEach(function (id) { $(id).classList.remove('active'); }); }
         function openStats() {
             var o = stats();
-            $('statsBody').innerHTML = [1, 3].map(function (d) { var st = o[d]; return '<h3>Draw ' + d + '</h3><div class="stats">' + statRow(st) + '</div><p style="margin:6px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; }).join('');
+            $('statsBody').innerHTML = [1, 3].map(function (d) { var st = d === 1 ? D.fix(o[d]) : o[d]; return '<h3>Draw ' + d + '</h3><div class="stats">' + statRow(st) + '</div><p style="margin:6px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; }).join('');
             openModal('statsModal');
         }
         function syncMenu() { $('d1').classList.toggle('on', draw === 1); $('d3').classList.toggle('on', draw === 3); $('d1').setAttribute('aria-pressed', draw === 1); $('d3').setAttribute('aria-pressed', draw === 3);

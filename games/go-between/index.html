@@ -224,7 +224,7 @@
         }
         function clueKey(k) { return LINKS[k].left + '|' + LINKS[k].answer + '|' + LINKS[k].right; }
         // The daily puzzle: same for everyone on the same date. Five letters, six at weekends.
-        function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+        function today() { var d = HubDaily.date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
         function dayIndex(ds) { var p = ds.split('-'); return Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(2026, 10, 15)) / 86400000); }
         function dailyPuzzle(ds) {
             var di = dayIndex(ds), dow = new Date(ds + 'T12:00:00').getDay(), len = dow === 0 || dow === 6 ? 6 : 5;
@@ -256,7 +256,7 @@
         try { var qm = new URLSearchParams(location.search).get('mode'); if (qm === 'daily' || qm === 'practice') { mode = qm; S.setString('gobetween_mode', qm); } } catch (e) { /* ignore */ }
         var P = null, entry = [], solved = [], hinted = [], mystery = '', mysterySolved = false, hints = 0, done = false, result = null, sel = 0, pos = 0;
         // sel: -1 = the mystery word, otherwise a clue number; pos: the letter being typed
-        function key() { return mode === 'daily' ? 'gobetween_daily' : 'gobetween_practice'; }
+        function key() { return mode === 'daily' ? HubDaily.key('gobetween_daily') : 'gobetween_practice'; }
         function save() { S.setString(key(), JSON.stringify({ v: 2, word: P.word, clues: P.clueIds, date: P.date || null, entry: entry, solved: solved, hinted: hinted, mystery: mystery, mysterySolved: mysterySolved, hints: hints, done: done, result: result })); }
         function blank() {
             entry = P.clues.map(function (c) { return Array(c.answer.length + 1).join(' '); });
@@ -281,7 +281,7 @@
             closeModal('endModal');
             $('dailyTab').classList.toggle('on', mode === 'daily'); $('practiceTab').classList.toggle('on', mode === 'practice');
             $('dailyTab').setAttribute('aria-selected', mode === 'daily'); $('practiceTab').setAttribute('aria-selected', mode === 'practice');
-            $('sub').textContent = mode === 'daily' ? 'Daily · ' + new Date(today() + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : 'Practice';
+            $('sub').textContent = mode === 'daily' ? HubDaily.title() : 'Practice';
             sel = firstOpen(); pos = sel < -1 ? 0 : nextEmpty(sel, -1);
             render(); save();
         }
@@ -400,6 +400,7 @@
         function yesterday(ds) { var d = new Date(ds + 'T12:00:00'); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
         function record(pass) {
             if (mode === 'daily') {
+                HubDaily.log('go-between', '', pass);   // the archive and streaks (shared/hub.js)
                 var s = dstats(); if (s.last === P.date) return;
                 s.played++; if (pass) { s.passed++; s.stars[starsFor(hints)]++; s.streak = s.last === yesterday(P.date) ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
                 s.last = P.date; s.lastResult = { pass: pass, stars: pass ? starsFor(hints) : 0 }; S.setString('gobetween_dstats', JSON.stringify(s));
@@ -434,7 +435,7 @@
         }
         function share() {
             var st = starsFor(hints), pass = result === 'pass';
-            var text = GAME_NAME + ' daily · ' + new Date(P.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '\n' +
+            var text = GAME_NAME + ' daily ' + HubDaily.tag() + '\n' +
                 (pass ? (st ? '★★★☆☆☆'.slice(3 - st, 6 - st) : 'Passed') + ' (' + (hints ? hints + ' hint' + (hints === 1 ? '' : 's') : 'no hints') + ')' : 'Missed') +
                 '\n' + location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
             if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
@@ -443,7 +444,8 @@
         function tally() {
             if (mode === 'daily') {
                 var s = dstats(), pct = s.played ? Math.round(100 * s.passed / s.played) + '%' : '–';
-                $('tally').innerHTML = '<span aria-label="Daily streak ' + s.streak + '">🔥 ' + s.streak + '</span><span aria-label="Pass rate ' + pct + '">' + pct + '</span>';
+                var ks = HubDaily.streak('go-between', '').current;
+                $('tally').innerHTML = '<span aria-label="Daily streak ' + ks + '">🔥 ' + ks + '</span><span aria-label="Pass rate ' + pct + '">' + pct + '</span>';
             } else {
                 var t = pstats(), pc = t.played ? Math.round(100 * t.passed / t.played) + '%' : '–';
                 $('tally').innerHTML = '<span aria-label="' + t.passed + ' solved"><b class="ok">✓</b> ' + t.passed + '</span><span aria-label="' + (t.played - t.passed) + ' missed"><b class="no">✕</b> ' + (t.played - t.passed) + '</span><span aria-label="Success rate ' + pc + '">' + pc + '</span>';
@@ -451,7 +453,7 @@
         }
         function openStats() {
             var s = dstats(), t = pstats(), sum = s.stars[1] + 2 * s.stars[2] + 3 * s.stars[3];
-            $('dailyStats').innerHTML = '<div>' + s.played + '<small>Played</small></div><div>' + (s.played ? Math.round(100 * s.passed / s.played) : 0) + '<small>Pass %</small></div><div>' + s.streak + '<small>Streak</small></div><div>' + sum + '<small>Stars won</small></div>';
+            $('dailyStats').innerHTML = '<div>' + s.played + '<small>Played</small></div><div>' + (s.played ? Math.round(100 * s.passed / s.played) : 0) + '<small>Pass %</small></div><div>' + HubDaily.streak('go-between', '').current + ' / ' + HubDaily.streak('go-between', '').best + '<small>Streak / longest</small></div><div>' + sum + '<small>Stars won</small></div>';
             var rows = [[3, '★★★'], [2, '★★'], [1, '★'], [0, 'Pass']], max = Math.max(1, s.played - s.passed, s.stars[0], s.stars[1], s.stars[2], s.stars[3]);
             var html = rows.map(function (r) { var v = s.stars[r[0]], now = mode === 'daily' && done && result === 'pass' && starsFor(hints) === r[0]; return '<div class="bar2' + (now ? ' now' : '') + '"><span>' + r[1] + '</span><span style="width:' + Math.max(8, Math.round(80 * v / max)) + '%">' + v + '</span></div>'; }).join('');
             html += '<div class="bar2"><span style="color:#b4473e">Missed</span><span style="width:' + Math.max(8, Math.round(80 * (s.played - s.passed) / max)) + '%;background:#c98b85">' + (s.played - s.passed) + '</span></div>';

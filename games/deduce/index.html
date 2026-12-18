@@ -387,10 +387,10 @@
         var autoX = {};
         // Daily: one case a day, the same for everyone (CaseEngine.dailyCase). Cases: the numbered run.
         var DAILY_EPOCH = new Date(2026, 11, 11);
-        function dailyNo() { var d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - DAILY_EPOCH) / 86400000) + 1; }
+        function dailyNo() { var d = HubDaily.date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - DAILY_EPOCH) / 86400000) + 1; }
         var today = dailyNo(), q = new URLSearchParams(location.search);
         var daily = q.get('mode') === 'daily' ? true : q.get('mode') === 'cases' ? false : S.getString('deduce_mode', 'cases') === 'daily';
-        function dailySaved() { try { var o = JSON.parse(S.getString('deduce_daily', 'null')); return o && o.day === today ? o : null; } catch (e) { return null; } }
+        function dailySaved() { try { var o = JSON.parse(S.getString(HubDaily.key('deduce_daily'), 'null')); return o && o.day === today ? o : null; } catch (e) { return null; } }
         function untilMidnight() { var d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), min = Math.max(1, Math.round((m - d) / 60000)); return (min >= 60 ? Math.floor(min / 60) + 'h ' : '') + (min % 60) + 'm'; }
         var levelNo = progress.level, pz = null, K = null, history = [], hintsUsed = 0, doneClues = {}, solved = false;
         var hintTarget = null;
@@ -404,7 +404,7 @@
         function setK(a, i, b, j, v) { E.setK({ K: K, size: pz.size }, a, i, b, j, v); }
 
         function saveState() {
-            if (pz.daily) { if (pz.daily === today) { var o = dailySaved() || {}; S.setString('deduce_daily', JSON.stringify({ v: 2, day: pz.daily, K: K, ax: autoX, hints: hintsUsed, done: doneClues, solved: solved, stars: o.stars || 0 })); } return; }
+            if (pz.daily) { if (pz.daily === today) { var o = dailySaved() || {}; S.setString(HubDaily.key('deduce_daily'), JSON.stringify({ v: 2, day: pz.daily, K: K, ax: autoX, hints: hintsUsed, done: doneClues, solved: solved, stars: o.stars || 0 })); } return; }
             S.setString(KEY_STATE, JSON.stringify({ v: 2, level: levelNo, K: K, ax: autoX, hints: hintsUsed, done: doneClues, solved: solved }));
         }
         function loadState(n) {
@@ -519,7 +519,7 @@
         function renderLevelLabel() {
             $('levelBtn').innerHTML = 'Case ' + levelNo + (!daily && pz.tricky ? ' · <span class="tricky">Tricky</span>' : '') + (daily ? '' : ' ▾');
             var ds = dailySaved();
-            $('dailyBtn').innerHTML = 'Daily #' + today + (ds && ds.solved ? ' ✓' : '');
+            $('dailyBtn').innerHTML = (HubDaily.isArchive() ? 'Archive ' : 'Daily ') + HubDaily.tag() + (ds && ds.solved ? ' ✓' : '');
             $('dailyBtn').classList.toggle('on', daily); $('levelBtn').classList.toggle('on', !daily);
             $('dailyBtn').setAttribute('aria-pressed', daily ? 'true' : 'false');
             $('levelBtn').setAttribute('aria-label', daily ? 'Go to case ' + levelNo : 'Choose case');
@@ -689,7 +689,8 @@
             solved = true; hideHint();
             var s = starsFor(), st;
             saveState();
-            var o = dailySaved(); if (o && !o.stars) { o.stars = s; S.setString('deduce_daily', JSON.stringify(o)); }
+            var o = dailySaved(); if (o && !o.stars) { o.stars = s; S.setString(HubDaily.key('deduce_daily'), JSON.stringify(o)); }
+            HubDaily.log('deduce', '', true);   // the archive and streaks (shared/hub.js)
             try { st = JSON.parse(S.getString('deduce_dstats', 'null')); } catch (e) { st = null; }
             if (!st || typeof st !== 'object') st = { played: 0, streak: 0, best: 0, last: 0, stars: [0, 0, 0, 0] };
             if (st.last !== pz.daily) {
@@ -701,8 +702,8 @@
             $('winStars').innerHTML = html; $('winStars').setAttribute('aria-label', s + ' of 3 stars');
             $('winTitle').textContent = 'Daily case solved!';
             $('winText').textContent = (s === 3 ? 'Solved by pure deduction, no hints needed.' : 'Solved with ' + hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's') + '.') +
-                ' Day streak: ' + st.streak + (st.best > st.streak ? ' (best ' + st.best + ')' : '') + '.';
-            $('winNext').textContent = 'A new daily case in ' + untilMidnight() + '.';
+                (function () { var k = HubDaily.streak('deduce', ''); return ' Day streak: ' + k.current + (k.best > k.current ? ' (longest ' + k.best + ')' : '') + '.'; })();
+            $('winNext').textContent = HubDaily.isArchive() ? 'The case for ' + HubDaily.short() + ' is solved.' : 'A new daily case in ' + untilMidnight() + '.';
             $('replayBtn').style.display = 'none'; $('shareBtn').style.display = '';
             $('nextBtn').textContent = 'Carry on with Case ' + levelNo;
             setTimeout(function () { openModal('winModal'); }, 400);
@@ -727,11 +728,11 @@
                 var st = null; try { st = JSON.parse(S.getString('deduce_dstats', 'null')); } catch (e) { /* ignore */ }
                 if (!st || typeof st !== 'object') st = { played: 0, streak: 0, best: 0, last: 0, stars: [0, 0, 0, 0] };
                 var ds = dailySaved(), doneToday = !!(ds && ds.solved);
-                var streak = st.last >= today - (doneToday ? 0 : 1) ? st.streak : 0, three = (st.stars && st.stars[3]) || 0;
+                var ks = HubDaily.streak('deduce', ''), streak = ks.current, three = (st.stars && st.stars[3]) || 0; st.best = ks.best;
                 h += '<div class="st-grid">' + cell(st.played, 'Solved') + cell(st.played ? Math.round(100 * three / st.played) + '%' : '–', 'No hints') +
-                    cell(streak, 'Day streak') + cell(st.best, 'Best streak') + '</div>';
+                    cell(streak, 'Day streak') + cell(st.best, 'Longest streak') + '</div>';
                 h += '<p class="st-h">Stars per daily case</p>' + distHTML(st.stars || [], doneToday ? ds.stars : 0);
-                h += '<p class="st-note">' + (doneToday ? 'Today\'s case is solved. A new one in ' + untilMidnight() + '.' : 'Today\'s case is waiting: keep your streak going.') + '</p>';
+                h += '<p class="st-note">' + (HubDaily.isArchive() ? 'The case for ' + HubDaily.short() + (doneToday ? ' is solved.' : ' is waiting.') : doneToday ? 'Today\'s case is solved. A new one in ' + untilMidnight() + '.' : 'Today\'s case is waiting: keep your streak going.') + '</p>';
             } else {
                 var counts = [0, 0, 0, 0], total = 0, solvedN = 0;
                 Object.keys(stars).forEach(function (k) { var v = stars[k]; counts[v]++; total += v; solvedN++; });
@@ -749,7 +750,7 @@
 
         function share() {
             var o = dailySaved(), s = (o && o.stars) || starsFor(), str = '★★★☆☆☆'.slice(3 - s, 6 - s);
-            var text = SHORT_NAME + ' daily #' + pz.daily + (pz.weekend ? ' (weekend)' : '') + ' ' + str + '\n' + (s === 3 ? 'No hints needed' : hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's')) +
+            var text = SHORT_NAME + ' daily ' + HubDaily.tag() + (pz.weekend ? ' (weekend)' : '') + ' ' + str + '\n' + (s === 3 ? 'No hints needed' : hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's')) +
                 '\n' + location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
             if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
             try { navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); }
