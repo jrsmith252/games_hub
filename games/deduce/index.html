@@ -180,6 +180,7 @@
         .modal ol li { margin-bottom: 6px; }
         .modal ol b { color: var(--ink); }
         .right-btns { display: flex; gap: 6px; }
+        #dailyBtn, .st-seg { display: none !important; }   /* daily switched off */
         .st-seg { display: inline-flex; background: rgba(31,42,68,0.08); border-radius: 12px; padding: 3px; margin: 2px 0 12px; }
         .st-seg button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.88rem; color: var(--ink-soft); padding: 0 16px; min-height: 36px; border-radius: 9px; cursor: pointer; }
         .st-seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
@@ -296,7 +297,6 @@
                 <li>Read the <b>clues</b> and mark the grid: tap a square once for <b>✗</b> (can't be), twice for <b>✓</b> (it's a match), three times to clear it.</li>
                 <li>Use what you've marked to work out more. If A goes with B, and B doesn't go with C, then A doesn't go with C either.</li>
                 <li>Every case has exactly one answer, and you can always reach it by reasoning. You never need to guess.</li>
-                <li><b>Daily</b>: a new case every day, the same for everyone; bigger and trickier at weekends. <b>Cases</b>: work your way up, one case after another.</li>
                 <li>If you fill in every match but something's wrong, you'll get a free <b>Not quite</b> message (it won't say where).</li>
             </ol>
             <p>Stuck? <b>Hint</b> points out a wrong mark, or explains the next step you can work out. You get <b>2 hints</b> per case: solve with none for 3 stars, one hint for 2 stars, two hints for 1 star. Undo and Clear are free.</p>
@@ -389,7 +389,8 @@
         var DAILY_EPOCH = new Date(2026, 11, 11);
         function dailyNo() { var d = HubDaily.date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - DAILY_EPOCH) / 86400000) + 1; }
         var today = dailyNo(), q = new URLSearchParams(location.search);
-        var daily = q.get('mode') === 'daily' ? true : q.get('mode') === 'cases' ? false : S.getString('deduce_mode', 'cases') === 'daily';
+        // the daily case is switched off for now (Deduce is numbered cases only); the code stays for later
+        var daily = false; void q;
         function dailySaved() { try { var o = JSON.parse(S.getString(HubDaily.key('deduce_daily'), 'null')); return o && o.day === today ? o : null; } catch (e) { return null; } }
         function untilMidnight() { var d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), min = Math.max(1, Math.round((m - d) / 60000)); return (min >= 60 ? Math.floor(min / 60) + 'h ' : '') + (min % 60) + 'm'; }
         var levelNo = progress.level, pz = null, K = null, history = [], hintsUsed = 0, doneClues = {}, solved = false;
@@ -823,8 +824,6 @@
         if (solved) { renderControls(); }
         if (!S.getFlag(KEY_SEEN)) openModal('helpModal');
         window.__case = function () { return { pz: pz, K: K, daily: daily, solved: solved }; };   // read by the automated play-tests
-        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
-        HubDaily.calendar('deduce', function () { return ''; });
     })();
     </script>
 </body>

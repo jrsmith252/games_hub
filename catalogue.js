@@ -244,21 +244,6 @@ window.HUB_GAMES = [
   ]
  },
  {
-  "slug": "go-between",
-  "name": "Go-Between",
-  "blurb": "Find the word that links each pair",
-  "about": "Find the word that links each pair, like Sunday and potatoes: roast. The first letters spell a mystery word. One daily puzzle, plus practice.",
-  "icon": "🔗",
-  "bg": "linear-gradient(135deg, #e9b949, #2c3e2d)",
-  "cat": "word",
-  "tags": [
-   "Words",
-   "Daily"
-  ],
-  "fresh": 11,
-  "daily": "games/go-between/index.html?mode=daily"
- },
- {
   "slug": "kindred",
   "name": "Kindred",
   "blurb": "Merge word bubbles into groups of four",
@@ -313,17 +298,15 @@ window.HUB_GAMES = [
   "slug": "deduce",
   "name": "Deduce: Logic Grids",
   "blurb": "Crack each case by pure deduction",
-  "about": "Work out who did what from a set of clues, crossing off possibilities in the logic grid. A new daily case, the same for everyone (bigger at weekends), plus a run of numbered cases.",
+  "about": "Work out who did what from a set of clues, crossing off possibilities in the logic grid.",
   "icon": "🔎",
   "bg": "linear-gradient(135deg, #e3c27d, #b45309)",
   "cat": "logic",
   "tags": [
    "Logic",
-   "Daily",
    "Endless Cases"
   ],
   "fresh": 2,
-  "daily": "games/deduce/index.html?mode=daily",
   "progress": [
    "caseclosed_progress",
    "level",
@@ -334,81 +317,71 @@ window.HUB_GAMES = [
   "slug": "freecell",
   "name": "FreeCell",
   "blurb": "Every card face up, four cells to help",
-  "about": "Every card face up, four free cells to help. Almost every deal can be won with careful play. A daily deal too, the same for everyone and always winnable.",
+  "about": "Every card face up, four free cells to help. Almost every deal can be won with careful play.",
   "icon": "🗂️",
   "bg": "linear-gradient(135deg, #6a4b99, #2d1f47)",
   "cat": "cards",
   "tags": [
    "Cards",
-   "Daily",
    "Skill"
   ],
-  "fresh": 15,
-  "daily": "games/freecell/index.html?mode=daily"
+  "fresh": 15
  },
  {
   "slug": "solitaire",
   "name": "Solitaire",
   "blurb": "Classic patience, Draw 1 or Draw 3",
-  "about": "Classic patience: build the four suits up from Ace to King. Draw 1 or Draw 3, with winnable deals. A daily deal too (Draw 1), the same for everyone and always winnable.",
+  "about": "Classic patience: build the four suits up from Ace to King. Draw 1 or Draw 3, with winnable deals.",
   "icon": "🃏",
   "bg": "linear-gradient(135deg, #2e8b57, #0f3d2a)",
   "cat": "cards",
   "tags": [
    "Cards",
-   "Daily",
    "Classic"
   ],
-  "fresh": 13,
-  "daily": "games/solitaire/index.html?mode=daily"
+  "fresh": 13
  },
  {
   "slug": "spider",
   "name": "Spider",
   "blurb": "Build King-to-Ace runs, 1, 2 or 4 suits",
-  "about": "Build runs from King down to Ace in one suit. Play with 1, 2 or 4 suits. Two daily deals too, 1 suit and 2 suits, the same for everyone and always winnable.",
+  "about": "Build runs from King down to Ace in one suit. Play with 1, 2 or 4 suits.",
   "icon": "🕷️",
   "bg": "linear-gradient(135deg, #8c4646, #3f1d1d)",
   "cat": "cards",
   "tags": [
    "Cards",
-   "Daily",
    "Classic"
   ],
-  "fresh": 17,
-  "daily": "games/spider/index.html?mode=daily"
+  "fresh": 17
  },
  {
   "slug": "pyramid",
   "name": "Pyramid",
   "blurb": "Pair cards that add up to 13",
-  "about": "Pair cards that add up to 13 to clear the pyramid. Kings go on their own. A daily deal too, the same for everyone and always winnable.",
+  "about": "Pair cards that add up to 13 to clear the pyramid. Kings go on their own.",
   "icon": "🔺",
   "bg": "linear-gradient(135deg, #9c7a35, #4a3812)",
   "cat": "cards",
   "tags": [
    "Cards",
-   "Daily",
    "Numbers"
   ],
-  "fresh": 16,
-  "daily": "games/pyramid/index.html?mode=daily"
+  "fresh": 16
  },
  {
   "slug": "tripeaks",
   "name": "TriPeaks",
   "blurb": "Clear three peaks one card higher or lower",
-  "about": "Clear three peaks by playing cards one higher or lower than the pile. Build long chains for big scores. A daily deal too, the same for everyone and always winnable.",
+  "about": "Clear three peaks by playing cards one higher or lower than the pile. Build long chains for big scores.",
   "icon": "⛰️",
   "bg": "linear-gradient(135deg, #2d7391, #133746)",
   "cat": "cards",
   "tags": [
    "Cards",
-   "Daily",
    "Chains"
   ],
-  "fresh": 14,
-  "daily": "games/tripeaks/index.html?mode=daily"
+  "fresh": 14
  },
  {
   "slug": "word-search",

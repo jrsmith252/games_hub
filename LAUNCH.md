@@ -127,18 +127,15 @@ The same puzzles for everyone, every day:
 • Spot On: lay the dominoes so every rule is met
 • Crackword: find the hidden word in six guesses, at 4, 5 and 6 letters
 • Fourfold: crack four words at once
-• Go-Between: find the word that links each pair, and the mystery word they spell
-• Deduce: solve the case with a logic grid
-• FreeCell, Solitaire, Spider, Pyramid and TriPeaks: a fresh deal each day
 
 FAIR BY DESIGN
-Every daily puzzle and deal is checked by a solver before it's released, so each one can be won without guessing.
+Every daily puzzle is checked by a solver before it's released, so each one can be won without guessing.
 
 NEVER MISS A DAY
 Missed one? Play it from the archive: it still counts towards your streak. Track your current and longest streaks for every game.
 
-30 GAMES TO PLAY ANY TIME
-Sudoku, Word Search, Mine Finder, Four in a Row, Kindred, Kingdoms, Way Out, Moving In, Depot Dash, Pick & Mix, Snake and more, with endless levels to work through.
+29 GAMES TO PLAY ANY TIME
+FreeCell, Solitaire, Spider, Pyramid and TriPeaks, Deduce logic grids, Sudoku, Word Search, Mine Finder, Four in a Row, Kindred, Kingdoms, Way Out, Moving In and more, with endless levels and deals to work through.
 
 MADE TO BE COMFORTABLE
 Colour-blind friendly colours, large tap targets, light on battery, and it all works offline.

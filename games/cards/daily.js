@@ -12,10 +12,13 @@
     function fmt(ms) { var t = Math.floor(ms / 1000), m = Math.floor(t / 60); t %= 60; return m + ':' + (t < 10 ? '0' : '') + t; }
     function untilMidnight() { var d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), min = Math.max(1, Math.round((m - d) / 60000)); return (min >= 60 ? Math.floor(min / 60) + 'h ' : '') + (min % 60) + 'm'; }
 
+    // The card games' dailies are switched off for now (a card game can't really be lost, only left unfinished).
+    // With ENABLED false there's no Daily / Practice switch and every game is a practice deal; the code stays for later.
+    var ENABLED = false;
     window.CardDaily = function (game, title, levels) {
         var q = null; try { q = new URLSearchParams(location.search).get('mode'); } catch (e) { /* ignore */ }
         var D = { today: dayNo() };
-        D.on = q === 'daily' ? true : q === 'free' ? false : S.getString(game + '_mode', 'free') === 'daily';
+        D.on = ENABLED && (q === 'daily' ? true : q === 'free' ? false : S.getString(game + '_mode', 'free') === 'daily');
         D.levels = levels || [];   // [{ id: '1', name: '1 suit' }, ...]
         D.stateKey = function () { return D.on ? HubDaily.key(game + '_dstate' + (D.levels.length ? '_' + D.level : '')) : game + '_state'; };
         D.statsKey = function () { return game + (D.on ? '_dstats' : '_stats'); };
@@ -43,7 +46,7 @@
         css.textContent = '.mode-row { flex: none; display: flex; justify-content: center; padding: 8px 10px 2px; }' +
             '.mode-seg { display: inline-flex; background: rgba(0,0,0,0.22); border-radius: 12px; padding: 3px; }' +
             '.mode-seg button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.9rem; color: rgba(255,255,255,0.8); padding: 0 16px; min-height: 34px; border-radius: 9px; cursor: pointer; }' +
-            '.mode-row { gap: 8px; flex-wrap: wrap; } .lv-seg[hidden] { display: none; } .mode-seg button { white-space: nowrap; }' +
+            '.mode-row { gap: 8px; flex-wrap: wrap; } .lv-seg[hidden], .mode-seg[hidden] { display: none; } .mode-seg button { white-space: nowrap; }' +
             '.mode-seg button[aria-pressed="true"] { background: #fff; color: #123d2a; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }' +
             '.title-block { min-width: 0; } #sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }' +
             '.ctrl[hidden], .btn[hidden] { display: none !important; } .daily-note { margin: 4px 0 10px; } .daily-note p { margin: 0 0 8px; }';
@@ -52,7 +55,9 @@
         row.className = 'mode-row';
         row.innerHTML = '<div class="mode-seg" role="group" aria-label="Mode"><button data-daily="1">Daily</button><button data-daily="0">Practice</button></div>' +
             (D.levels.length ? '<div class="mode-seg lv-seg" role="group" aria-label="Level"></div>' : '');
-        var hdr = document.querySelector('header'); if (hdr) hdr.parentNode.insertBefore(row, hdr.nextSibling);
+        // with the daily off, only a game with its own choices in the row (Spider's 1 | 2 | 4 suits) keeps it
+        if (!ENABLED) row.querySelector('.mode-seg').hidden = true;
+        var hdr = document.querySelector('header'); if (hdr && (ENABLED || (levels && levels.length))) hdr.parentNode.insertBefore(row, hdr.nextSibling);
         var onToggle = null, onLevel = null;
         D.onToggle = function (fn) { onToggle = fn; };
         D.onLevel = function (fn) { onLevel = fn; };

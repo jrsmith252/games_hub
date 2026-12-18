@@ -148,7 +148,6 @@
         </div>
     </div>
 
-    <script src="../cards/daily-deals.js"></script>
     <script src="../cards/daily.js"></script>
     <script src="engine.js"></script>
     <script>
@@ -485,8 +484,6 @@
         if (!S.getFlag('solitaire_seen')) { S.setFlag('solitaire_seen', true); syncMenu(); openModal('menuModal'); }
         window.__so = function () { return { g: g, moves: moves, finished: finished, history: history.length }; };
         window.__act = act;
-        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
-        HubDaily.calendar('solitaire', function () { return ''; });
     })();
     </script>
 </body>
