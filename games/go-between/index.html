@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Go-Between — Game Hub</title>
+    <title>Go-Between — Kettle Break</title>
     <link rel="stylesheet" href="../../shared/fonts.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -113,7 +113,7 @@
 </head>
 <body>
     <header class="top-bar">
-        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
         <div class="title-block">
             <div class="game-title" id="gameTitle">Go-Between</div>
             <div class="sub" id="sub" style="font-size:0.8rem;opacity:0.9"></div>
@@ -188,7 +188,7 @@
         var GAME_NAME = 'Go-Between';
         var S = window.HubStorage, $ = function (id) { return document.getElementById(id); };
         var KEY_SEEN = 'gobetween_seen';
-        document.body.classList.add('gb'); document.title = GAME_NAME + ' — Game Hub';
+        document.body.classList.add('gb'); document.title = GAME_NAME + ' — Kettle Break';
 
         // ---------- puzzles ----------
         var LINKS = window.GOBETWEEN_LINKS.map(function (s) { var p = s.split('|'); var ans = p[1].split('/'); return { left: p[0], answer: ans[0], alts: ans, right: p[2] }; });
@@ -437,7 +437,7 @@
             var st = starsFor(hints), pass = result === 'pass';
             var text = GAME_NAME + ' daily ' + HubDaily.tag() + '\n' +
                 (pass ? (st ? '★★★☆☆☆'.slice(3 - st, 6 - st) : 'Passed') + ' (' + (hints ? hints + ' hint' + (hints === 1 ? '' : 's') : 'no hints') + ')' : 'Missed') +
-                '\n' + location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+                '\n' + HubApp.shareLink();
             if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
             try { navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); }
         }

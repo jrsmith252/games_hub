@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#23255e"/><stop offset="1" stop-color="#5b5fe6"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f3e3c3"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g transform="translate(512 540) scale(0.8) translate(-512 -540)">
+  <!-- steam from the spout -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="30" opacity="0.9">
+    <path d="M214 372 C 178 330, 244 300, 208 248"/>
+    <path d="M282 352 C 246 306, 314 276, 278 218" opacity="0.7"/>
+  </g>
+  <!-- handle -->
+  <path d="M392 392 C 392 260, 692 260, 692 392" fill="none" stroke="#fffaf0" stroke-width="52" stroke-linecap="round"/>
+  <!-- spout -->
+  <path d="M336 640 C 300 560, 262 500, 218 444 C 204 424, 226 404, 248 416 C 300 446, 336 470, 370 492 Z" fill="#f4e4c6"/>
+  <!-- body -->
+  <path d="M372 414 L 712 414 C 740 414, 756 432, 760 458 L 802 742 C 808 784, 782 806, 742 806 L 342 806 C 302 806, 276 784, 282 742 L 324 458 C 328 432, 344 414, 372 414 Z" fill="url(#body)"/>
+  <!-- lid and knob -->
+  <rect x="404" y="384" width="276" height="44" rx="22" fill="#fffaf0"/>
+  <rect x="512" y="344" width="60" height="52" rx="20" fill="#fffaf0"/>
+  <!-- the games: four tiles on the kettle's side -->
+  <rect x="424" y="512" width="104" height="104" rx="26" fill="#fbbf24"/>
+  <rect x="556" y="512" width="104" height="104" rx="26" fill="#22d3ee"/>
+  <rect x="424" y="644" width="104" height="104" rx="26" fill="#f472b6"/>
+  <rect x="556" y="644" width="104" height="104" rx="26" fill="#6366f1"/>
+  <path d="M592 668 L 632 696 L 592 724 Z" fill="#ffffff"/>
+  </g>
+</svg>

@@ -102,7 +102,7 @@
             note.innerHTML = '<p><b>' + HubDaily.title() + lvName + ' solved' + (r ? ' in ' + fmt(r.time) : '') + '.</b> Day streak ' + ks.current + (ks.best > ks.current ? ' (longest ' + ks.best + ')' : '') + '. ' + (nx ? 'The ' + D.levelShort(nx) + ' daily is next.' : HubDaily.isArchive() ? '' : 'A new deal in ' + untilMidnight() + '.') + '</p>' +
                 '<button class="btn secondary" id="dailyShare">Share result</button>';
             $('dailyShare').onclick = function () {
-                var text = title + ' daily ' + HubDaily.tag() + lvName + ' ✓ ' + (r ? fmt(r.time) + ' · ' + r.moves + ' moves' : '') + '\n' + location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+                var text = title + ' daily ' + HubDaily.tag() + lvName + ' ✓ ' + (r ? fmt(r.time) + ' · ' + r.moves + ' moves' : '') + '\n' + HubApp.shareLink();
                 if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
                 try { navigator.clipboard.writeText(text).then(function () { var t = $('toast'); if (t) { t.textContent = 'Copied to clipboard'; t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 1800); } }); } catch (e) { /* ignore */ }
             };

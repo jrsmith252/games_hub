@@ -1,7 +1,7 @@
 {
-  "name": "Game Hub",
-  "short_name": "Game Hub",
-  "description": "14 relaxing puzzle, word and arcade games. No ads. Works offline.",
+  "name": "Kettle Break",
+  "short_name": "Kettle Break",
+  "description": "Calm daily puzzles, word games and card games for a tea break. No ads. Works offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

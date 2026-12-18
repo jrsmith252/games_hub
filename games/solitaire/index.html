@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Solitaire — Game Hub</title>
+    <title>Solitaire — Kettle Break</title>
     <link rel="stylesheet" href="../../shared/fonts.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -93,7 +93,7 @@
 </head>
 <body>
     <header class="top-bar">
-        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
         <div class="title-block"><div class="game-title" id="gameTitle">Solitaire</div><div class="sub" id="sub"></div></div>
         <div class="right-btns">
             <button class="icon-btn" id="statsBtn" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
@@ -156,7 +156,7 @@
         'use strict';
         var GAME_NAME = 'Solitaire';
         var E = window.Solitaire, S = window.HubStorage, $ = function (id) { return document.getElementById(id); };
-        document.body.classList.add('so'); document.title = GAME_NAME + ' — Game Hub';
+        document.body.classList.add('so'); document.title = GAME_NAME + ' — Kettle Break';
         var SUITS = ['♠︎', '♥︎', '♦︎', '♣︎'], SUIT_NAMES = ['spades', 'hearts', 'diamonds', 'clubs'];
         var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], RANK_NAMES = ['Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King'];
         function nameOf(c) { return RANK_NAMES[E.rank(c)] + ' of ' + SUIT_NAMES[E.suit(c)]; }

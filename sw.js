@@ -1,11 +1,11 @@
-/* Game Hub service worker: the whole app works offline, and opens instantly.
+/* Kettle Break service worker: the whole app works offline, and opens instantly.
 
    Pages and files are served straight from the copy saved on the phone. When a new version is published, the
    publish step writes a fingerprint of every file into FILES below (tools/stamp-sw.js), which changes this file, so
    the phone notices. The new worker then downloads only the files whose fingerprint changed, copies the rest from
    the old saved copy, and takes over. Changes show up from the next page opened.
    Without a stamp (testing on this computer), it stays out of the way and everything comes from the network. */
-const CACHE_VERSION = 'v1.62.0';   // kept for reference; the stamp is what tells phones there's an update
+const CACHE_VERSION = 'v1.63.0';   // kept for reference; the stamp is what tells phones there's an update
 const BUILD = 'unstamped';
 const FILES = {}; // filled in by tools/stamp-sw.js when publishing
 const CACHE = 'game-hub-' + BUILD;

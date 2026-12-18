@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Kindred — Game Hub</title>
+    <title>Kindred — Kettle Break</title>
     <link rel="stylesheet" href="../../shared/fonts.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -131,7 +131,7 @@
 </head>
 <body>
     <header class="top-bar">
-        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
         <div class="title-block">
             <div class="game-title" id="gameTitle">Kindred</div>
             <button class="level-btn" id="levelBtn" aria-label="Choose level">Level 1</button>
@@ -229,7 +229,7 @@
         var GROUP_COLOURS = ['#f7d774', '#a8dba8', '#9cc9f0', '#d3b4f0', '#f5a9a0', '#f8c291', '#8fd9cf', '#e6b8d6'];
         var CAP = 18;   // bubbles in the jar at once (more fall in as groups are found)
         document.body.classList.add('kin');
-        document.title = GAME_NAME + ' — Game Hub';
+        document.title = GAME_NAME + ' — Kettle Break';
 
         var progress = S.getObject(KEY_PROGRESS, { level: 1 }, { level: S.isPosInt });
         var stars = (function () { var out = {}; try { var o = JSON.parse(S.getString(KEY_STARS, '{}')); if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (/^\d+$/.test(k) && [1, 2, 3].indexOf(o[k]) !== -1) out[k] = o[k]; }); } catch (e) { /* ignore */ } return out; })();
