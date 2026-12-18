@@ -337,7 +337,7 @@
         function saveState() {
             if (pz && pz.daily) {
                 if (pz.daily !== dayNum()) return;
-                var d = dstore(); d.levels[pz.dlevel] = { v: 1, marks: marks, ax: autoX, hints: 0, solved: solved, t: Math.round(elapsed) };
+                var d = dstore(); d.levels[pz.dlevel] = { v: 1, sig: pz.sol.join(''), marks: marks, ax: autoX, hints: 0, solved: solved, t: Math.round(elapsed) };
                 S.setString(HubDaily.key('kingdoms_daily'), JSON.stringify(d)); return;
             }
             S.setString(KEY_STATE, JSON.stringify({ v: 1, level: levelNo, marks: marks, ax: autoX, hints: hintsUsed, solved: solved, t: Math.round(elapsed) }));
@@ -345,7 +345,7 @@
         function loadState(n) {
             try {
                 var o = pz.daily ? dstore().levels[pz.dlevel] : JSON.parse(S.getString(KEY_STATE, 'null'));
-                if (!o || o.v !== 1 || (!pz.daily && o.level !== n) || !Array.isArray(o.marks) || o.marks.length !== pz.N * pz.N) return false;
+                if (!o || o.v !== 1 || (!pz.daily && o.level !== n) || (pz.daily && o.sig && o.sig !== pz.sol.join('')) || !Array.isArray(o.marks) || o.marks.length !== pz.N * pz.N) return false;
                 if (o.marks.some(function (m) { return m !== 0 && m !== 1 && m !== 2; })) return false;
                 marks = o.marks; autoX = o.ax && typeof o.ax === 'object' ? o.ax : {};
                 hintsUsed = Math.min(MAX_HINTS, Math.max(0, o.hints | 0)); solved = !!o.solved; elapsed = Math.max(0, +o.t || 0);
