@@ -314,9 +314,9 @@
 
     // ---------- the daily puzzles ----------
     // Three a day, the same for everyone, from their own seeds (never the same as a practice level). Day 1 is
-    // 11 December 2026 (the page works out the day from HubDaily). Easy: 6x6 with the simpler deductions; medium: 7x7
-    // needing the harder steps; hard: 9x9 needing the harder steps. tools/check-winnable.js checks two years ahead.
-    var DAILY = { easy: { N: 6, want: { max: 2, min: 2 }, salt: 101 }, medium: { N: 7, want: { max: 3, min: 3 }, salt: 211 }, hard: { N: 9, want: { max: 3, min: 3 }, salt: 307 } };
+    // 11 December 2026 (the page works out the day from HubDaily). Easy: 6x6 with the simpler deductions; medium: 8x8,
+    // longer but still no 'what if' steps; hard: 9x9 needing at least one 'what if' step (level 3). tools/check-winnable.js checks two years ahead.
+    var DAILY = { easy: { N: 6, want: { max: 2, min: 2 }, salt: 101 }, medium: { N: 8, want: { max: 2, min: 2 }, salt: 211 }, hard: { N: 9, want: { max: 3, min: 3 }, salt: 307 } };
     var dcache = {};
     function dailyPuzzle(day, lv) {
         var k = day + lv; if (dcache[k]) return dcache[k];
