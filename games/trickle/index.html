@@ -654,9 +654,11 @@
         function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, ms || 1800); }
 
         window.TrickleView = { puzzle: function () { return P; }, placed: function () { return placed; }, num: function () { return num; } };
-        if (mode === 'daily') level = firstDaily();
+        if (mode === 'daily') level = LV.indexOf(HubDaily.levelAsked()) >= 0 ? HubDaily.levelAsked() : firstDaily();   // a calendar link names its level
         load(false);
         if (!S.getFlag('trickle_seen')) { drawHelpPic(); drawSound(); open('helpM'); }
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('trickle', function () { return level; });
     })();
     </script>
 </body>

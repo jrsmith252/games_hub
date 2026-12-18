@@ -304,6 +304,8 @@
         if (!S.getFlag('tripeaks_seen')) { S.setFlag('tripeaks_seen', true); syncMenu(); CK.open('menuModal'); }
         window.__tp = function () { return { g: g, score: score, chain: chain, finished: finished }; };
         window.__act = act;
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('tripeaks', function () { return ''; });
     })();
     </script>
 </body>

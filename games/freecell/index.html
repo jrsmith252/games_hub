@@ -314,6 +314,8 @@
         if (!S.getFlag('freecell_seen')) { S.setFlag('freecell_seen', true); syncMenu(); CK.open('menuModal'); }
         window.__fc = function () { return { g: g, moves: moves, finished: finished }; };
         window.__act = act;
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('freecell', function () { return ''; });
     })();
     </script>
 </body>

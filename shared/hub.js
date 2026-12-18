@@ -124,7 +124,84 @@
             while (l[key(d)] === 1 && d >= first()) { cur++; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); }
             return { current: cur, best: best, played: Object.keys(l).length, won: won.length };
         }
+        // ---------- a daily game's own calendar: the days you won or lost, at the level you're playing ----------
+        // A game registers with HubDaily.calendar(game, getLevel); a "Your calendar" button then appears in its
+        // statistics window. getLevel() gives the level shown ('' for games with one daily). Tapping a day plays it.
+        var MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        function calendar(game, getLevel) {
+            var css = document.createElement('style');
+            css.textContent = '.hcal-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 10px; border-radius: 12px; border: 1px solid rgba(120,120,140,0.35); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }' +
+                '.hcal-btn svg, .hcal svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }' +
+                '.hcal-bg { position: fixed; inset: 0; z-index: 9000; background: rgba(10,15,26,0.6); display: none; align-items: center; justify-content: center; padding: max(12px, calc(env(safe-area-inset-top) + 8px)) 12px max(12px, calc(env(safe-area-inset-bottom) + 8px)); }' +
+                '.hcal-bg.on { display: flex; }' +
+                '.hcal { position: relative; width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto; background: #fffdf8; color: #1f2a37; border-radius: 18px; padding: 20px 16px 16px; font-family: inherit; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }' +
+                '.hcal h2 { margin: 0 44px 2px 4px; font-size: 1.3rem; } .hcal .sub { margin: 0 0 10px 4px; color: #5b6472; font-size: 0.9rem; }' +
+                '.hcal .x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(0,0,0,0.06); color: inherit; font-size: 1.1rem; cursor: pointer; }' +
+                '.hcal .mon { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; } .hcal .mon b { font-size: 1.02rem; }' +
+                '.hcal .mon button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid #d8d2c4; background: #fff; color: inherit; font-size: 1.2rem; cursor: pointer; } .hcal .mon button:disabled { opacity: 0.3; cursor: default; }' +
+                '.hcal .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; } .hcal .wd { text-align: center; font-size: 0.72rem; font-weight: 700; color: #5b6472; }' +
+                '.hcal .d { position: relative; aspect-ratio: 1; min-height: 38px; border-radius: 10px; border: 1px solid #ddd6c6; background: #fff; color: #1f2a37; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none; }' +
+                '.hcal .d.off { background: none; border-color: transparent; color: #c9c3b6; } .hcal .d.today { border: 2px solid #5b5fe6; }' +
+                '.hcal .d.won { background: #2e8b57; border-color: #2e8b57; color: #fff; } .hcal .d.lost { background: #fde2e1; border-color: #e5484d; color: #a3171c; }' +
+                '.hcal .d .m { position: absolute; top: 1px; right: 4px; font-size: 0.62rem; line-height: 1.2; }' +
+                '.hcal .key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 2px 2px; font-size: 0.78rem; color: #5b6472; } .hcal .key i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 5px; vertical-align: -1px; }' +
+                '.hcal .sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; text-align: center; } .hcal .sum div { background: #f4efe4; border-radius: 12px; padding: 8px 4px; font-size: 1.2rem; font-weight: 800; } .hcal .sum small { display: block; font-size: 0.7rem; font-weight: 500; color: #5b6472; }';
+            document.head.appendChild(css);
+            var bg = null, month = null, back = null, lv = '';
+            function open() {
+                lv = getLevel() || ''; back = document.activeElement;
+                month = new Date(date().getFullYear(), date().getMonth(), 1);
+                if (!bg) {
+                    bg = document.createElement('div'); bg.className = 'hcal-bg'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'hcalTitle');
+                    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+                    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bg.classList.contains('on')) { e.stopPropagation(); close(); } }, true);
+                    document.body.appendChild(bg);
+                }
+                draw(); bg.classList.add('on'); bg.querySelector('.x').focus();
+            }
+            function close() { bg.classList.remove('on'); if (back && back.focus) back.focus(); }
+            function link(d) {
+                var today = d.getTime() === midnight(new Date()).getTime();
+                return location.pathname + '?mode=daily' + (today ? '' : '&date=' + key(d)) + (lv ? '&level=' + lv : '');
+            }
+            function draw() {
+                var t = midnight(new Date()), f = first(), y = month.getFullYear(), m = month.getMonth(), lead = (new Date(y, m, 1).getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
+                var canBack = new Date(y, m, 0) >= new Date(f.getFullYear(), f.getMonth(), 1), canNext = new Date(y, m + 1, 1) <= t, k = streak(game, lv), L = (readLog()[game] || {})[lv] || {};
+                var h = '<button class="x" aria-label="Close">✕</button><h2 id="hcalTitle">Your calendar</h2><p class="sub">' + (lv ? (NAMES[lv] || lv) + ' · ' : '') + 'tap a day to play it</p>' +
+                    '<div class="mon"><button class="pv" aria-label="Previous month"' + (canBack ? '' : ' disabled') + '>‹</button><b>' + MONTHS_LONG[m] + ' ' + y + '</b><button class="nx" aria-label="Next month"' + (canNext ? '' : ' disabled') + '>›</button></div><div class="grid">' +
+                    ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (w) { return '<span class="wd" aria-hidden="true">' + w + '</span>'; }).join('');
+                for (var i = 0; i < lead; i++) h += '<span></span>';
+                for (var dd = 1; dd <= dim; dd++) {
+                    var d = new Date(y, m, dd), ok = d >= f && d <= t, isT = d.getTime() === t.getTime(), r = L[key(d)];
+                    if (!ok) { h += '<span class="d off" aria-hidden="true">' + dd + '</span>'; continue; }
+                    var cls = r === 1 ? ' won' : r === 0 ? ' lost' : '', say = r === 1 ? 'won' : r === 0 ? 'lost' : 'not played';
+                    h += '<a class="d' + cls + (isT ? ' today' : '') + '" href="' + link(d) + '" aria-label="' + dd + ' ' + MONTHS_LONG[m] + (isT ? ', today' : '') + ', ' + say + '">' + dd +
+                        (r === 1 ? '<span class="m" aria-hidden="true">✓</span>' : r === 0 ? '<span class="m" aria-hidden="true">✗</span>' : '') + '</a>';
+                }
+                h += '</div><div class="key" aria-hidden="true"><span><i style="background:#2e8b57"></i>Won</span><span><i style="background:#fde2e1;border:1px solid #e5484d"></i>Lost</span><span><i style="border:2px solid #5b5fe6"></i>Today</span></div>' +
+                    '<div class="sum"><div>' + k.won + '<small>Won</small></div><div>' + k.current + '<small>Streak</small></div><div>' + k.best + '<small>Longest</small></div></div>';
+                bg.innerHTML = '<div class="hcal">' + h + '</div>';
+                bg.querySelector('.x').onclick = close;
+                bg.querySelector('.pv').onclick = function () { month = new Date(y, m - 1, 1); draw(); var b = bg.querySelector('.pv'); (b.disabled ? bg.querySelector('.nx') : b).focus(); };
+                bg.querySelector('.nx').onclick = function () { month = new Date(y, m + 1, 1); draw(); var b = bg.querySelector('.nx'); (b.disabled ? bg.querySelector('.pv') : b).focus(); };
+            }
+            // the button, added to the game's statistics window
+            function addButton() {
+                var m = document.getElementById('statsModal') || document.getElementById('statsM'); if (!m) return;
+                var box = m.querySelector('.modal') || m.firstElementChild; if (!box || box.querySelector('.hcal-btn')) return;
+                var b = document.createElement('button'); b.type = 'button'; b.className = 'hcal-btn';
+                b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Your calendar';
+                b.addEventListener('click', open);
+                var last = box.querySelector('.btn:last-of-type, #statsClose, .modal-close');
+                if (last && last.parentNode === box) box.insertBefore(b, last); else box.appendChild(b);
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton); else addButton();
+            return { open: open };
+        }
+        // the level a calendar link asked for (?level=), if any
+        function levelAsked() { try { return new URLSearchParams(location.search).get('level'); } catch (e) { return null; } }
         window.HubDaily = {
+            calendar: calendar, levelAsked: levelAsked,
             LAUNCH: LAUNCH, LEVELS: LEVELS, NAMES: NAMES, levels: function (g) { return LEVELS[g] || ['']; },
             date: date, isArchive: isArchive, first: first, num: num, title: title, tag: tag, short: short, dateKey: key, parse: parse,
             key: function (k) { return isArchive() ? k + '@archive' : k; },   // storage for an archive play, apart from today's
@@ -265,7 +342,7 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.63.0';
+    window.HUB_VERSION = '1.64.0';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
