@@ -297,6 +297,8 @@
         if (!S.getFlag('pyramid_seen')) { S.setFlag('pyramid_seen', true); syncMenu(); CK.open('menuModal'); }
         window.__py = function () { return { g: g, moves: moves, finished: finished, sel: sel }; };
         window.__act = act;
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('pyramid', function () { return ''; });
     })();
     </script>
 </body>

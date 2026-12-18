@@ -758,11 +758,13 @@
         if (window.HubNoSwipeBack) window.HubNoSwipeBack(document.querySelector('main'), { onBlocked: function () { toast('Tap ‹ at the top left to leave the game', 2200); } });
 
         // the daily always opens at the first level not done today, so easy first each new day
-        if (mode === 'daily') level = firstDaily(); void openDaily;
+        if (mode === 'daily') level = LEVELS.indexOf(HubDaily.levelAsked()) >= 0 ? HubDaily.levelAsked() : firstDaily(); void openDaily;   // a calendar link names its level
         load();
         if (!S.getFlag('spoton_seen')) { S.setFlag('spoton_seen', true); $('mistakeToggle').checked = showBad; open('helpModal'); }
         window.__so = function () { return { P: P, placed: placed, done: done, hints: hints, mode: mode, level: level }; };
         window.__place = place;
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('spot-on', function () { return level; });
     })();
     </script>
 </body>

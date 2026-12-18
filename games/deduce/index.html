@@ -823,6 +823,8 @@
         if (solved) { renderControls(); }
         if (!S.getFlag(KEY_SEEN)) openModal('helpModal');
         window.__case = function () { return { pz: pz, K: K, daily: daily, solved: solved }; };   // read by the automated play-tests
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('deduce', function () { return ''; });
     })();
     </script>
 </body>

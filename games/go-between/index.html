@@ -514,6 +514,8 @@
         if (!S.getFlag(KEY_SEEN)) openModal('helpModal');
         window.__gb = function () { return { P: P, entry: entry, solved: solved, sel: sel, pos: pos, hints: hints, done: done, mysterySolved: mysterySolved, mode: mode, result: result }; };
         window.__gbDaily = dailyPuzzle;
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('go-between', function () { return ''; });
     })();
     </script>
 </body>

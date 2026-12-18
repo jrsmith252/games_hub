@@ -95,7 +95,7 @@
 
         // the daily deal (../cards/daily.js): same for everyone, proved winnable
         var D = window.CardDaily('spider', 'Spider', [{ id: '1', name: '1 suit', short: '1-suit' }, { id: '2', name: '2 suits', short: '2-suit', btn: '2' }]);
-        D.legacy = '2'; D.level = D.firstLevel();   // before levels, the daily was 2 suits
+        D.legacy = '2'; D.level = ['1', '2'].indexOf(HubDaily.levelAsked()) >= 0 ? HubDaily.levelAsked() : D.firstLevel();   // a calendar link names its level   // before levels, the daily was 2 suits
         var suits = +S.getString('spider_suits', '1'); if ([1, 2, 4].indexOf(suits) < 0) suits = 1;
         var four = CK.fourColour('spider_four');
         function nameOf(c) { return CK.name(E.rank(c), E.suit(g, c)); }
@@ -367,6 +367,8 @@
         if (!S.getFlag('spider_seen')) { S.setFlag('spider_seen', true); syncMenu(); CK.open('menuModal'); }
         window.__sp = function () { return { g: g, moves: moves, finished: finished }; };
         window.__act = act;
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('spider', function () { return D.level; });
     })();
     </script>
 </body>

@@ -642,6 +642,8 @@
         drawBoards();
         if (!S.getFlag('fourfold_seen')) openModal('helpModal');
         window.__four = function () { return { game: game, cur: cur, sel: sel, mode: mode, today: today }; };   // read by the automated play-tests
+        // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        HubDaily.calendar('fourfold', function () { return ''; });
     })();
     </script>
 </body>
