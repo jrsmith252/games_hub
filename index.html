@@ -111,6 +111,35 @@
         .sheet-bg.on { display: block; }
         .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 210; max-width: 640px; margin: 0 auto; background: var(--bg-raised); border-radius: 22px 22px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform 0.25s ease-out; max-height: 88vh; overflow-y: auto; }
         .sheet.on { transform: none; }
+        /* the daily archive: pick a game, then a day on the calendar */
+        .arch-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 4px 0 8px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); font: inherit; font-weight: 700; cursor: pointer; }
+        .arch-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+        .arch h2 { font-family: 'Fraunces', serif; font-size: 1.35rem; margin-bottom: 10px; }
+        .arch .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px; scrollbar-width: none; }
+        .arch .chips::-webkit-scrollbar { display: none; }
+        .arch .chip { flex: none; display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); border-radius: 999px; padding: 0 12px 0 6px; min-height: 40px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+        .arch .chip i { width: 28px; height: 28px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 0.95rem; }
+        .arch .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+        .arch .mon { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 8px; }
+        .arch .mon b { font-size: 1.05rem; }
+        .arch .mon button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); font-size: 1.2rem; cursor: pointer; }
+        .arch .mon button:disabled { opacity: 0.3; cursor: default; }
+        .arch .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .arch .wd { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); padding-bottom: 2px; }
+        .arch .day { position: relative; aspect-ratio: 1; min-height: 40px; border-radius: 11px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+        .arch .day.off { background: none; border-color: transparent; color: rgba(255,255,255,0.18); cursor: default; }
+        .arch .day.today { border: 2px solid var(--accent); }
+        .arch .day.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+        .arch .day.part { background: rgba(76,175,122,0.22); border-color: var(--ok); }
+        .arch .day.lost { background: rgba(255,92,138,0.16); border-color: rgba(255,92,138,0.5); }
+        .arch .day small { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 0.6rem; line-height: 1; }
+        .arch .key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 4px; font-size: 0.78rem; color: var(--text-secondary); }
+        .arch .key span { display: inline-flex; align-items: center; gap: 5px; }
+        .arch .key i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+        .arch .streaks { margin-top: 8px; display: grid; gap: 6px; }
+        .arch .streaks div { display: flex; justify-content: space-between; gap: 10px; background: var(--bg-card); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; }
+        .arch .streaks b { font-weight: 700; }
+        .arch .streaks span { color: var(--text-secondary); }
         .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.2); margin: 0 auto 14px; }
         .sheet .hd { display: flex; gap: 16px; align-items: center; }
         .sheet .ic { width: 84px; height: 84px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; flex: none; box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
@@ -148,7 +177,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.61.1"></script>
+    <script src="catalogue.js?v=1.62.0"></script>
 </head>
 <body>
     <div class="app">
@@ -197,11 +226,12 @@
             <div class="sec">
                 <div class="dsum" id="dsum"></div>
                 <div id="dailyList"></div>
-                <p class="hint" style="margin-top:6px">New puzzles every day at midnight, the same for everyone. Share your results with friends from inside each game.</p>
+                <button class="arch-btn" id="archBtn"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Play past days</button>
+                <p class="hint" style="margin-top:6px">New puzzles every day at midnight, the same for everyone. Missed one? Play it from past days: archive days count towards your streaks. Share your results with friends from inside each game.</p>
             </div>
         </section>
 
-        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.61.1</footer>
+        <footer class="footer"><a href="privacy.html">Privacy &amp; statistics</a> · v1.62.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -421,12 +451,67 @@
             var mine = p && p.n ? 'Played ' + p.n + ' time' + (p.n === 1 ? '' : 's') + ' · last ' + ago(p.last).toLowerCase() + (w ? ' · up to ' + w : '') : w ? 'You\'re up to ' + w : 'You haven\'t played this one yet.';
             $('shBody').innerHTML = '<div class="hd"><span class="ic" style="background:' + g.bg + '">' + g.icon + '</span><div><h2 id="shName">' + esc(g.name) + '</h2><div class="cat">' + CATNAME[g.cat] + ' game' + (NEWSET[slug] ? ' · New' : '') + '</div><div class="tags">' + g.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div></div></div>' +
                 '<p class="about">' + esc(g.about) + '</p><p class="mine">' + esc(mine) + '</p>' +
-                (g.daily ? '<a class="btn" href="' + g.daily + '">Play today\'s challenge</a><a class="btn ghost" href="' + url(g) + '">Play</a>' : '<a class="btn" href="' + url(g) + '">Play</a>') +
+                (g.daily ? '<a class="btn" href="' + g.daily + '">Play today\'s challenge</a><button class="btn ghost" id="pastBtn">Play past days</button><a class="btn ghost" href="' + url(g) + '">Play</a>' : '<a class="btn" href="' + url(g) + '">Play</a>') +
                 '<button class="btn ghost' + (fav ? ' faved' : '') + '" id="favBtn" aria-pressed="' + fav + '">' + (fav ? '♥ In your favourites' : '♡ Favourite') + '</button>';
             $('sheetBg').classList.add('on'); $('sheet').classList.add('on');
             setTimeout(function () { var b = $('shBody').querySelector('.btn'); if (b) b.focus({ preventScroll: true }); }, 50);
+            if ($('pastBtn')) $('pastBtn').addEventListener('click', function () { openArchive(slug); });
             $('favBtn').addEventListener('click', function () { var on = toggleFav(slug); this.classList.toggle('faved', on); this.setAttribute('aria-pressed', on); this.textContent = on ? '♥ In your favourites' : '♡ Favourite'; });
         }
+        // ---------- the daily archive ----------
+        // A month calendar per daily game: tap a day to play that day's puzzles. Days are marked from the shared log
+        // (HubDaily in shared/hub.js): all levels solved, some solved, or tried and not solved. Streaks count archive days.
+        var archGame = null, archMonth = null;
+        var WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        function dailyGames() {
+            var f = favs(), list = GAMES.filter(function (g) { return g.daily; });
+            return list.map(function (g, i) { return { g: g, i: i }; }).sort(function (a, b) { return ((f.indexOf(a.g.slug) >= 0 ? 0 : 2) + (a.g.featured ? 0 : 1)) - ((f.indexOf(b.g.slug) >= 0 ? 0 : 2) + (b.g.featured ? 0 : 1)) || a.i - b.i; }).map(function (x) { return x.g; });
+        }
+        function dayState(slug, d) {
+            var L = HubDaily.levels(slug), won = 0, tried = 0;
+            L.forEach(function (lv) { var r = HubDaily.result(slug, lv, d); if (r !== null) tried++; if (r) won++; });
+            return { won: won, tried: tried, all: L.length };
+        }
+        function openArchive(slug) {
+            if (sheetSlug !== 'archive') lastFocus = document.activeElement;
+            sheetSlug = 'archive'; archGame = slug || (dailyGames()[0] || {}).slug;
+            var now = new Date(); archMonth = archMonth || new Date(now.getFullYear(), now.getMonth(), 1);
+            drawArchive();
+            $('sheetBg').classList.add('on'); $('sheet').classList.add('on');
+            setTimeout(function () { var b = $('shBody').querySelector('.chip[aria-pressed="true"]'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ inline: 'center', block: 'nearest' }); } }, 50);
+        }
+        function drawArchive() {
+            var g = BY[archGame], today = new Date(), t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()), first = HubDaily.first();
+            var y = archMonth.getFullYear(), m = archMonth.getMonth(), start = new Date(y, m, 1), lead = (start.getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
+            var canBack = new Date(y, m, 0) >= new Date(first.getFullYear(), first.getMonth(), 1), canNext = new Date(y, m + 1, 1) <= t0;
+            var h = '<div class="arch"><h2 id="shName">Past days</h2><div class="chips" role="group" aria-label="Game">' + dailyGames().map(function (x) {
+                return '<button class="chip" data-arch="' + x.slug + '" aria-pressed="' + (x.slug === archGame) + '"><i style="background:' + x.bg + '" aria-hidden="true">' + x.icon + '</i>' + esc(x.name) + '</button>';
+            }).join('') + '</div>';
+            h += '<div class="mon"><button id="archPrev" aria-label="Previous month"' + (canBack ? '' : ' disabled') + '>‹</button><b>' + MONTH[m] + ' ' + y + '</b><button id="archNext" aria-label="Next month"' + (canNext ? '' : ' disabled') + '>›</button></div>';
+            h += '<div class="cal">' + WD.map(function (w) { return '<span class="wd" aria-hidden="true">' + w + '</span>'; }).join('');
+            for (var i = 0; i < lead; i++) h += '<span></span>';
+            for (var dd = 1; dd <= dim; dd++) {
+                var d = new Date(y, m, dd), playable = d >= first && d <= t0, isToday = d.getTime() === t0.getTime();
+                if (!playable) { h += '<span class="day off" aria-hidden="true">' + dd + '</span>'; continue; }
+                var st = dayState(archGame, d), cls = st.won === st.all ? 'done' : st.won ? 'part' : st.tried ? 'lost' : '';
+                var say = st.won === st.all ? 'solved' : st.won ? st.won + ' of ' + st.all + ' solved' : st.tried ? 'not solved' : 'not played';
+                var href = isToday ? g.daily : HubDaily.url(g.daily, d);
+                h += '<a class="day ' + cls + (isToday ? ' today' : '') + '" href="' + href + '" aria-label="' + dd + ' ' + MONTH[m] + (isToday ? ', today' : '') + ', ' + say + '">' + dd + (st.all > 1 && st.won && st.won < st.all ? '<small aria-hidden="true">' + st.won + '/' + st.all + '</small>' : '') + '</a>';
+            }
+            h += '</div><div class="key" aria-hidden="true"><span><i style="background:var(--ok)"></i>Solved</span>' + (HubDaily.levels(archGame).length > 1 ? '<span><i style="background:rgba(76,175,122,0.35);border:1px solid var(--ok)"></i>Some solved</span>' : '') +
+                '<span><i style="background:rgba(255,92,138,0.3)"></i>Not solved</span><span><i style="border:2px solid var(--accent)"></i>Today</span></div>';
+            h += '<div class="streaks">' + HubDaily.levels(archGame).map(function (lv) {
+                var k = HubDaily.streak(archGame, lv);
+                return '<div><b>' + (lv ? HubDaily.NAMES[lv] || lv : 'Streak') + '</b><span>' + k.current + ' day' + (k.current === 1 ? '' : 's') + ' now · longest ' + k.best + '</span></div>';
+            }).join('') + '</div></div>';
+            $('shBody').innerHTML = h;
+            var row = $('shBody').querySelector('.chips'), sel = row.querySelector('.chip[aria-pressed="true"]');
+            if (sel) row.scrollLeft = sel.offsetLeft - (row.clientWidth - sel.offsetWidth) / 2;   // keep the chosen game in view
+            $('archPrev').addEventListener('click', function () { archMonth = new Date(y, m - 1, 1); drawArchive(); $('archPrev').focus(); });
+            $('archNext').addEventListener('click', function () { archMonth = new Date(y, m + 1, 1); drawArchive(); var b = $('archNext'); (b.disabled ? $('archPrev') : b).focus(); });
+            Array.prototype.forEach.call($('shBody').querySelectorAll('.chip'), function (c) { c.addEventListener('click', function () { archGame = c.dataset.arch; drawArchive(); var nb = $('shBody').querySelector('.chip[data-arch="' + archGame + '"]'); if (nb) nb.focus({ preventScroll: true }); }); });
+        }
+        $('archBtn').addEventListener('click', function () { openArchive(); });
         function closeSheet() { $('sheet').classList.remove('on'); $('sheetBg').classList.remove('on'); sheetSlug = null; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); }
         $('sheetBg').addEventListener('click', closeSheet);
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheetSlug) closeSheet(); });

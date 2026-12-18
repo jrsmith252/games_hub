@@ -226,7 +226,7 @@
         try { var qm = new URLSearchParams(location.search).get('mode'); if (qm === 'daily' || qm === 'practice') { mode = qm; S.setString('spoton_mode', qm); openDaily = qm === 'daily'; } } catch (e) { /* ignore */ }
         var level = S.getString('spoton_level', 'easy'); if (LEVELS.indexOf(level) < 0) level = 'easy';
         var showBad = S.getString('spoton_mistakes', 'true') !== 'false';
-        var today = Math.max(1, E.dayNumber());
+        var today = Math.max(1, E.dayNumber(HubDaily.date()));
         var P = null, pid = '', placed = [], trayRot = [], trayOrder = [], history = [], hints = 0, elapsed = 0, done = false, sel = -1;
         var colourOf = [];
         // a clock that only runs while you're looking at an unfinished puzzle
@@ -487,9 +487,9 @@
             var how = 'Solved in ' + fmt(elapsed) + '. ';
             if (mode === 'practice') return how + 'Tap below for another ' + LNAME[level] + ' puzzle.';
             var left = LEVELS.filter(function (lv) { return !dailyRecord(lv); }).length;
-            return how + (left ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
+            return how + (HubDaily.isArchive() ? (left ? 'Try the other difficulties for ' + HubDaily.short() + '.' : 'That\'s all three for ' + HubDaily.short() + '!') : left ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
         }
-        function sub() { if (!P) return; $('sub').textContent = (mode === 'daily' ? 'Daily #' + today + ' · ' + LNAME[level] : 'Practice · ' + LNAME[level] + ' #' + num) + ' · ' + fmt(elapsed); }
+        function sub() { if (!P) return; $('sub').textContent = (mode === 'daily' ? HubDaily.title() + ' · ' + LNAME[level] : 'Practice · ' + LNAME[level] + ' #' + num) + ' · ' + fmt(elapsed); }
 
         // ---------- changing the board ----------
         function snapshot() { return { placed: placed.map(function (p) { return p ? { a: p.a, r: p.r } : null; }), trayRot: trayRot.slice() }; }
@@ -642,7 +642,7 @@
         function pulse(d) { setTimeout(function () { var el = document.querySelector('.board .dom[data-d="' + d + '"]'); if (el) el.classList.add('hint'); }, 30); }
 
         // ---------- winning ----------
-        function dailyRecord(lv) { var rec = getJSON('spoton_daily', {}); return rec.day === today && rec.levels && rec.levels[lv] ? rec.levels[lv] : null; }
+        function dailyRecord(lv) { var rec = getJSON(HubDaily.key('spoton_daily'), {}); return rec.day === today && rec.levels && rec.levels[lv] ? rec.levels[lv] : null; }
         function stats() {
             var o = getJSON('spoton_stats', {}); ['daily', 'practice'].forEach(function (m) { o[m] = o[m] || {}; LEVELS.forEach(function (lv) { var s = o[m][lv] = o[m][lv] || {}; ['solved', 'streak', 'best', 'fastest', 'last', 'nohint', 'gaveup', 'quit'].forEach(function (k) { if (typeof s[k] !== 'number') s[k] = 0; }); if (s.gaveup) { s.quit += s.gaveup; s.gaveup = 0; } }); });
             // a daily started (a first move made) but not solved by the end of its day counts as unfinished
@@ -652,7 +652,7 @@
             return o;
         }
         function markStarted() {
-            if (mode !== 'daily' || done || dailyRecord(level)) return;
+            if (mode !== 'daily' || done || dailyRecord(level) || HubDaily.isArchive()) return;   // an archive day can't be missed: come back any time
             var o = stats(), d = o.daily[level]; if (d.pending === today) return;
             d.pending = today; setJSON('spoton_stats', o);
         }
@@ -675,9 +675,10 @@
             if (!st.fastest || elapsed < st.fastest) st.fastest = elapsed;
             if (mode === 'daily') {
                 st.pending = 0;
+                HubDaily.log('spot-on', level, true);   // the archive and streaks (shared/hub.js)
                 st.streak = st.last === today - 1 ? st.streak + 1 : st.last === today ? st.streak : 1; st.last = today; st.best = Math.max(st.best, st.streak);
-                var rec = getJSON('spoton_daily', {}); if (rec.day !== today) rec = { day: today, levels: {} };
-                rec.levels[level] = { time: elapsed, hints: hints, placed: placed, code: code0 }; setJSON('spoton_daily', rec);
+                var rec = getJSON(HubDaily.key('spoton_daily'), {}); if (rec.day !== today) rec = { day: today, levels: {} };
+                rec.levels[level] = { time: elapsed, hints: hints, placed: placed, code: code0 }; setJSON(HubDaily.key('spoton_daily'), rec);
             }
             setJSON('spoton_stats', o);
             render();
@@ -705,7 +706,7 @@
         }
         function share() {
             var lines = LEVELS.map(function (lv) { var r = dailyRecord(lv); return (lv === 'easy' ? '🟢' : lv === 'medium' ? '🟡' : '🔴') + ' ' + LNAME[lv] + ' ' + (r ? fmt(r.time) + ' ✓' : '–'); });
-            var text = 'Spot On #' + today + '\n' + lines.join('\n') + '\n' + LINK;
+            var text = 'Spot On ' + HubDaily.tag() + '\n' + lines.join('\n') + '\n' + LINK;
             if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
             try { navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); }
         }
@@ -737,7 +738,7 @@
             $('statsDaily').classList.toggle('on', statsView === 'daily'); $('statsPractice').classList.toggle('on', statsView === 'practice');
             $('statsBody').innerHTML = LEVELS.map(function (lv) {
                 var s = o[statsView][lv], row;
-                if (statsView === 'daily') { var dt = s.solved + (s.unfinished || 0); row = cell(s.solved, 'Solved') + cell(dt ? Math.round(100 * s.solved / dt) + '%' : '–', 'Success') + cell(s.streak + ' / ' + s.best, 'Streak / best') + cell(s.fastest ? fmt(s.fastest) : '–', 'Fastest'); }
+                if (statsView === 'daily') { var dt = s.solved + (s.unfinished || 0); row = cell(s.solved, 'Solved') + cell(dt ? Math.round(100 * s.solved / dt) + '%' : '–', 'Success') + cell(HubDaily.streak('spot-on', lv).current + ' / ' + HubDaily.streak('spot-on', lv).best, 'Streak / longest') + cell(s.fastest ? fmt(s.fastest) : '–', 'Fastest'); }
                 else { var tried = s.solved + s.quit; row = cell(s.solved, 'Solved') + cell(tried ? Math.round(100 * s.solved / tried) + '%' : '–', 'Success') + cell(s.quit, 'Quit') + cell(s.fastest ? fmt(s.fastest) : '–', 'Fastest'); }
                 return '<h3>' + LNAME[lv] + '</h3><div class="stats">' + row + '</div>';
             }).join('') + '<p style="text-align:center;font-size:0.8rem;color:var(--ink-soft);margin-top:8px">' + (statsView === 'practice' ? 'Success counts puzzles solved out of those solved or quit.' : 'Success counts dailies solved out of those started. One left unfinished at midnight counts as missed.') + '</p>';
@@ -753,7 +754,7 @@
         function refit() { clearTimeout(rt); rt = setTimeout(function () { if (!P || drag) return; fit(); }, 120); }
         window.addEventListener('resize', refit);
         try { new ResizeObserver(refit).observe($('stage')); } catch (e) { /* ignore */ }
-        document.addEventListener('visibilitychange', function () { if (document.hidden) saveProgress(); else { var d = Math.max(1, E.dayNumber()); if (d !== today) { today = d; if (mode === 'daily') load(); } } });
+        document.addEventListener('visibilitychange', function () { if (document.hidden) saveProgress(); else { var d = Math.max(1, E.dayNumber(HubDaily.date())); if (d !== today) { today = d; if (mode === 'daily') load(); } } });
         if (window.HubNoSwipeBack) window.HubNoSwipeBack(document.querySelector('main'), { onBlocked: function () { toast('Tap ‹ at the top left to leave the game', 2200); } });
 
         // the daily always opens at the first level not done today, so easy first each new day

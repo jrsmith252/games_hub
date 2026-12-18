@@ -278,12 +278,12 @@
             if (!st.fastest || clock.elapsed < st.fastest) st.fastest = clock.elapsed; if (!st.fewest || moves < st.fewest) st.fewest = moves;
             CK.saveStats(D.statsKey(), o); S.setString(D.stateKey(), 'null');
             $('winText').textContent = 'Won in ' + CK.fmt(clock.elapsed) + ' and ' + moves + ' moves.';
-            $('winStats').innerHTML = CK.statRow(st);
+            $('winStats').innerHTML = CK.statRow(D.fix(st));
             CK.buzz(50); CK.confetti(); setTimeout(function () { CK.open('winModal'); }, 900);
         }
 
         // ---------- menus ----------
-        function openStats() { var st = stats().all; $('statsBody').innerHTML = '<div class="stats">' + CK.statRow(st) + '</div><p style="margin:8px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; CK.open('statsModal'); }
+        function openStats() { var st = D.fix(stats().all); $('statsBody').innerHTML = '<div class="stats">' + CK.statRow(st) + '</div><p style="margin:8px 0 0;font-size:0.85rem">Best streak ' + st.best + (st.fewest ? ' · fewest moves ' + st.fewest : '') + '</p>'; CK.open('statsModal'); }
         function syncMenu() { $('winToggle').checked = winnable; $('autoToggle').checked = auto; $('fourToggle').checked = four; }
         $('menuBtn').addEventListener('click', function () { syncMenu(); CK.open('menuModal'); });
         $('statsBtn').addEventListener('click', openStats);

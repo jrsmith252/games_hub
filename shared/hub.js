@@ -55,6 +55,66 @@
     HubStorage.isNonNegInt = function (v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0; };
     window.HubStorage = HubStorage;
 
+    // ---------- the daily challenges: which day is being played, the archive, and streaks ----------
+    // Daily #1 is launch day, 1 January 2027. A game page opened with ?date=YYYY-MM-DD plays that day's puzzles (the
+    // archive) instead of today's; the games ask HubDaily.date() rather than the clock, so a date's puzzle is the same
+    // whenever it's played. Archive plays save apart from today's (HubDaily.key). Every finished daily is logged here
+    // per game and level (hub_daily_log), and streaks come from that log, so archive days count too:
+    //   current streak: consecutive days done, up to today (or to yesterday while today is still to play);
+    //   longest streak: the most consecutive days done at any time.
+    // Before launch the days from 11 Dec 2026 can be played as a preview.
+    (function () {
+        var LAUNCH = new Date(2027, 0, 1), PREVIEW_FROM = new Date(2026, 11, 11);
+        // each daily game's levels, as logged (one '' level for games with a single daily)
+        var LEVELS = { trickle: ['easy', 'medium', 'hard'], 'spot-on': ['easy', 'medium', 'hard'], crackword: ['4', '5', '6'], spider: ['1', '2'] };
+        var NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard', 4: '4 letters', 5: '5 letters', 6: '6 letters', 1: '1 suit', 2: '2 suits' };
+        function midnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+        function key(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+        function parse(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+        function days(a, b) { return Math.round((midnight(b) - midnight(a)) / 86400000); }
+        function first() { var now = midnight(new Date()); return now < LAUNCH ? PREVIEW_FROM : LAUNCH; }
+        var asked = null; try { asked = parse(new URLSearchParams(location.search).get('date')); } catch (e) { /* ignore */ }
+        function date() {   // the day being played: a valid archive date, else today
+            var now = midnight(new Date());
+            return asked && asked >= first() && asked < now ? new Date(asked) : now;
+        }
+        function isArchive() { return date() < midnight(new Date()); }
+        function num(d) { return days(LAUNCH, d || date()) + 1; }
+        var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        function short(d) { d = d || date(); return d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+        // "Daily #5", "Archive #3 · 3 Jan", or before launch "Preview 18 Dec"
+        function title(d) {
+            d = d || date(); var n = num(d), arch = d < midnight(new Date());
+            if (n < 1) return 'Preview ' + short(d);
+            return (arch ? 'Archive #' + n + ' · ' + short(d) : 'Daily #' + n);
+        }
+        function tag(d) { var n = num(d); return n < 1 ? short(d) : '#' + n; }   // for share text
+        function readLog() { try { var o = JSON.parse(HubStorage.getString('hub_daily_log', '{}')); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+        // a finished daily: won (true) or not (false). The first result for a day stands, except a later win
+        // replaces a loss only if the loss was never recorded as final (it always is), so: first result stands.
+        function log(game, level, won, d) {
+            var o = readLog(), g = o[game] = o[game] || {}, l = g[level || ''] = g[level || ''] || {}, k = key(d || date());
+            if (l[k] === undefined) { l[k] = won ? 1 : 0; HubStorage.setString('hub_daily_log', JSON.stringify(o)); }
+        }
+        function result(game, level, d) { var l = (readLog()[game] || {})[level || ''] || {}; var v = l[key(d || date())]; return v === undefined ? null : !!v; }
+        function streak(game, level) {
+            var l = (readLog()[game] || {})[level || ''] || {}, won = Object.keys(l).filter(function (k) { return l[k] === 1; }).sort();
+            var best = 0, run = 0, prev = null;
+            won.forEach(function (k) { var d = parse(k); run = prev && days(prev, d) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+            var now = midnight(new Date()), cur = 0, d = l[key(now)] === 1 ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+            while (l[key(d)] === 1 && d >= first()) { cur++; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); }
+            return { current: cur, best: best, played: Object.keys(l).length, won: won.length };
+        }
+        window.HubDaily = {
+            LAUNCH: LAUNCH, LEVELS: LEVELS, NAMES: NAMES, levels: function (g) { return LEVELS[g] || ['']; },
+            date: date, isArchive: isArchive, first: first, num: num, title: title, tag: tag, short: short, dateKey: key, parse: parse,
+            key: function (k) { return isArchive() ? k + '@archive' : k; },   // storage for an archive play, apart from today's
+            log: log, result: result, streak: streak, readLog: readLog,
+            // the link for a game's daily on a given date
+            url: function (dailyUrl, d) { return dailyUrl + (dailyUrl.indexOf('?') < 0 ? '?' : '&') + 'date=' + key(d); }
+        };
+    })();
+
     // Edge to edge (viewport-fit=cover) only on iPhone and iPad, where the safe-area insets keep things clear of the
     // notch and home bar. Newer Android draws such pages behind its navigation bar without always saying how tall it
     // is, which hid the bottom row of keyboards, so there the page stays inside the system bars.
@@ -186,7 +246,7 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.61.1';
+    window.HUB_VERSION = '1.62.0';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });

@@ -160,7 +160,7 @@
         function getJSON(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
         function setJSON(k, v) { S.setString(k, JSON.stringify(v)); }
         var LV = ['easy', 'medium', 'hard'], LNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-        var today = Math.max(1, T.dayNumber()), DAILY_POOL = 120;
+        var today = Math.max(1, T.dayNumber(HubDaily.date())), DAILY_POOL = 120;
         // Dailies before day DAILY_FROM came from the stored bank; from then on they're made from the day's number
         // (numbered 100000 + day, so a saved daily never mixes them up). Practice uses the bank, then carries on with
         // puzzles made on the phone (numbered past the bank).
@@ -193,7 +193,7 @@
         function over() { return won || failed; }
         function poursLeft() { return mode === 'daily' ? MAX_POURS - pours.length : Infinity; }
 
-        function dailyStore() { var d = getJSON('trickle_daily', null); if (!d || d.day !== today) d = { day: today, levels: {} }; return d; }
+        function dailyStore() { var d = getJSON(HubDaily.key('trickle_daily'), null); if (!d || d.day !== today) d = { day: today, levels: {} }; return d; }
         function curKey() { return mode === 'daily' ? 'd' : 'p'; }
         // what's saved for the puzzle you're on: { num, placed, pours, hints, won }
         function loadRec() {
@@ -202,7 +202,7 @@
         }
         function saveRec() {
             var rec = { num: num, placed: placed, pours: pours, hints: hints, won: won, failed: failed };
-            if (mode === 'daily') { var d = dailyStore(); d.levels[level] = rec; setJSON('trickle_daily', d); }
+            if (mode === 'daily') { var d = dailyStore(); d.levels[level] = rec; setJSON(HubDaily.key('trickle_daily'), d); }
             else setJSON('trickle_cur_' + level, rec);
         }
         function solvedPractice(lv) { return getJSON('trickle_psolved_' + lv, {}); }
@@ -244,7 +244,7 @@
                 b.classList.toggle('on', l === level);
                 b.innerHTML = LNAME[l] + (done ? (rl.won ? ' <span class="tick" aria-label="solved">✓</span>' : ' <span class="tick" style="color:var(--high)" aria-label="not solved">✗</span>') : '');
             });
-            $('sub').textContent = mode === 'daily' ? 'Daily #' + today + ' · ' + LNAME[level] : 'Practice · ' + LNAME[level] + ' #' + num;
+            $('sub').textContent = mode === 'daily' ? HubDaily.title() + ' · ' + LNAME[level] : 'Practice · ' + LNAME[level] + ' #' + num;
             $('quitBtn').style.display = mode === 'practice' ? '' : 'none';
         }
         $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || pouring || b.dataset.m === mode) return; mode = b.dataset.m; if (mode === 'daily') level = firstDaily(); load(false); });
@@ -532,6 +532,7 @@
         function finish() {
             var st = stats(), n = pours.length;
             if (mode === 'daily') {
+                HubDaily.log('trickle', level, won);   // the archive and streaks (shared/hub.js)
                 var d = st.daily[level];
                 if (d.last !== today) {
                     d.last = today;
@@ -553,7 +554,7 @@
             var d = dailyStore(), left = LV.filter(function (l) { return !(d.levels[l] && (d.levels[l].won || d.levels[l].failed)); });
             if (mode === 'daily') {
                 var nx = left[0];
-                $('dText').textContent = (failed ? 'The gardens didn\'t get it this time: the board now shows one way to do it. ' : '') + (left.length ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
+                $('dText').textContent = (failed ? 'The gardens didn\'t get it this time: the board now shows one way to do it. ' : '') + (HubDaily.isArchive() ? (left.length ? 'Try the other difficulties for ' + HubDaily.short() + ', or practice mode.' : 'That\'s all three for ' + HubDaily.short() + '!') : left.length ? 'Try the other difficulties, or practice mode. New daily puzzles tomorrow.' : 'That\'s all three for today! Come back tomorrow for new puzzles, or try practice mode.');
                 $('dNext').textContent = nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
                 $('dNext').onclick = function () { if (nx) level = nx; else mode = 'practice'; load(false); };
                 $('dShare').style.display = ''; $('dAlt').hidden = true;
@@ -573,7 +574,7 @@
         }
         function emojiRow(row) { return row.split('').map(function (ch) { return { g: '🟩', y: '🟨', r: '🟥', h: '🏠' }[ch]; }).join(''); }
         $('dShare').onclick = function () {
-            var n = pours.length, head = mode === 'daily' ? 'Trickle #' + today + ' · ' + LNAME[level] : 'Trickle ' + LNAME[level] + ' #' + num;
+            var n = pours.length, head = mode === 'daily' ? 'Trickle ' + HubDaily.tag() + ' · ' + LNAME[level] : 'Trickle ' + LNAME[level] + ' #' + num;
             var score = mode === 'daily' ? ' ' + (failed ? 'X' : n) + '/' + MAX_POURS : '';
             var text = head + score + ' 💧\n' + pours.map(emojiRow).join('\n') + '\n' + (failed ? 'Out of pours' : n === 1 ? 'First pour!' : 'Solved in ' + n + ' pours');
             var url = location.origin + location.pathname + '?mode=' + mode;
@@ -592,7 +593,7 @@
             if (statMode === 'daily') {
                 var d = st.daily[statLv], rows = [1, 2, 3, 4, 5].concat(d.dist[6] ? [6] : []).concat(['x']), max = 1, fin = d.won + (d.dist.x || 0);
                 rows.forEach(function (k) { max = Math.max(max, d.dist[k] || 0); });
-                h = '<div class="stats"><div>' + fin + '<small>Played</small></div><div>' + (fin ? Math.round(d.won / fin * 100) : 0) + '%<small>Solved</small></div><div>' + d.streak + '<small>Streak</small></div><div>' + d.best + '<small>Best streak</small></div></div><div class="dist">';
+                h = '<div class="stats"><div>' + fin + '<small>Played</small></div><div>' + (fin ? Math.round(d.won / fin * 100) : 0) + '%<small>Solved</small></div><div>' + HubDaily.streak('trickle', statLv).current + '<small>Streak</small></div><div>' + HubDaily.streak('trickle', statLv).best + '<small>Longest streak</small></div></div><div class="dist">';
                 rows.forEach(function (k) { var v = d.dist[k] || 0; h += '<div><span>' + (k === 'x' ? '✗' : k === 6 ? '6+' : k) + '</span><i style="width:' + Math.max(8, v / max * 85) + '%' + (k === 'x' ? ';background:var(--high)' : '') + '">' + v + '</i></div>'; });
                 h += '</div><p>Pours it took to solve each daily puzzle (✗: ran out of pours).</p>';
             } else {

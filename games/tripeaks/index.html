@@ -254,7 +254,7 @@
             CK.saveStats(D.statsKey(), o); S.setString(D.stateKey(), 'null');
             $('endTitle').textContent = 'You cleared the peaks!';
             $('endText').textContent = 'Score ' + score + ' in ' + CK.fmt(clock.elapsed) + '. Longest chain ' + bestChain + (g.stock.length ? ', with ' + g.stock.length + ' deck cards to spare.' : '.');
-            $('endStats').innerHTML = CK.statRow(st); $('endStats').style.display = ''; $('endUndo').style.display = 'none';
+            $('endStats').innerHTML = CK.statRow(D.fix(st)); $('endStats').style.display = ''; $('endUndo').style.display = 'none';
             CK.buzz(50); CK.confetti(); setTimeout(function () { CK.open('endModal'); }, 700);
         }
         function stuckEnd() {
@@ -268,7 +268,7 @@
         // ---------- menus ----------
         function openStats() {
             var o = stats();
-            $('statsBody').innerHTML = [['classic', 'Classic'], ['open', 'All cards face up']].map(function (mm) { var st = o[mm[0]]; return '<h3>' + mm[1] + '</h3><div class="stats">' + CK.statRow(st) + '</div><p style="margin:6px 0 0;font-size:0.85rem">Best score ' + st.top + ' · longest chain ' + st.fewest + ' · best streak ' + st.best + '</p>'; }).join('');
+            $('statsBody').innerHTML = [['classic', 'Classic'], ['open', 'All cards face up']].map(function (mm) { var st = D.fix(o[mm[0]]); return '<h3>' + mm[1] + '</h3><div class="stats">' + CK.statRow(st) + '</div><p style="margin:6px 0 0;font-size:0.85rem">Best score ' + st.top + ' · longest chain ' + st.fewest + ' · best streak ' + st.best + '</p>'; }).join('');
             CK.open('statsModal');
         }
         function syncMenu() { $('winToggle').checked = winnable; $('openToggle').checked = open; $('fourToggle').checked = four; }

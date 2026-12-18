@@ -7,7 +7,7 @@
 (function () {
     'use strict';
     var S = window.HubStorage, EPOCH = new Date(2026, 11, 11);
-    function dayNo() { var d = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - EPOCH) / 86400000) + 1; }
+    function dayNo() { var d = window.HubDaily ? HubDaily.date() : new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return Math.round((a - EPOCH) / 86400000) + 1; }
     function $(id) { return document.getElementById(id); }
     function fmt(ms) { var t = Math.floor(ms / 1000), m = Math.floor(t / 60); t %= 60; return m + ':' + (t < 10 ? '0' : '') + t; }
     function untilMidnight() { var d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), min = Math.max(1, Math.round((m - d) / 60000)); return (min >= 60 ? Math.floor(min / 60) + 'h ' : '') + (min % 60) + 'm'; }
@@ -17,10 +17,10 @@
         var D = { today: dayNo() };
         D.on = q === 'daily' ? true : q === 'free' ? false : S.getString(game + '_mode', 'free') === 'daily';
         D.levels = levels || [];   // [{ id: '1', name: '1 suit' }, ...]
-        D.stateKey = function () { return game + (D.on ? '_dstate' + (D.levels.length ? '_' + D.level : '') : '_state'); };
+        D.stateKey = function () { return D.on ? HubDaily.key(game + '_dstate' + (D.levels.length ? '_' + D.level : '')) : game + '_state'; };
         D.statsKey = function () { return game + (D.on ? '_dstats' : '_stats'); };
         D.seed = function () { var L = (window.CARD_DAILY || {})[game]; return L && L.length ? L[(D.today - 1) % L.length] : 1; };
-        function recAll() { var o = null; try { o = JSON.parse(S.getString(game + '_dailyrec', 'null')); } catch (e) { /* ignore */ } return o && o.day === D.today ? o : null; }
+        function recAll() { var o = null; try { o = JSON.parse(S.getString(HubDaily.key(game + '_dailyrec'), 'null')); } catch (e) { /* ignore */ } return o && o.day === D.today ? o : null; }
         // today's win: at this level (or the given one) when the daily has levels
         D.rec = function (lv) {
             var o = recAll(); if (!o) return null;
@@ -36,7 +36,7 @@
         D.setLevel = function (id) { D.level = id; D.paint(); D.winNote(); };
         D.set = function (on) { D.on = on; S.setString(game + '_mode', on ? 'daily' : 'free'); if (on && D.levels.length) D.level = D.firstLevel(); D.paint(); D.winNote(); };
         // every daily deal is winnable, so the daily's header line doesn't need to say so
-        D.sub = function (el) { if (D.on && el) el.textContent = 'Daily #' + D.today + ' · ' + el.textContent.replace(/^(Winnable|Random) deal · /, '').replace(/ · (winnable|random deal)/, ''); };
+        D.sub = function (el) { if (D.on && el) el.textContent = HubDaily.title() + ' · ' + el.textContent.replace(/^(Winnable|Random) deal · /, '').replace(/ · (winnable|random deal)/, ''); };
 
         // a Daily | Practice switch under the header, as in the other daily games; New deal only in practice
         var css = document.createElement('style');
@@ -83,10 +83,11 @@
         // a win in the daily: record it (the first one counts), and say so in the win pop-up
         D.markWon = function (ms, moves) {
             if (!D.on) return setTimeout(D.winNote, 0);
+            HubDaily.log(game, D.levels.length ? D.level : '', true);   // the archive and streaks (shared/hub.js)
             var win = { day: D.today, won: true, time: ms, moves: moves };
             if (D.levels.length) {
-                if (!D.rec()) { var o = recAll() || { day: D.today }; if (!o.levels) { var old = o.won && D.legacy ? o : null; o = { day: D.today, levels: {} }; if (old) o.levels[D.legacy] = { day: old.day, won: true, time: old.time, moves: old.moves }; } o.levels[D.level] = win; S.setString(game + '_dailyrec', JSON.stringify(o)); }
-            } else if (!D.rec()) S.setString(game + '_dailyrec', JSON.stringify(win));
+                if (!D.rec()) { var o = recAll() || { day: D.today }; if (!o.levels) { var old = o.won && D.legacy ? o : null; o = { day: D.today, levels: {} }; if (old) o.levels[D.legacy] = { day: old.day, won: true, time: old.time, moves: old.moves }; } o.levels[D.level] = win; S.setString(HubDaily.key(game + '_dailyrec'), JSON.stringify(o)); }
+            } else if (!D.rec()) S.setString(HubDaily.key(game + '_dailyrec'), JSON.stringify(win));
             D.paint(); setTimeout(D.winNote, 0);
         };
         D.winNote = function () {
@@ -97,14 +98,22 @@
             var r = D.rec();
             if (!note) { note = document.createElement('div'); note.id = 'dailyNote'; note.className = 'daily-note'; first.parentNode.insertBefore(note, first); }
             var lvName = D.levels.length ? ' (' + D.levelName() + ')' : '', nx = D.nextLevel();
-            note.innerHTML = '<p><b>Daily #' + D.today + lvName + ' solved' + (r ? ' in ' + fmt(r.time) : '') + '.</b> ' + (nx ? 'The ' + D.levelShort(nx) + ' daily is next.' : 'A new deal in ' + untilMidnight() + '.') + '</p>' +
+            var ks = HubDaily.streak(game, D.levels.length ? D.level : '');
+            note.innerHTML = '<p><b>' + HubDaily.title() + lvName + ' solved' + (r ? ' in ' + fmt(r.time) : '') + '.</b> Day streak ' + ks.current + (ks.best > ks.current ? ' (longest ' + ks.best + ')' : '') + '. ' + (nx ? 'The ' + D.levelShort(nx) + ' daily is next.' : HubDaily.isArchive() ? '' : 'A new deal in ' + untilMidnight() + '.') + '</p>' +
                 '<button class="btn secondary" id="dailyShare">Share result</button>';
             $('dailyShare').onclick = function () {
-                var text = title + ' daily #' + D.today + lvName + ' ✓ ' + (r ? fmt(r.time) + ' · ' + r.moves + ' moves' : '') + '\n' + location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+                var text = title + ' daily ' + HubDaily.tag() + lvName + ' ✓ ' + (r ? fmt(r.time) + ' · ' + r.moves + ' moves' : '') + '\n' + location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
                 if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
                 try { navigator.clipboard.writeText(text).then(function () { var t = $('toast'); if (t) { t.textContent = 'Copied to clipboard'; t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 1800); } }); } catch (e) { /* ignore */ }
             };
             if (first) first.textContent = nx ? 'Play the ' + D.levelShort(nx) + ' daily' : 'Practise a new deal';
+        };
+        // in the daily, a stats row shows day streaks from the shared log (archive days count) instead of win runs
+        D.fix = function (st, lv) {
+            if (!D.on || !st) return st;
+            lv = lv !== undefined ? lv : D.levels.length ? D.level : '';
+            if (D.levels.length && !D.levels.some(function (l) { return l.id === lv; })) return st;
+            var k = HubDaily.streak(game, lv); return Object.assign({}, st, { streak: k.current, best: k.best });
         };
         // left open past midnight: move on to the new day's deal
         D.onNewDay = function (cb) {

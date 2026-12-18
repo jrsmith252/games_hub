@@ -277,7 +277,7 @@
         var mode = q.get('mode') === 'daily' || q.get('mode') === 'practice' ? q.get('mode') : S.getString('fourfold_mode', 'daily');
         if (mode !== 'daily' && mode !== 'practice') mode = 'daily';
         function dailyRec() {
-            var d = loadJSON('fourfold_daily', null), w = CD.fourfold(today);
+            var d = loadJSON(HubDaily.key('fourfold_daily'), null), w = CD.fourfold(today);
             return d && d.day === today && Array.isArray(d.answers) && d.answers.join() === w.join() && Array.isArray(d.guesses) && Array.isArray(d.solvedAt) ? d : null;
         }
         function dailyDone() { var r = dailyRec(); return !!(r && r.done); }
@@ -326,7 +326,7 @@
             clearCur();
         }
         function saveGame() {
-            if (game.day) { if (game.day === today) S.setString('fourfold_daily', JSON.stringify(game)); }
+            if (game.day) { if (game.day === today) S.setString(HubDaily.key('fourfold_daily'), JSON.stringify(game)); }
             else S.setString('fourfold_game', JSON.stringify(game));
         }
         function clearCur() { cur = []; for (var i = 0; i < LEN; i++) cur.push(''); sel = 0; }
@@ -406,7 +406,7 @@
             }
             paintKeys();
             var found = game.solvedAt.filter(function (x) { return x >= 0; }).length;
-            $('sub').textContent = (mode === 'daily' ? 'Daily #' + today + ' · ' : 'Practice · ') + (game.done ? (game.won ? 'All four solved' : found + ' of 4 found') : found + ' of 4 found · ' + (ROWS - game.guesses.length) + ' left');
+            $('sub').textContent = (mode === 'daily' ? HubDaily.title() + ' · ' : 'Practice · ') + (game.done ? (game.won ? 'All four solved' : found + ' of 4 found') : found + ' of 4 found · ' + (ROWS - game.guesses.length) + ' left');
             var st = stats();
             var rate = st.played ? Math.round(100 * st.won / st.played) + '%' : '–';
             $('tally').innerHTML = '<span aria-label="' + st.won + ' solved"><b class="ok">✓</b> ' + st.won + '</span><span aria-label="' + (st.played - st.won) + ' missed"><b class="no">✕</b> ' + (st.played - st.won) + '</span>' +
@@ -520,6 +520,7 @@
             var s = stats(), found = game.solvedAt.filter(function (x) { return x >= 0; }).length;
             s.played++; s.words = (s.words || 0) + found;
             if (game.day) {   // daily streak: days in a row with all four found
+                HubDaily.log('fourfold', '', game.won);   // the archive and streaks (shared/hub.js)
                 if (game.won) { s.won++; s.dist[game.guesses.length - MIN]++; s.streak = s.lastDaily === game.day - 1 ? s.streak + 1 : 1; s.best = Math.max(s.best, s.streak); s.lastDaily = game.day; }
                 else s.streak = 0;
             } else if (game.won) { s.won++; s.dist[game.guesses.length - MIN]++; s.streak++; s.best = Math.max(s.best, s.streak); }
@@ -551,7 +552,7 @@
         function openStats() {
             var s = stats();
             $('statsGrid').innerHTML = '<div>' + s.played + '<small>Played</small></div><div>' + (s.played ? Math.round(100 * s.won / s.played) : 0) + '<small>Win %</small></div>' +
-                '<div>' + (mode === 'daily' && (s.lastDaily || 0) < today - (dailyDone() ? 0 : 1) ? 0 : s.streak) + '<small>' + (mode === 'daily' ? 'Day streak' : 'Current streak') + '</small></div><div>' + s.best + '<small>Best streak</small></div>';
+                '<div>' + (mode === 'daily' ? HubDaily.streak('fourfold', '').current : s.streak) + '<small>' + (mode === 'daily' ? 'Day streak' : 'Current streak') + '</small></div><div>' + (mode === 'daily' ? HubDaily.streak('fourfold', '').best : s.best) + '<small>' + (mode === 'daily' ? 'Longest streak' : 'Best streak') + '</small></div>';
             var max = Math.max.apply(null, s.dist.concat([1])), html = '';
             s.dist.forEach(function (v, i) {
                 var now = game.done && game.won && game.guesses.length === i + MIN;
@@ -568,7 +569,7 @@
             $('endBtns').innerHTML = game.done ? '<div class="btnrow"><button class="btn" id="againBtn">' + esc(nextLabel()) + '</button><button class="btn secondary" id="shareBtn">Share</button></div>' +
                 (toDaily ? '<button class="btn secondary" id="toDaily">Play today\'s daily</button>' : '') : '';
             if ($('toDaily')) $('toDaily').addEventListener('click', function () { closeModal('statsModal'); setMode('daily'); });
-            $('nextDaily').textContent = mode === 'daily' && game.done ? 'New daily words in ' + untilMidnight() + '.' : '';
+            $('nextDaily').textContent = mode === 'daily' && game.done ? (HubDaily.isArchive() ? 'Done for ' + HubDaily.short() + '.' : 'New daily words in ' + untilMidnight() + '.') : '';
             if ($('shareBtn')) $('shareBtn').addEventListener('click', share);
             if ($('againBtn')) $('againBtn').addEventListener('click', nextGame);
             openModal('statsModal');
@@ -576,7 +577,7 @@
         function share() {
             var NUM = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
             var cell = function (b) { return solved(b) ? NUM[game.solvedAt[b] + 1] : '🟥'; };
-            var text = GAME_NAME + (game.day ? ' #' + game.day : '') + ' ' + (game.won ? game.guesses.length : 'X') + '/' + ROWS + '\n' + cell(0) + cell(1) + '\n' + cell(2) + cell(3);
+            var text = GAME_NAME + (game.day ? ' ' + HubDaily.tag() : '') + ' ' + (game.won ? game.guesses.length : 'X') + '/' + ROWS + '\n' + cell(0) + cell(1) + '\n' + cell(2) + cell(3);
             // a link to this game (its folder, so it works wherever the hub is hosted)
             var link = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
             text += '\n' + link;
