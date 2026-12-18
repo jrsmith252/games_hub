@@ -74,35 +74,6 @@ checks.fourfold = () => {
     report('fourfold', 'dailies 1-' + DAYS_AHEAD + ' (four different words)', ok, DAYS_AHEAD, bad.slice(0, 5).join(' '));
 };
 
-// Go-Between: the daily is built inside the page, so take that code from the page and run it as is, for every date.
-// Winnable: one clue per letter whose answer starts with that letter, all answers different, none of them the word.
-checks['go-between'] = () => {
-    require(G('crackword/words.js')); require(G('go-between/links.js'));
-    const html = fs.readFileSync(G('go-between/index.html'), 'utf8');
-    const a = html.indexOf('        var LINKS = window.GOBETWEEN_LINKS'), b = html.indexOf('        // A practice puzzle');
-    const S = { getString: () => '[]', setString: () => {} };
-    const make = new Function('window', 'S', 'loadJSON', html.slice(a, b) + '\nreturn { dailyPuzzle: dailyPuzzle, LINKS: LINKS, pool: pool, cluesFor: cluesFor, rng: rng, BY: BY };');
-    const P = make(window, S, () => []);
-    const okPuzzle = z => {
-        if (!z.word || !Array.isArray(z.clues) || z.clues.length !== z.word.length) return false;
-        const ans = z.clues.map(k => P.LINKS[k] && P.LINKS[k].answer);
-        return ans.every((x, i) => x && x[0] === z.word[i] && x !== z.word) && new Set(ans).size === ans.length;
-    };
-    let ok = 0, n = 0, bad = [];
-    const start = Date.UTC(2026, 10, 15);
-    for (let d = 0; d <= DAYS_AHEAD + 30; d++) {
-        const t = new Date(start + d * 86400000), ds = t.getUTCFullYear() + '-' + ('0' + (t.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + t.getUTCDate()).slice(-2);
-        n++; let z = null; try { z = P.dailyPuzzle(ds); } catch (e) { z = {}; }
-        if (okPuzzle(z)) ok++; else bad.push(ds + ':' + z.word);
-    }
-    report('go-between', 'dailies from 15 Nov 2026 (' + n + ' days)', ok, n, bad.slice(0, 5).join(' '));
-    // practice: every word in each pool, with a fixed shuffle
-    for (const len of [4, 5, 6]) {
-        const pool = P.pool(len); let ok2 = 0, bad2 = [];
-        pool.forEach((w, i) => { let z; try { z = { word: w, clues: P.cluesFor(w, P.rng(i + 1), P.BY) }; } catch (e) { z = {}; } if (okPuzzle(z)) ok2++; else bad2.push(w); });
-        report('go-between', len + '-letter practice words', ok2, pool.length, bad2.slice(0, 6).join(' '));
-    }
-};
 
 // Card dailies: every deal in games/cards/daily-deals.js re-proved with the game's own solver (they were proved when
 // made; this proves it again). Spider 2 suits: every checked deal in spider/deals.js, and the day's rearranged forms

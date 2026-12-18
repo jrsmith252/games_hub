@@ -196,4 +196,28 @@ No extra precache files.
  }
 ```
 
+## Go-Between (archived 18 December 2026)
+
+Go-Between (find the word that links each pair; the first letters spell a mystery word; 246 hand-written clues in `games/go-between/links.js`)
+
+No extra precache files.
+
+```json
+{
+  "slug": "go-between",
+  "name": "Go-Between",
+  "blurb": "Find the word that links each pair",
+  "about": "Find the word that links each pair, like Sunday and potatoes: roast. The first letters spell a mystery word. One daily puzzle, plus practice.",
+  "icon": "🔗",
+  "bg": "linear-gradient(135deg, #e9b949, #2c3e2d)",
+  "cat": "word",
+  "tags": [
+   "Words",
+   "Daily"
+  ],
+  "fresh": 11,
+  "daily": "games/go-between/index.html?mode=daily"
+ }
+```
+
 Games removed earlier (Grapevine, Wanderlings) were deleted rather than archived; they're in git history (before v1.47.0 and v1.47.1).
