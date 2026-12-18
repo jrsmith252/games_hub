@@ -54,7 +54,7 @@
             clearLink: function () { try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* ignore */ } },
             link: function (rec) {
                 var q = new URLSearchParams(); q.set('g', rec.id); if (rec.a) q.set('a', rec.a); if (rec.b) q.set('b', rec.b); q.set('m', rec.moves);
-                return location.origin + location.pathname + '?' + q.toString();
+                return (window.HubApp ? HubApp.publicUrl(location.pathname) : location.origin + location.pathname) + '?' + q.toString();
             },
             // the phone's share sheet where there is one, otherwise copy the link
             share: function (title, text, url) {

@@ -1,0 +1,23 @@
+{
+  "name": "kettle-break",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kettle Break: calm daily puzzles, word games and card games. The website, and the iPhone and Android apps (Capacitor).",
+  "scripts": {
+    "build:app": "node tools/build-app.js",
+    "sync": "node tools/build-app.js && npx cap sync",
+    "icons": "npx capacitor-assets generate --iconBackgroundColor '#2b2f77' --splashBackgroundColor '#0a0f1a'",
+    "ios": "node tools/build-app.js && npx cap sync ios && npx cap open ios",
+    "android": "node tools/build-app.js && npx cap sync android && npx cap open android",
+    "check": "node tools/check-winnable.js"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  }
+}

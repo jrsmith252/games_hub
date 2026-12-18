@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Fourfold — Game Hub</title>
+    <title>Fourfold — Kettle Break</title>
     <link rel="stylesheet" href="../../shared/fonts.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -178,7 +178,7 @@
 </head>
 <body>
     <header class="top-bar">
-        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
         <div class="title-block">
             <div class="game-title" id="gameTitle">Fourfold</div>
             <div class="sub" id="sub">4 words · 9 guesses</div>
@@ -263,7 +263,7 @@
         var $ = function (id) { return document.getElementById(id); };
         var N = 4, LEN = 5, ROWS = 9, MIN = 4;   // four boards, five letters, nine guesses; you can't solve four in fewer than four
         document.body.classList.add('ff');
-        document.title = GAME_NAME + ' — Game Hub';
+        document.title = GAME_NAME + ' — Kettle Break';
 
         // ---------- words (shared with Crackword) ----------
         var SP = window.CrackSpelling, ANSWERS, VALID;
@@ -579,7 +579,7 @@
             var cell = function (b) { return solved(b) ? NUM[game.solvedAt[b] + 1] : '🟥'; };
             var text = GAME_NAME + (game.day ? ' ' + HubDaily.tag() : '') + ' ' + (game.won ? game.guesses.length : 'X') + '/' + ROWS + '\n' + cell(0) + cell(1) + '\n' + cell(2) + cell(3);
             // a link to this game (its folder, so it works wherever the hub is hosted)
-            var link = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+            var link = HubApp.shareLink();
             text += '\n' + link;
             if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
             try { navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); }

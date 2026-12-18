@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Crackword — Game Hub</title>
+    <title>Crackword — Kettle Break</title>
     <link rel="stylesheet" href="../../shared/fonts.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -139,7 +139,7 @@
 </head>
 <body>
     <header class="top-bar">
-        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
         <div class="title-block">
             <div class="game-title" id="gameTitle">Crackword</div>
             <div class="sub" id="sub">5 letters</div>
@@ -234,7 +234,7 @@
         var $ = function (id) { return document.getElementById(id); };
         var ROWS = 6;
         document.body.classList.add('crack');
-        document.title = GAME_NAME + ' — Game Hub';
+        document.title = GAME_NAME + ' — Kettle Break';
 
         // ---------- words ----------
         var LISTS = {}, SP = window.CrackSpelling;
@@ -532,7 +532,7 @@
             var head = (game.day ? GAME_NAME + ' ' + HubDaily.tag() + ' · ' + len + ' letters ' : GAME_NAME + ' (' + len + ' letters) ') + (game.won ? game.guesses.length : 'X') + '/' + ROWS + (hard ? '*' : '');
             var text = head + '\n' + game.results.map(function (r) { return r.map(function (x) { return sq[x]; }).join(''); }).join('\n');
             // a link to this game (its folder, so it works wherever the hub is hosted)
-            var link = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+            var link = HubApp.shareLink();
             text += '\n' + link;
             if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
             try { navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); }

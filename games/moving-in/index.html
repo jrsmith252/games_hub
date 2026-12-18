@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Moving In — Game Hub</title>
+    <title>Moving In — Kettle Break</title>
     <link rel="stylesheet" href="../../shared/fonts.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -69,7 +69,7 @@
 </head>
 <body>
     <header class="top-bar">
-        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
         <div class="title-block">
             <div class="game-title" id="gameTitle">Moving In</div>
             <button class="level-btn" id="levelBtn" aria-label="Choose level">Level 1</button>
@@ -147,7 +147,7 @@
         var M = window.MovingIn, S = window.HubStorage, $ = function (id) { return document.getElementById(id); };
         var KEY_PROGRESS = 'movingin_progress', KEY_DONE = 'movingin_done', KEY_STATE = 'movingin_state', KEY_SEEN = 'movingin_seen';
         var DIRS = M.DIRS, NS = 'http://www.w3.org/2000/svg';
-        document.body.classList.add('mi'); document.title = GAME_NAME + ' — Game Hub';
+        document.body.classList.add('mi'); document.title = GAME_NAME + ' — Kettle Break';
 
         var progress = S.getObject(KEY_PROGRESS, { level: 1 }, { level: S.isPosInt });
         var doneLv = (function () { try { var o = JSON.parse(S.getString(KEY_DONE, '{}')); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();

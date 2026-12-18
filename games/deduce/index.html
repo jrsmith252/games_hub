@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Deduce: Logic Grids — Game Hub</title>
+    <title>Deduce: Logic Grids — Kettle Break</title>
     <link rel="stylesheet" href="../../shared/fonts.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -236,7 +236,7 @@
 </head>
 <body>
     <header class="top-bar">
-        <a href="../../index.html" class="icon-btn" aria-label="Back to Game Hub">
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break">
             <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
         </a>
         <div class="title-block">
@@ -366,7 +366,7 @@
         var TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L20 7"/></svg>';
 
         document.body.classList.add('deduce');
-        document.title = GAME_NAME + ' — Game Hub';
+        document.title = GAME_NAME + ' — Kettle Break';
         $('gameTitle').textContent = SHORT_NAME;
 
         // ---------- saved data ----------
@@ -751,7 +751,7 @@
         function share() {
             var o = dailySaved(), s = (o && o.stars) || starsFor(), str = '★★★☆☆☆'.slice(3 - s, 6 - s);
             var text = SHORT_NAME + ' daily ' + HubDaily.tag() + (pz.weekend ? ' (weekend)' : '') + ' ' + str + '\n' + (s === 3 ? 'No hints needed' : hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's')) +
-                '\n' + location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+                '\n' + HubApp.shareLink();
             if (navigator.share) { navigator.share({ text: text }).catch(function () { /* cancelled */ }); return; }
             try { navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); }, function () { toast('Couldn\'t copy'); }); } catch (e) { toast('Couldn\'t copy'); }
         }

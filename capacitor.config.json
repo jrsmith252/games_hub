@@ -1,0 +1,26 @@
+{
+  "appId": "uk.jrsmith.kettlebreak",
+  "appName": "Kettle Break",
+  "webDir": "www",
+  "backgroundColor": "#0a0f1a",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#0a0f1a"
+  },
+  "android": {
+    "backgroundColor": "#0a0f1a"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#0a0f1a",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "overlaysWebView": true
+    }
+  }
+}

@@ -1,4 +1,4 @@
-/* Shared helpers for all Game Hub pages. Plain script (no modules) so it works
+/* Shared helpers for all Kettle Break pages. Plain script (no modules) so it works
    from file://, GitHub Pages and inside a native WebView. */
 (function () {
     'use strict';
@@ -54,6 +54,25 @@
     HubStorage.isPosInt = function (v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 1; };
     HubStorage.isNonNegInt = function (v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0; };
     window.HubStorage = HubStorage;
+
+    // ---------- running as the phone app (Capacitor) or as the website ----------
+    // In the app, pages load from the app itself (capacitor://localhost on iPhone, https://localhost on Android), so
+    // links to share must point at the public website instead, and the offline service worker isn't needed.
+    var PUBLIC_SITE = 'https://jrsmith252.github.io/games_hub/';
+    window.HubApp = (function () {
+        var cap = window.Capacitor, native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+        var platform = native && cap.getPlatform ? cap.getPlatform() : 'web';
+        // the website address for a page of this app (the same page on the public site when in the app)
+        function publicUrl(pathname) {
+            pathname = pathname || location.pathname;
+            if (!native) return location.origin + pathname;
+            var m = /games\/[^\/]+\/(index\.html)?$/.exec(pathname);
+            return PUBLIC_SITE + (m ? m[0] : '');
+        }
+        // the link to put in a shared result: this game's page, without any query or file name
+        function shareLink() { return publicUrl(location.pathname).replace(/index\.html$/, ''); }
+        return { native: native, platform: platform, site: PUBLIC_SITE, publicUrl: publicUrl, shareLink: shareLink };
+    })();
 
     // ---------- the daily challenges: which day is being played, the archive, and streaks ----------
     // Daily #1 is launch day, 1 January 2027. A game page opened with ?date=YYYY-MM-DD plays that day's puzzles (the
@@ -246,14 +265,14 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.62.0';
+    window.HUB_VERSION = '1.63.0';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
     }
     function statsOn() { return HubStorage.getString('hub_stats_off', '') !== 'true'; }
     // only the real site (and the app) report; tests on this computer and copies opened from files don't
-    function statsLive() { return /^https:$/.test(location.protocol) && !/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname); }
+    function statsLive() { return HubApp.native || (/^https:$/.test(location.protocol) && !/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)); }
     function anonId() { var id = HubStorage.getString('hub_anon_id', ''); if (!id) { id = uuid(); HubStorage.setString('hub_anon_id', id); } return id; }
     function readQ() { try { var q = JSON.parse(HubStorage.getString('hub_stats_q', '[]')); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
     function writeQ(q) { HubStorage.setString('hub_stats_q', JSON.stringify(q.slice(-400))); }
@@ -291,6 +310,7 @@
             if (!statsOn()) return;
             var p = { distinct_id: anonId(), $process_person_profile: false, $geoip_disable: true, $ip: null,
                 app_version: window.HUB_VERSION, platform: platform, tester: HubStorage.getString('hub_tester', '') === 'true' };
+            p.platform = HubApp.platform;   // web, ios or android
             for (var k in (props || {})) p[k] = props[k];
             var q = readQ(); q.push({ event: event, uuid: uuid(), timestamp: new Date().toISOString(), properties: p }); writeQ(q);
         },
@@ -327,7 +347,7 @@
     setTimeout(flush, 1500);
 
     // ---- Register service worker (PWA / offline). Safe no-op where unsupported or on file:// ----
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !HubApp.native) {
         window.addEventListener('load', function () {
             var base = (document.querySelector('meta[name="hub-root"]') || {}).content || './';
             navigator.serviceWorker.register(base + 'sw.js').catch(function () { /* ignore */ });
