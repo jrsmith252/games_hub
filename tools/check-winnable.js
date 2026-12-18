@@ -154,6 +154,11 @@ checks.balance = () => {
 };
 checks.kingdoms = () => {
     const E = require(G('kingdoms/engine.js'));
+    for (const lv of ['easy', 'medium', 'hard']) {
+        let ok = 0, bad = [];
+        for (let d = 1; d <= DAYS_AHEAD; d++) { const pz = E.dailyPuzzle(d, lv); if (pz && E.solveHuman(pz, 99).solved) ok++; else bad.push(d); }
+        report('kingdoms', lv + ' dailies 1-' + DAYS_AHEAD, ok, DAYS_AHEAD, bad.slice(0, 6).join(' '));
+    }
     const [r, t] = timed(() => { let ok = 0, bad = []; for (let n = 1; n <= LEVELS; n++) { const pz = E.generate(n); if (pz && E.solveHuman(pz, 99).solved) ok++; else bad.push(n); } return [ok, bad]; });
     report('kingdoms', 'levels 1-' + LEVELS, r[0], LEVELS, r[1].slice(0, 8).join(' ') + ' ' + t);
 };
