@@ -407,18 +407,6 @@ window.HUB_GAMES = [
   ]
  },
  {
-  "slug": "connect-four",
-  "name": "Four in a Row",
-  "blurb": "Get four in a row vs AI",
-  "about": "Drop counters to get four in a row before the computer does.",
-  "icon": "🔴",
-  "bg": "linear-gradient(135deg, #ef4444, #eab308)",
-  "cat": "board",
-  "tags": [
-   "3 Difficulties"
-  ]
- },
- {
   "slug": "snake",
   "name": "Snake",
   "blurb": "Eat food, grow longer",
