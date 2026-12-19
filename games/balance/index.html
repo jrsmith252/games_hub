@@ -90,6 +90,21 @@
         .level-cell small { font-size: 0.6rem; color: #d97706; letter-spacing: 1px; min-height: 0.8em; }
         .level-cell.current { border: 2px solid var(--deep); }
         .level-cell.tough { background: #fbf3dc; }
+        .right-btns { display: flex; gap: 6px; }
+        div.level-btn { cursor: default; display: flex; align-items: center; justify-content: center; }
+        /* Daily | Practice, and Easy | Medium | Hard */
+        .mode-row { flex: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 8px 10px 0; }
+        .seg { display: inline-flex; background: rgba(26,43,36,0.08); border-radius: 12px; padding: 3px; }
+        .seg button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.88rem; color: var(--ink-soft); padding: 0 14px; min-height: 36px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+        .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+        .seg[hidden], .ctrl[hidden] { display: none !important; }
+        .ctrl.sure { background: #b42318; border-color: #b42318; color: #fff; }
+        .st-tabs { margin-bottom: 12px; }
+        .st-lv { margin: 12px 0 6px; font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
+        .st-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .st-grid div { background: rgba(26,43,36,0.06); border-radius: 12px; padding: 8px 2px; font-size: 1.1rem; font-weight: 800; color: var(--ink); }
+        .st-grid small { display: block; font-size: 0.66rem; font-weight: 500; color: var(--ink-soft); line-height: 1.2; margin-top: 2px; }
+        .modal .st-note { font-size: 0.8rem; margin: 10px 0 0; }
         .win-icon { width: 64px; height: 64px; margin: 0 auto 4px; display: block; }
         .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; white-space: nowrap; z-index: 40; }
         .toast.show { opacity: 1; }
@@ -113,10 +128,17 @@
         <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
         <div class="title-block">
             <div class="game-title" id="gameTitle">Leaf &amp; Drop</div>
-            <button class="level-btn" id="levelBtn" aria-label="Choose level">Level 1</button>
+            <div class="level-btn" id="levelBtn">Daily</div>
         </div>
-        <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg></button>
+        <div class="right-btns">
+            <button class="icon-btn" id="statsBtn" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+            <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg></button>
+        </div>
     </header>
+    <div class="mode-row">
+        <div class="seg" id="modeSeg" role="group" aria-label="Mode"><button data-m="daily">Daily</button><button data-m="practice">Practice</button></div>
+        <div class="seg" id="lvSeg" role="group" aria-label="Difficulty"><button data-lv="easy">Easy</button><button data-lv="medium">Medium</button><button data-lv="hard">Hard</button></div>
+    </div>
 
     <main>
         <p class="goal" id="goal"></p>
@@ -128,6 +150,7 @@
         <div class="row">
             <button class="ctrl" id="undoBtn" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
             <button class="ctrl primary" id="hintBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg>Hint <small id="hintLeft">2 left</small></button>
+            <button class="ctrl" id="newBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="newLabel">New</span></button>
             <button class="ctrl" id="clearBtn"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Clear</button>
         </div>
     </div>
@@ -144,9 +167,9 @@
                 <li><b>No more than two</b> of the same next to each other, across or down.</li>
                 <li>Squares joined by <b>=</b> are the same. Squares joined by <b>×</b> are different.</li>
                 <li>Tap a square for a leaf, again for a drop, again to clear it. Shaded squares are given and can't change.</li>
-                <li>Every level has exactly one answer, and you can always reach it by reasoning. You never need to guess. Anything breaking a rule turns <b>red</b>.</li>
+                <li>Every puzzle has exactly one answer, and you can always reach it by reasoning. You never need to guess. Anything breaking a rule turns <b>red</b>.</li>
             </ol>
-            <p>Stuck? <b>Hint</b> points out a wrong square or explains the next step. You get <b>2 hints</b> per level: no hints for 3 stars, one for 2 stars, two for 1 star. Undo and Clear are free.</p>
+            <p><b>Daily</b>: Easy, Medium and Hard puzzles every day, the same for everyone, with no hints. Solve them any time that day. <b>Practice</b>: endless new puzzles at the difficulty you pick, with <b>2 hints</b> each. A hint points out a wrong square or explains the next step.</p>
             <button class="btn" id="helpClose">Let's play</button>
         </div>
     </div>
@@ -157,8 +180,18 @@
             <h2 id="winTitle">Perfectly balanced!</h2>
             <div class="stars" id="winStars"></div>
             <p id="winText"></p>
-            <button class="btn" id="nextBtn">Next level</button>
-            <button class="btn secondary" id="replayBtn">Replay for 3 stars</button>
+            <button class="btn" id="nextBtn">Next puzzle</button>
+            <button class="btn secondary" id="replayBtn">Close</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+        <div class="modal">
+            <button class="modal-x" id="statsX" aria-label="Close">✕</button>
+            <h2 id="statsTitle">Statistics</h2>
+            <div class="seg st-tabs" role="group" aria-label="Which statistics"><button data-st="daily">Daily</button><button data-st="practice">Practice</button></div>
+            <div id="statsBody"></div>
+            <button class="btn secondary" id="statsClose">Close</button>
         </div>
     </div>
 
@@ -171,22 +204,13 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="levelModal" role="dialog" aria-modal="true" aria-labelledby="levelTitle">
-        <div class="modal">
-            <button class="modal-x" id="levelX" aria-label="Close">✕</button>
-            <h2 id="levelTitle">Levels</h2>
-            <div class="level-grid" id="levelGrid"></div>
-            <button class="btn secondary" id="levelClose">Close</button>
-        </div>
-    </div>
-
     <script src="engine.js"></script>
     <script>
     (function () {
         'use strict';
         var GAME_NAME = 'Leaf & Drop';   // one place to rename the game
         var E = window.BalanceEngine, S = window.HubStorage;
-        var KEY_PROGRESS = 'balance_progress', KEY_STARS = 'balance_stars', KEY_STATE = 'balance_state', KEY_SEEN = 'balance_instructionsSeen';
+        var KEY_SEEN = 'balance_instructionsSeen';
         var $ = function (id) { return document.getElementById(id); };
         // Two clearly different shapes as well as colours, so nobody has to rely on colour
         var SYM = [
@@ -199,18 +223,31 @@
         document.title = GAME_NAME + ' — Kettle Break';
         document.querySelectorAll('.modal [data-sym]').forEach(function (el) { el.innerHTML = SYM[+el.dataset.sym]; });
 
-        var progress = S.getObject(KEY_PROGRESS, { level: 1 }, { level: S.isPosInt });
-        var stars = (function () {
-            var out = {};
-            try {
-                var o = JSON.parse(S.getString(KEY_STARS, '{}'));
-                if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (/^\d+$/.test(k) && [1, 2, 3].indexOf(o[k]) !== -1) out[k] = o[k]; });
-            } catch (e) { /* ignore */ }
-            return out;
-        })();
+        // ---------- daily or practice ----------
+        // Daily: Easy, Medium and Hard each day, the same for everyone (E.dailyPuzzle), no hints, solve any time that day;
+        // saved per day (HubDaily.key, so archive days don't touch today's). Practice: endless puzzles at a chosen difficulty
+        // (E.practicePuzzle from a random seed), 2 hints each, one saved puzzle per difficulty. (The old numbered levels are gone.)
+        function getJ(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
+        function setJ(k, v) { S.setString(k, JSON.stringify(v)); }
+        var q = new URLSearchParams(location.search);
+        var mode = q.get('mode') === 'daily' || q.get('mode') === 'practice' ? q.get('mode') : S.getString('balance_mode', 'daily') === 'practice' ? 'practice' : 'daily';
+        var DLV = ['easy', 'medium', 'hard'], LNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+        function dayNum() { var d = HubDaily.date(); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2026, 11, 11)) / 86400000) + 1; }
+        function dkey() { return HubDaily.dateKey(HubDaily.date()); }
+        function dstore() { var o = getJ(HubDaily.key('balance_daily'), null); return o && o.date === dkey() && o.levels ? o : { date: dkey(), levels: {} }; }
+        function dsolved(lv) { var r = dstore().levels[lv]; return !!(r && r.solved); }
+        function firstDaily() { return DLV.filter(function (l) { return !dsolved(l); })[0] || 'easy'; }
+        var plv = DLV.indexOf(S.getString('balance_plevel', 'easy')) >= 0 ? S.getString('balance_plevel', 'easy') : 'easy';
+        var dlv = DLV.indexOf(q.get('level')) >= 0 ? q.get('level') : firstDaily();   // a calendar link names its level
+        function dstats() { var o = getJ('balance_dstats', {}); DLV.forEach(function (l) { o[l] = o[l] || { solved: 0, fastest: 0, pending: '', unfinished: 0 }; }); return o; }
+        // a daily started (first move) but not solved by its day's end counts as missed in Success; archive days can't be missed
+        function checkMissed() { var o = dstats(), ch = false, t = HubDaily.dateKey(new Date()); DLV.forEach(function (l) { var d = o[l]; if (d.pending && d.pending < t) { d.unfinished++; d.pending = ''; ch = true; } }); if (ch) setJ('balance_dstats', o); return o; }
+        function markStarted() { if (!pz.daily || solved || HubDaily.isArchive()) return; var o = dstats(); if (o[dlv].pending === dkey()) return; o[dlv].pending = dkey(); setJ('balance_dstats', o); }
+        function pstats() { var o = getJ('balance_pstats', {}); DLV.forEach(function (l) { o[l] = o[l] || { solved: 0, nohint: 0, fastest: 0 }; }); return o; }
+        function newSeed() { return (Math.random() * 4294967296) >>> 0; }
 
         var MAX_HINTS = 2;
-        var levelNo = progress.level, pz = null, marks = [], history = [], hintsUsed = 0, solved = false, hintInfo = null, elapsed = 0, lastTick = 0;
+        var pz = null, marks = [], history = [], hintsUsed = 0, solved = false, hintInfo = null, elapsed = 0, lastTick = 0;
         var geo = null;
         // New rule breaks only show after a short pause, so passing through a leaf on the way to a drop doesn't flash red
         var REVEAL_MS = 1000, shownBad = {}, revealTimer = null;
@@ -229,28 +266,36 @@
             return t.charAt(0).toUpperCase() + t.slice(1);
         }
 
-        function saveState() { S.setString(KEY_STATE, JSON.stringify({ v: 1, level: levelNo, marks: marks, hints: hintsUsed, solved: solved, t: Math.round(elapsed) })); }
-        function loadState(n) {
+        function sig() { return pz.sol.join(''); }
+        function saveState() {
+            var rec = { v: 1, sig: sig(), marks: marks, hints: hintsUsed, solved: solved, t: Math.round(elapsed) };
+            if (pz.daily) { if (pz.daily !== dayNum()) return; var d = dstore(); d.levels[dlv] = rec; setJ(HubDaily.key('balance_daily'), d); }
+            else { var p = getJ('balance_practice', {}); rec.seed = pz.seed; p[plv] = rec; setJ('balance_practice', p); }
+        }
+        function loadState() {
             try {
-                var o = JSON.parse(S.getString(KEY_STATE, 'null'));
-                if (!o || o.v !== 1 || o.level !== n || !Array.isArray(o.marks) || o.marks.length !== pz.N * pz.N) return false;
+                var o = pz.daily ? dstore().levels[dlv] : getJ('balance_practice', {})[plv];
+                if (!o || o.v !== 1 || o.sig !== sig() || !Array.isArray(o.marks) || o.marks.length !== pz.N * pz.N) return false;
                 if (o.marks.some(function (m, i) { return (m !== -1 && m !== 0 && m !== 1) || (pz.given[i] >= 0 && m !== pz.given[i]); })) return false;
                 marks = o.marks; hintsUsed = Math.min(MAX_HINTS, Math.max(0, o.hints | 0)); solved = !!o.solved; elapsed = Math.max(0, +o.t || 0);
                 return true;
             } catch (e) { return false; }
         }
 
-        function startLevel(n) {
-            levelNo = n; pz = E.generate(n); history = []; hintInfo = null;
-            if (!loadState(n)) { marks = pz.given.slice(); hintsUsed = 0; solved = false; elapsed = 0; }
-            ['winModal', 'levelModal', 'clearModal'].forEach(closeModal);
+        // fresh: practice only, start a new puzzle at this difficulty rather than the saved one
+        function startPuzzle(fresh) {
+            if (mode === 'daily') pz = E.dailyPuzzle(dayNum(), dlv);
+            else { var saved = getJ('balance_practice', {})[plv]; pz = E.practicePuzzle(plv, !fresh && saved && saved.seed >= 0 ? saved.seed : newSeed()); }
+            history = []; hintInfo = null; armNew(false);
+            if (!loadState()) { marks = pz.given.slice(); hintsUsed = 0; solved = false; elapsed = 0; }
+            ['winModal', 'clearModal'].forEach(closeModal);
             hideHint();
-            if (hintsUsed > 0 && !solved) {
+            if (hintsUsed > 0 && !solved && !pz.daily) {
                 var nb = $('hintBar'); nb.className = 'hint-bar show info';
-                nb.innerHTML = '<b>Welcome back</b>You\'ve already used ' + hintsUsed + ' of your ' + MAX_HINTS + ' hints here, so the best you can get this time is ' +
-                    (3 - hintsUsed) + ' star' + (3 - hintsUsed === 1 ? '' : 's') + '. Once it\'s solved you can replay it for a fresh try at 3 stars.';
+                nb.innerHTML = '<b>Welcome back</b>You\'ve used ' + hintsUsed + ' of your ' + MAX_HINTS + ' hints on this puzzle.';
             }
-            $('levelBtn').innerHTML = 'Level ' + n + (pz.tough ? ' · <span class="tough">Tough</span>' : '') + ' ▾';
+            $('levelBtn').textContent = (pz.daily ? HubDaily.title() : 'Practice') + ' · ' + LNAME[pz.dlevel];
+            paintModes();
             buildBoard(); paint(); renderControls(); saveState();
             if (solved) $('board').classList.add('won');
             lastTick = Date.now();
@@ -305,11 +350,13 @@
             var left = Math.max(0, MAX_HINTS - hintsUsed);
             $('hintBtn').disabled = solved || left === 0;
             $('hintLeft').textContent = left ? left + ' left' : 'none left';
-            $('hintBtn').setAttribute('aria-label', 'Hint, ' + left + ' of ' + MAX_HINTS + ' left. Each hint costs a star.');
+            $('hintBtn').setAttribute('aria-label', 'Hint, ' + left + ' of ' + MAX_HINTS + ' left');
+            $('hintBtn').hidden = !!pz.daily; $('newBtn').hidden = !!pz.daily;
             $('clearBtn').disabled = solved;
         }
         function tap(i) {
             if (solved || pz.given[i] >= 0) return;
+            markStarted();
             history.push(marks.slice()); if (history.length > 400) history.shift();
             marks[i] = marks[i] === -1 ? 0 : marks[i] === 0 ? 1 : -1;
             buzz(marks[i] >= 0 ? 8 : 4);
@@ -346,7 +393,6 @@
             paint(); saveState();
         }
         function hideHint() { $('hintBar').className = 'hint-bar'; }
-        function starsFor() { return hintsUsed === 0 ? 3 : hintsUsed === 1 ? 2 : 1; }
 
         function confetti() {
             try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { /* ignore */ }
@@ -363,64 +409,120 @@
         }
         function onWin() {
             tick(); solved = true; hideHint();
-            var s = starsFor();
-            if (s > (stars[levelNo] || 0)) stars[levelNo] = s;
-            if (levelNo + 1 > progress.level) progress.level = levelNo + 1;
-            S.setObject(KEY_PROGRESS, progress); S.setString(KEY_STARS, JSON.stringify(stars));
-            saveState(); renderControls();
+            var t = Math.round(elapsed), txt;
+            if (pz.daily) {
+                var o = checkMissed(), d = o[dlv];
+                d.pending = '';
+                if (!HubDaily.result('balance', dlv)) { d.solved++; if (!d.fastest || t < d.fastest) d.fastest = t; }
+                setJ('balance_dstats', o);
+                HubDaily.log('balance', dlv, true);   // the archive and streaks (shared/hub.js)
+                var k = HubDaily.streak('balance', dlv), left = DLV.filter(function (l) { return !dsolved(l) && l !== dlv; });
+                $('winTitle').textContent = LNAME[dlv] + ' daily solved!';
+                txt = 'Solved in ' + fmtTime(elapsed) + '. Day streak: ' + k.current + (k.best > k.current ? ' (longest ' + k.best + ')' : '') + '.' +
+                    (left.length ? '' : HubDaily.isArchive() ? ' That\'s all three for ' + HubDaily.short() + '!' : ' That\'s all three for today!');
+                $('nextBtn').textContent = left.length ? 'Play ' + LNAME[left[0]] : 'Practise a puzzle';
+            } else {
+                var p = pstats(), ps = p[plv];
+                ps.solved++; if (!hintsUsed) ps.nohint++; if (!ps.fastest || t < ps.fastest) ps.fastest = t;
+                setJ('balance_pstats', p);
+                $('winTitle').textContent = 'Perfectly balanced!';
+                txt = 'Solved ' + (hintsUsed ? 'with ' + hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's') : 'with no hints') + ' in ' + fmtTime(elapsed) + '.';
+                $('nextBtn').textContent = 'New ' + LNAME[plv] + ' puzzle';
+            }
+            saveState(); renderControls(); paintModes();
             $('board').classList.add('won'); buzz(40); confetti();
-            var html = ''; for (var i = 1; i <= 3; i++) html += '<span class="' + (i <= s ? 'lit' : '') + '">★</span>';
-            $('winStars').innerHTML = html; $('winStars').setAttribute('aria-label', s + ' of 3 stars');
-            $('winText').textContent = (s === 3 ? 'Solved with no hints' : 'Solved with ' + hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's')) +
-                ' in ' + fmtTime(elapsed) + '.' + (s === 3 ? '' : ' Try again without for 3 stars.');
-            $('replayBtn').style.display = s === 3 ? 'none' : '';
+            $('winStars').innerHTML = ''; $('winStars').removeAttribute('aria-label');
+            $('winText').textContent = txt;
             setTimeout(function () { openModal('winModal'); }, 700);
         }
         function tick() { var now = Date.now(); if (!solved && !document.hidden && lastTick) elapsed += Math.min(now - lastTick, 5000); lastTick = now; }
         setInterval(tick, 1000);
         document.addEventListener('visibilitychange', function () { tick(); if (document.hidden && pz) saveState(); });
 
-        function openLevels() {
-            var html = '', max = Math.max(progress.level, levelNo);
-            for (var n = 1; n <= max; n++) {
-                var s = stars[n] || 0, str = ''; for (var i = 0; i < s; i++) str += '★';
-                html += '<button class="level-cell' + (n === levelNo ? ' current' : '') + (E.isTough(n) ? ' tough' : '') + '" data-level="' + n + '" aria-label="Level ' + n + (s ? ', ' + s + ' stars' : '') + '">' + n + '<small>' + str + '</small></button>';
-            }
-            $('levelGrid').innerHTML = html;
-            openModal('levelModal');
-            var cur = $('levelGrid').querySelector('.current'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' });
+        function paintModes() {
+            Array.prototype.forEach.call(document.querySelectorAll('#modeSeg button'), function (b) { b.setAttribute('aria-pressed', b.dataset.m === mode ? 'true' : 'false'); });
+            var cur = mode === 'daily' ? dlv : plv;
+            Array.prototype.forEach.call(document.querySelectorAll('#lvSeg button'), function (b) {
+                var done = mode === 'daily' && dsolved(b.dataset.lv);
+                b.textContent = LNAME[b.dataset.lv] + (done ? ' ✓' : '');
+                b.setAttribute('aria-pressed', b.dataset.lv === cur ? 'true' : 'false'); b.setAttribute('aria-label', LNAME[b.dataset.lv] + (done ? ', solved today' : ''));
+            });
         }
+        function leave() { tick(); if (pz) saveState(); }
+        function setMode(m) { if (m === mode) return; leave(); mode = m; S.setString('balance_mode', m); if (m === 'daily') dlv = firstDaily(); startPuzzle(false); }
+        function setLevel(lv) {
+            if (mode === 'daily' ? lv === dlv : lv === plv) return;
+            leave();
+            if (mode === 'daily') dlv = lv; else { plv = lv; S.setString('balance_plevel', lv); }
+            startPuzzle(false);
+        }
+        // New puzzle (practice): two taps when a puzzle is under way, so one stray tap doesn't throw it away
+        var newArmed = false, newT = null;
+        function armNew(on) { newArmed = on; clearTimeout(newT); $('newLabel').textContent = on ? 'Sure?' : 'New'; $('newBtn').classList.toggle('sure', on); $('newBtn').setAttribute('aria-label', on ? 'Tap again for a new puzzle' : 'New puzzle'); if (on) newT = setTimeout(function () { armNew(false); }, 3000); }
+        $('newBtn').addEventListener('click', function () {
+            var started = !solved && marks.some(function (m, i) { return m !== pz.given[i]; });
+            if (started && !newArmed) { armNew(true); return; }
+            leave(); startPuzzle(true);
+        });
+        $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setMode(b.dataset.m); });
+        $('lvSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setLevel(b.dataset.lv); });
+
+        // ---------- statistics ----------
+        var statTab = 'daily';
+        function cell(v, l) { return '<div>' + v + '<small>' + l + '</small></div>'; }
+        function drawStats() {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function (b) { b.setAttribute('aria-pressed', b.dataset.st === statTab ? 'true' : 'false'); });
+            var h = '';
+            if (statTab === 'daily') {
+                var o = checkMissed();
+                DLV.forEach(function (l) {
+                    var d = o[l], k = HubDaily.streak('balance', l), tot = d.solved + d.unfinished;
+                    h += '<p class="st-lv">' + LNAME[l] + '</p><div class="st-grid">' + cell(d.solved, 'Solved') + cell(tot ? Math.round(100 * d.solved / tot) + '%' : '–', 'Success') +
+                        cell(k.current + ' / ' + k.best, 'Streak / longest') + cell(d.fastest ? fmtTime(d.fastest * 1) : '–', 'Fastest') + '</div>';
+                });
+                h += '<p class="st-note">Success counts dailies solved out of those started. One left unfinished at midnight counts as missed.</p>';
+            } else {
+                var p = pstats();
+                DLV.forEach(function (l) {
+                    var d = p[l];
+                    h += '<p class="st-lv">' + LNAME[l] + '</p><div class="st-grid">' + cell(d.solved, 'Solved') + cell(d.nohint, 'No hints') +
+                        cell(d.solved ? Math.round(100 * d.nohint / d.solved) + '%' : '–', 'Hint-free') + cell(d.fastest ? fmtTime(d.fastest) : '–', 'Fastest') + '</div>';
+                });
+            }
+            $('statsBody').innerHTML = h;
+        }
+        $('statsBtn').addEventListener('click', function () { statTab = mode; drawStats(); openModal('statsModal'); });
+        document.querySelector('.st-tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { statTab = b.dataset.st; drawStats(); } });
+        $('statsClose').addEventListener('click', function () { closeModal('statsModal'); });
+        $('statsX').addEventListener('click', function () { closeModal('statsModal'); });
 
         $('undoBtn').addEventListener('click', undo);
         $('hintBtn').addEventListener('click', showHint);
         $('clearBtn').addEventListener('click', function () { openModal('clearModal'); });
         $('clearYes').addEventListener('click', function () { history.push(marks.slice()); marks = pz.given.slice(); hintInfo = null; hideHint(); closeModal('clearModal'); paint(); renderControls(); saveState(); });
         $('clearNo').addEventListener('click', function () { closeModal('clearModal'); });
-        $('nextBtn').addEventListener('click', function () { S.setString(KEY_STATE, 'null'); startLevel(levelNo + 1); });
-        $('replayBtn').addEventListener('click', function () { S.setString(KEY_STATE, 'null'); startLevel(levelNo); });
+        $('nextBtn').addEventListener('click', function () {
+            closeModal('winModal');
+            if (pz.daily) { var left = DLV.filter(function (l) { return !dsolved(l); }); if (left.length) { dlv = left[0]; startPuzzle(false); } else { leave(); mode = 'practice'; S.setString('balance_mode', mode); startPuzzle(false); } return; }
+            startPuzzle(true);
+        });
+        $('replayBtn').addEventListener('click', function () { closeModal('winModal'); });
         function closeHelp() { closeModal('helpModal'); S.setFlag(KEY_SEEN, true); }
         $('helpBtn').addEventListener('click', function () { openModal('helpModal'); });
         $('helpClose').addEventListener('click', closeHelp);
         $('helpX').addEventListener('click', closeHelp);
-        $('levelBtn').addEventListener('click', openLevels);
-        $('levelClose').addEventListener('click', function () { closeModal('levelModal'); });
-        $('levelX').addEventListener('click', function () { closeModal('levelModal'); });
-        $('levelGrid').addEventListener('click', function (e) {
-            var b = e.target.closest('.level-cell'); if (!b) return;
-            var n = +b.dataset.level;
-            if (n === levelNo) { closeModal('levelModal'); return; }
-            S.setString(KEY_STATE, 'null'); startLevel(n);
-        });
-        ['helpModal', 'levelModal', 'clearModal'].forEach(function (id) {
+        ['helpModal', 'statsModal', 'clearModal', 'winModal'].forEach(function (id) {
             $(id).addEventListener('click', function (e) { if (e.target === $(id)) { if (id === 'helpModal') closeHelp(); else closeModal(id); } });
         });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('helpModal').classList.contains('active')) closeHelp(); ['levelModal', 'clearModal'].forEach(closeModal); } });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if ($('helpModal').classList.contains('active')) closeHelp(); ['statsModal', 'clearModal', 'winModal'].forEach(closeModal); } });
         var rt = null;
         window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { buildBoard(); paint(); }, 150); });
 
-        startLevel(levelNo);
+        startPuzzle(false);
         if (!S.getFlag(KEY_SEEN)) openModal('helpModal');
-        window.__balance = function () { return { pz: pz, marks: marks }; };   // read by the automated play-tests
+        window.__balance = function () { return { pz: pz, marks: marks, mode: mode, dlv: dlv, plv: plv, solved: solved }; };   // read by the automated play-tests
+        // your calendar of daily wins, from the statistics window (shared/hub.js)
+        HubDaily.calendar('balance', function () { return mode === 'daily' ? dlv : 'easy'; });
     })();
     </script>
 </body>

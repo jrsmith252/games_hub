@@ -194,10 +194,9 @@
         clues.forEach(function (q) { if (q.kind === 'cell') given[q.i] = sol[q.i]; else signs.push({ a: q.a, b: q.b, t: q.t }); });
         return { N: N, sol: sol, given: given, signs: signs, lines: makeLines(N) };
     }
-    var cache = {};
-    function generate(n) {
-        if (cache[n]) return cache[n];
-        var N = sizeFor(n), P = plan(n), r = rng(n * 104729 + 3), best = null, bestScore = -1;
+    // Builds a puzzle of size N to plan P from a seed: solvable one deduction at a time, so it has one answer
+    function build(N, P, seed) {
+        var r = rng(seed), best = null, bestScore = -1;
         for (var attempt = 0; attempt < 60; attempt++) {
             var sol = randomGrid(N, r);
             // Pool of possible clues: about as many signs as given squares
@@ -215,23 +214,52 @@
                 var trial = chosen.filter(function (q) { return q !== order[k]; });
                 if (solveHuman(puzzleFrom(N, sol, trial), P.maxLevel).solved) chosen = trial;
             }
-            // Gentler levels: put some spare clues back
+            // Gentler puzzles: put some spare clues back
             var spare = shuffle(pool.filter(function (q) { return chosen.indexOf(q) < 0; }), r).slice(0, P.spare);
             chosen = chosen.concat(spare);
             pz = puzzleFrom(N, sol, chosen);
             var res = solveHuman(pz, P.maxLevel);
             if (!res.solved) continue;
-            pz.number = n; pz.tough = isTough(n); pz.level = res.level; pz.hard = res.hard; pz.attempts = attempt + 1;
+            pz.level = res.level; pz.hard = res.hard; pz.attempts = attempt + 1;
             var meets = !P.needHard || res.hard >= (P.minHard || 1);
             var score = (meets ? 100 : 0) + res.hard;
             if (score > bestScore) { best = pz; bestScore = score; }
-            if (meets && (!P.needHard || res.hard >= (P.minHard || 1))) break;
+            if (meets) break;
         }
-        if (!best) throw new Error('Leaf & Drop: no puzzle for level ' + n);
+        if (!best) return null;
         delete best.lines; best.lines = makeLines(N);
-        cache[n] = best;
         return best;
     }
+    var cache = {};
+    function generate(n) {   // the old numbered levels (no longer played; kept so old saves and tools still work)
+        if (cache[n]) return cache[n];
+        var pz = build(sizeFor(n), plan(n), n * 104729 + 3);
+        if (!pz) throw new Error('Leaf & Drop: no puzzle for level ' + n);
+        pz.number = n; pz.tough = isTough(n);
+        return (cache[n] = pz);
+    }
+
+    // ---------- daily and practice: Easy, Medium, Hard ----------
+    // Easy: 6x6 with the simple steps only. Medium: 6x6 needing a few whole-line steps.
+    // Hard: 8x8 needing many whole-line steps.
+    var DIFF = {
+        easy: { N: 6, P: { spare: 2, needHard: false, maxLevel: 1 }, salt: 101 },
+        medium: { N: 6, P: { spare: 0, needHard: true, maxLevel: 2, minHard: 2 }, salt: 211 },
+        hard: { N: 8, P: { spare: 0, needHard: true, maxLevel: 2, minHard: 6 }, salt: 307 }
+    };
+    var dcache = {};
+    function puzzleAt(lv, seed) {
+        var d = DIFF[lv] || DIFF.easy, pz = build(d.N, d.P, seed);
+        if (pz) pz.dlevel = DIFF[lv] ? lv : 'easy';
+        return pz;
+    }
+    function dailyPuzzle(day, lv) {
+        var k = day + ':' + lv; if (dcache[k]) return dcache[k];
+        var d = DIFF[lv] || DIFF.easy, pz = puzzleAt(lv, (Math.imul(day, 2654435761) ^ Math.imul(d.salt, 40503)) >>> 0);
+        if (pz) pz.daily = day;
+        return (dcache[k] = pz);
+    }
+    function practicePuzzle(lv, seed) { var pz = puzzleAt(lv, (seed >>> 0) ^ 0x5bd1e995); if (pz) pz.seed = seed >>> 0; return pz; }
 
     // ---------- play helpers (marks: -1 empty, 0 / 1 symbols) ----------
     function isSolved(pz, marks) { return marks.every(function (x, i) { return x === pz.sol[i]; }); }
@@ -264,7 +292,7 @@
         return { mistake: false, cells: st.sets.map(function (s) { return s[0]; }), vals: st.sets.map(function (s) { return s[1]; }), focus: st.focus || [], why: st.why };
     }
 
-    var api = { generate: generate, sizeFor: sizeFor, isTough: isTough, isSolved: isSolved, conflicts: conflicts, hint: hint, solveHuman: solveHuman, allLines: allLines };
+    var api = { generate: generate, dailyPuzzle: dailyPuzzle, practicePuzzle: practicePuzzle, DIFF: DIFF, sizeFor: sizeFor, isTough: isTough, isSolved: isSolved, conflicts: conflicts, hint: hint, solveHuman: solveHuman, allLines: allLines };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.BalanceEngine = api;
 })(this);

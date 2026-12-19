@@ -170,20 +170,16 @@ window.HUB_GAMES = [
   "slug": "balance",
   "name": "Leaf & Drop",
   "blurb": "Even out the leaves and drops",
-  "about": "Place leaves so each row and column balances, using the clues around the edge.",
+  "about": "Fill the grid with leaves and drops so every row and column balances, with no three in a row. Three daily puzzles, Easy, Medium and Hard, the same for everyone, plus endless practice at the difficulty you pick.",
   "icon": "🍃",
   "bg": "linear-gradient(135deg, #2f9e44, #1c6dd0)",
   "cat": "logic",
   "tags": [
-   "Logic",
-   "Endless Levels"
+   "Daily",
+   "Logic"
   ],
   "fresh": 4,
-  "progress": [
-   "balance_progress",
-   "level",
-   "Level"
-  ]
+  "daily": "games/balance/index.html?mode=daily"
  },
  {
   "slug": "kingdoms",
