@@ -649,6 +649,7 @@
             var changed = false;
             LEVELS.forEach(function (lv) { var d = o.daily[lv]; if (d.pending && d.pending < today) { d.unfinished = (d.unfinished || 0) + 1; d.pending = 0; changed = true; } });
             if (changed) setJSON('spoton_stats', o);
+            LEVELS.forEach(function (lv) { HubDaily.backfill('spot-on', lv, o.daily[lv].last, o.daily[lv].streak, E.dayNumber); });   // daily wins from before the calendar existed
             return o;
         }
         function markStarted() {
@@ -764,6 +765,7 @@
         window.__so = function () { return { P: P, placed: placed, done: done, hints: hints, mode: mode, level: level }; };
         window.__place = place;
         // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        stats();   // fills in daily wins from before the calendar existed
         HubDaily.calendar('spot-on', function () { return level; });
     })();
     </script>

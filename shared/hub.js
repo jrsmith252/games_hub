@@ -115,6 +115,21 @@
             var o = readLog(), g = o[game] = o[game] || {}, l = g[level || ''] = g[level || ''] || {}, k = key(d || date());
             if (l[k] === undefined) { l[k] = won ? 1 : 0; HubStorage.setString('hub_daily_log', JSON.stringify(o)); }
         }
+        // Wins from before this log existed (18 Dec 2026): each game's own stats kept a run of days in a row won
+        // (streak) ending on its last won day (lastNum, in the game's own day numbers, which dayNo gives for a date).
+        // Those days are filled in as won, only where the log has nothing, from the first preview day on.
+        function backfill(game, level, lastNum, run, dayNo) {
+            if (!(lastNum > 0) || !(run > 0) || typeof dayNo !== 'function') return;
+            var now = midnight(new Date()), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (dayNo(now) - lastNum));
+            if (end > now) return;
+            var o = readLog(), g = o[game] = o[game] || {}, l = g[level || ''] = g[level || ''] || {}, ch = false;
+            for (var i = 0; i < run; i++) {
+                var d = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i);
+                if (d < PREVIEW_FROM) break;
+                if (l[key(d)] === undefined) { l[key(d)] = 1; ch = true; }
+            }
+            if (ch) HubStorage.setString('hub_daily_log', JSON.stringify(o));
+        }
         function result(game, level, d) { var l = (readLog()[game] || {})[level || ''] || {}; var v = l[key(d || date())]; return v === undefined ? null : !!v; }
         function streak(game, level) {
             var l = (readLog()[game] || {})[level || ''] || {}, won = Object.keys(l).filter(function (k) { return l[k] === 1; }).sort();
@@ -203,7 +218,7 @@
         window.HubDaily = {
             calendar: calendar, levelAsked: levelAsked,
             LAUNCH: LAUNCH, LEVELS: LEVELS, NAMES: NAMES, levels: function (g) { return LEVELS[g] || ['']; },
-            date: date, isArchive: isArchive, first: first, num: num, title: title, tag: tag, short: short, dateKey: key, parse: parse,
+            date: date, isArchive: isArchive, first: first, backfill: backfill, num: num, title: title, tag: tag, short: short, dateKey: key, parse: parse,
             key: function (k) { return isArchive() ? k + '@archive' : k; },   // storage for an archive play, apart from today's
             log: log, result: result, streak: streak, readLog: readLog,
             // the link for a game's daily on a given date
@@ -342,7 +357,7 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.66.1';
+    window.HUB_VERSION = '1.66.2';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
