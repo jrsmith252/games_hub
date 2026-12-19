@@ -265,4 +265,25 @@ No extra files.
  }
 ```
 
+## Tic Tac Toe (archived 19 December 2026)
+
+Tic Tac Toe (noughts and crosses against the computer)
+
+No extra files.
+
+```json
+{
+  "slug": "tic-tac-toe",
+  "name": "Tic Tac Toe",
+  "blurb": "Classic X's and O's vs AI",
+  "about": "Three in a row beats the computer, at three difficulty levels.",
+  "icon": "⭕",
+  "bg": "linear-gradient(135deg, #3b82f6, #2563eb)",
+  "cat": "board",
+  "tags": [
+   "3 Difficulties"
+  ]
+ }
+```
+
 Games removed earlier (Grapevine, Wanderlings) were deleted rather than archived; they're in git history (before v1.47.0 and v1.47.1).
