@@ -74,12 +74,16 @@
         .n4 { color: #8b5cf6; } .n5 { color: #f59e0b; } .n6 { color: #06b6d4; }
         .n7 { color: #ec4899; } .n8 { color: #6b7280; }
 
+        /* Flag button: when on, taps flag and a long-press uncovers (the line beside it says which) */
+        .flag-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 5px; flex-wrap: wrap; }
         .flag-toggle {
-            padding: 10px 20px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
-            cursor: pointer; border: 2px solid rgba(255,255,255,0.1);
-            background: transparent; color: var(--text-secondary); margin-bottom: 5px;
+            min-height: 44px; padding: 0 18px; border-radius: 12px; font: inherit; font-size: 0.95rem; font-weight: 700;
+            cursor: pointer; border: 2px solid rgba(255,255,255,0.25);
+            background: transparent; color: var(--text-primary);
         }
-        .flag-toggle.active { background: var(--error); border-color: var(--error); color: white; }
+        .flag-toggle.active { background: var(--error); border-color: var(--error); color: white; box-shadow: 0 0 0 3px rgba(255,255,255,0.15); }
+        .flag-hint { font-size: 0.82rem; color: var(--text-secondary); }
+        .flag-hint b { color: var(--text-primary); }
 
         .mode-selector { display: flex; gap: 6px; justify-content: center; padding: 6px 20px; }
         .mode-btn, .mode-toggle {
@@ -155,7 +159,10 @@
     </div>
 
     <div class="game-container">
-        <button type="button" class="flag-toggle" id="flagToggle" onclick="toggleFlagMode()">🚩 Flag Mode: OFF</button>
+        <div class="flag-row">
+            <button type="button" class="flag-toggle" id="flagToggle" aria-pressed="false" onclick="toggleFlagMode()">🚩 Flag</button>
+            <span class="flag-hint" id="flagHint" aria-live="polite"></span>
+        </div>
         <div class="grid-scroll"><div class="grid" id="grid"></div></div>
     </div>
 
@@ -180,7 +187,7 @@
             <h2>How to Play</h2>
             <div class="instructions-content">
                 <p><strong>Goal:</strong> Reveal all cells without hitting a mine!</p>
-                <p><strong>Controls:</strong> Tap to reveal. Long-press a cell (or right-click) to flag a suspected mine, or use Flag Mode. Your first tap and the cells around it are always safe.</p>
+                <p><strong>Controls:</strong> Tap to reveal. Long-press a cell (or right-click) to flag a suspected mine. Or turn on <strong>🚩 Flag</strong>: then taps place flags and a long-press reveals. Your first tap and the cells around it are always safe.</p>
                 <p><strong>Numbers:</strong> Show how many mines are adjacent to that cell.</p>
                 <p><strong>Progressive:</strong> Complete puzzles in order. Mine count increases!</p>
             </div>
@@ -321,8 +328,7 @@
             state.firstClick = true;
             state.flagMode = false;
 
-            document.getElementById('flagToggle').classList.remove('active');
-            document.getElementById('flagToggle').textContent = '🚩 Flag Mode: OFF';
+            paintFlagMode();
 
             updateUI();
             render();
@@ -433,10 +439,11 @@
             render();
         }
 
-        function handleClick(row, col) {
+        // swap: the other action (a long-press while Flag is on uncovers)
+        function handleClick(row, col, swap) {
             if (state.gameOver || state.revealed[row][col] || anyModalOpen()) return;
 
-            if (state.flagMode) {
+            if (state.flagMode && !swap) {
                 toggleFlag(row, col);
                 return;
             }
@@ -520,12 +527,13 @@
             }
         }
 
-        function toggleFlagMode() {
-            state.flagMode = !state.flagMode;
+        function paintFlagMode() {
             const btn = document.getElementById('flagToggle');
             btn.classList.toggle('active', state.flagMode);
-            btn.textContent = state.flagMode ? '🚩 Flag Mode: ON' : '🚩 Flag Mode: OFF';
+            btn.setAttribute('aria-pressed', state.flagMode ? 'true' : 'false');
+            document.getElementById('flagHint').innerHTML = state.flagMode ? '<b>Taps place flags</b> · hold to uncover' : 'Hold a square to flag it';
         }
+        function toggleFlagMode() { state.flagMode = !state.flagMode; paintFlagMode(); }
 
         function formatTime(s) {
             return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
@@ -628,7 +636,7 @@
                 pressTimer = null;
                 longPressFired = true;
                 if (!anyModalOpen()) {
-                    toggleFlag(hit.r, hit.c);
+                    if (state.flagMode) handleClick(hit.r, hit.c, true); else toggleFlag(hit.r, hit.c);
                     if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) { /* ignore */ } }
                 }
             }, LONG_PRESS_MS);
