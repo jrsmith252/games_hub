@@ -81,27 +81,30 @@
             background: var(--bg-card);
             border-radius: 12px;
         }
+        /* The arrow pad: big buttons, and a touch anywhere on the pad (gaps included) goes to the nearest arrow */
         .controls {
+            --b: clamp(64px, 21vw, 84px);
             display: grid;
-            grid-template-columns: repeat(3, 60px);
-            grid-template-rows: repeat(2, 60px);
+            grid-template-columns: repeat(3, var(--b));
+            grid-template-rows: repeat(2, var(--b));
             gap: 8px;
             justify-content: center;
-            padding: 20px;
+            padding: 14px 20px;
+            touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
         }
         .ctrl-btn {
-            width: 60px; height: 60px;
-            border-radius: 12px;
+            width: var(--b); height: var(--b);
+            border-radius: 16px;
             background: var(--bg-card);
             border: 1px solid rgba(255,255,255,0.1);
             color: var(--text-primary);
-            font-size: 1.5rem;
+            font-size: 2rem;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
         }
-        .ctrl-btn:active { background: var(--accent); }
+        .ctrl-btn:active, .ctrl-btn.hit { background: var(--accent); }
         .ctrl-btn.up { grid-column: 2; }
         .ctrl-btn.left { grid-column: 1; grid-row: 2; }
         .ctrl-btn.down { grid-column: 2; grid-row: 2; }
@@ -195,10 +198,10 @@
     </div>
 
     <div class="controls">
-        <button class="ctrl-btn up" aria-label="Up" onclick="setDirection(0,-1)">↑</button>
-        <button class="ctrl-btn left" aria-label="Left" onclick="setDirection(-1,0)">←</button>
-        <button class="ctrl-btn down" aria-label="Down" onclick="setDirection(0,1)">↓</button>
-        <button class="ctrl-btn right" aria-label="Right" onclick="setDirection(1,0)">→</button>
+        <button class="ctrl-btn up" aria-label="Up" data-dir="0,-1">↑</button>
+        <button class="ctrl-btn left" aria-label="Left" data-dir="-1,0">←</button>
+        <button class="ctrl-btn down" aria-label="Down" data-dir="0,1">↓</button>
+        <button class="ctrl-btn right" aria-label="Right" data-dir="1,0">→</button>
     </div>
 
     <div class="bottom-controls">
@@ -245,7 +248,7 @@
         const BEST_KEY = 'snake_best';
         const INSTRUCTIONS_KEY = 'snake_instructionsSeen';
         let SIZE = 0;
-        let snake, food, direction, nextDirection, score, gameLoop;
+        let snake, food, direction, nextDirection, turns = [], score, gameLoop;
         // state: 'ready' (tap to start) | 'running' | 'paused' | 'over'
         let state = 'ready';
         let best = HubStorage.getInt(BEST_KEY, 0, 0);
@@ -275,7 +278,7 @@
         function resetGame() {
             snake = [{x: 10, y: 10}];
             direction = {x: 1, y: 0};
-            nextDirection = {x: 1, y: 0};
+            nextDirection = {x: 1, y: 0}; turns = [];
             score = 0;
             placeFood();
             updateStats();
@@ -343,15 +346,18 @@
             if (state === 'ready') startGame();
             else if (state === 'paused') resumeGame();
             if (state !== 'running') return;
-            if (direction.x === -x && direction.y === -y) return;
-            if (nextDirection.x === -x && nextDirection.y === -y) return;
-            nextDirection = {x, y};
+            // Quick taps queue up (up to two turns ahead), so tapping up-then-left within one move does both
+            const last = turns.length ? turns[turns.length - 1] : direction;
+            if ((last.x === x && last.y === y) || (last.x === -x && last.y === -y)) return;
+            if (turns.length >= 2) return;
+            turns.push({x, y});
+            nextDirection = turns[0];
         }
 
         function update() {
             if (state !== 'running') return;
 
-            direction = nextDirection;
+            if (turns.length) direction = turns.shift(); nextDirection = turns[0] || direction;
             let head = {
                 x: snake[0].x + direction.x,
                 y: snake[0].y + direction.y
@@ -471,6 +477,26 @@
         });
 
         canvas.addEventListener('click', activate);
+
+        // Arrow pad: turn the moment a finger lands (not on release), on whichever arrow is nearest,
+        // so a quick tap, a slightly-off tap or one in a gap between arrows still counts
+        const pad = document.querySelector('.controls');
+        pad.addEventListener('pointerdown', e => {
+            if (modalOpen()) return;
+            e.preventDefault();
+            let best = null, bd = Infinity;
+            pad.querySelectorAll('.ctrl-btn').forEach(b => {
+                const r = b.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+                if (d < bd) { bd = d; best = b; }
+            });
+            if (!best) return;
+            const [dx, dy] = best.dataset.dir.split(',').map(Number);
+            setDirection(dx, dy);
+            best.classList.add('hit'); setTimeout(() => best.classList.remove('hit'), 120);
+            if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* ignore */ } }
+        });
+        // keyboard users: Enter/Space on a focused arrow
+        pad.addEventListener('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.ctrl-btn'); if (b) { const [dx, dy] = b.dataset.dir.split(',').map(Number); setDirection(dx, dy); } });
 
         // Touch swipe (attached to the game container, not document, so buttons/modals never steer)
         let touchStart = null;
