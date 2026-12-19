@@ -220,4 +220,28 @@ No extra precache files.
  }
 ```
 
+## Flip Side (archived 19 December 2026)
+
+Flip Side (Reversi against the computer, pass-and-play, or friends by sending moves as links; the link system is `shared/duel.js`, reusable by any turn-based game)
+
+Precache: `games/flip-side/engine.js`.
+
+```json
+{
+  "slug": "flip-side",
+  "name": "Flip Side",
+  "blurb": "Flip your friend's discs, or the computer's",
+  "about": "Classic Reversi. Trap the other colour's discs in a line to flip them, and finish with the most. Play the computer at three levels, pass one phone between two, or play a friend by sending moves back and forth as links.",
+  "icon": "⚫",
+  "bg": "linear-gradient(135deg, #2e9b62, #0e2a1c)",
+  "cat": "board",
+  "tags": [
+   "Play a friend",
+   "Strategy"
+  ],
+  "fresh": 20,
+  "friends": true
+ }
+```
+
 Games removed earlier (Grapevine, Wanderlings) were deleted rather than archived; they're in git history (before v1.47.0 and v1.47.1).

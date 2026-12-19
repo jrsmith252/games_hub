@@ -27,21 +27,6 @@ window.HUB_GAMES = [
  },
 
  {
-  "slug": "flip-side",
-  "name": "Flip Side",
-  "blurb": "Flip your friend's discs, or the computer's",
-  "about": "Classic Reversi. Trap the other colour's discs in a line to flip them, and finish with the most. Play the computer at three levels, pass one phone between two, or play a friend by sending moves back and forth as links.",
-  "icon": "⚫",
-  "bg": "linear-gradient(135deg, #2e9b62, #0e2a1c)",
-  "cat": "board",
-  "tags": [
-   "Play a friend",
-   "Strategy"
-  ],
-  "fresh": 20,
-  "friends": true
- },
- {
   "slug": "pick-and-mix",
   "name": "Pick & Mix",
   "blurb": "Swap sweets, match three, 100 levels",

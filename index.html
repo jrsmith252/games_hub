@@ -177,7 +177,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.66.2"></script>
+    <script src="catalogue.js?v=1.66.3"></script>
 </head>
 <body>
     <div class="app">
@@ -231,7 +231,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.66.2</footer>
+        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.66.3</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -352,7 +352,7 @@
         // ---------- Library ----------
         var filter = S.getString('hub_libFilter', 'all'), sortBy = S.getString('hub_libSort', 'az');
         function chipsHTML() {
-            var list = [['all', 'All'], ['fav', '♥ Favourites'], ['friends', '👋 Play a friend']].concat(CATS.map(function (c) { return [c.id, c.name]; })).concat([['daily', 'Daily']]);
+            var list = [['all', 'All'], ['fav', '♥ Favourites']].concat(GAMES.some(function (g) { return g.friends; }) ? [['friends', '👋 Play a friend']] : []).concat(CATS.map(function (c) { return [c.id, c.name]; })).concat([['daily', 'Daily']]);
             return list.map(function (c) { return '<button class="chip' + (c[0] === filter ? ' on' : '') + '" data-f="' + c[0] + '" aria-pressed="' + (c[0] === filter) + '">' + c[1] + '</button>'; }).join('');
         }
         function renderLibrary() {
