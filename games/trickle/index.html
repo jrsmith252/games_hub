@@ -524,6 +524,7 @@
                 st.daily[l] = Object.assign({ played: 0, won: 0, streak: 0, best: 0, last: 0, dist: {} }, st.daily[l] || {});
                 // (streaks used to count from the last day played; now from the last day solved)
                 if (!('lastWon' in st.daily[l])) st.daily[l].lastWon = st.daily[l].won ? st.daily[l].last : 0;
+                HubDaily.backfill('trickle', l, st.daily[l].lastWon, st.daily[l].streak, T.dayNumber);   // daily wins from before the calendar existed
                 st.practice[l] = Object.assign({ solved: 0, quit: 0, pours: 0 }, st.practice[l] || {});
             });
             return st;
@@ -658,6 +659,7 @@
         load(false);
         if (!S.getFlag('trickle_seen')) { drawHelpPic(); drawSound(); open('helpM'); }
         // your calendar of daily wins and losses, from the statistics window (shared/hub.js)
+        stats();   // fills in daily wins from before the calendar existed
         HubDaily.calendar('trickle', function () { return level; });
     })();
     </script>

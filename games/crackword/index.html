@@ -270,6 +270,8 @@
             return s;
         }
         function saveStats(s) { var all = loadJSON(statsKey(), {}); all[len] = s; S.setString(statsKey(), JSON.stringify(all)); }
+        // daily wins from before the calendar existed (shared/hub.js)
+        (function () { var all = loadJSON('crackword_dstats', {}); [4, 5, 6].forEach(function (n) { var s = all[n]; if (s) HubDaily.backfill('crackword', String(n), s.lastDaily, s.streak, CD.dayNo); }); })();
 
         // ---------- game state ----------
         var game = null;   // { answer, day, guesses: [], results: [], done, won }

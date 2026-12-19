@@ -293,6 +293,8 @@
             return s;
         }
         function saveStats(s) { S.setString(statsKey(), JSON.stringify(s)); }
+        // daily wins from before the calendar existed (shared/hub.js)
+        (function () { var s = loadJSON('fourfold_dstats', null); if (s) HubDaily.backfill('fourfold', '', s.lastDaily, s.streak, CD.dayNo); })();
 
         // ---------- game state ----------
         var game = null;   // { answers: [4], guesses: [], solvedAt: [row index or -1], done, won }
