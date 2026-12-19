@@ -135,7 +135,7 @@ Every daily puzzle is checked by a solver before it's released, so each one can 
 NEVER MISS A DAY
 Missed one? Play it from the archive: it still counts towards your streak. Track your current and longest streaks for every game.
 
-29 GAMES TO PLAY ANY TIME
+28 GAMES TO PLAY ANY TIME
 FreeCell, Solitaire, Spider, Pyramid and TriPeaks, Deduce logic grids, Sudoku, Word Search, Mine Finder, Four in a Row, Kindred, Kingdoms, Way Out, Moving In and more, with endless levels and deals to work through.
 
 MADE TO BE COMFORTABLE
