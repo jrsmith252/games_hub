@@ -26,7 +26,11 @@
         .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 
         /* the board: squares in a light neutral; each region is outlined in its own colour, its rule written on a tab */
-        .board { position: relative; flex: none; }
+        .board { position: relative; flex: none; touch-action: none; }
+        .piece.float { position: fixed; z-index: 300; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.3)); }
+        .piece.lifted { opacity: 0.25; }
+        .cell.drop { background: #cfe0fb; }
+        .cell.nodrop { background: #f6d4cf; }
         .cell { position: absolute; background: var(--cell); border-radius: 4px; }
         .cell.target { background: #dfe9fb; }
         .rline { position: absolute; background: var(--rc); border-radius: 3px; pointer-events: none; z-index: 5; }
@@ -48,7 +52,7 @@
         .piece.sel .sq, .piece.sel .bridge { border-color: var(--select); }
         .piece.sel .sq { box-shadow: 0 0 0 2px var(--select); }
 
-        .tray { position: relative; flex: none; align-content: flex-start; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; max-width: 100%; min-height: 60px; }
+        .tray { position: relative; flex: none; align-content: flex-start; touch-action: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; max-width: 100%; min-height: 60px; }
         .slot { position: relative; border-radius: 12px; padding: 6px; cursor: pointer; border: 0; background: transparent; }
         .slot[aria-pressed="true"] { background: #dfe9fb; }
         .slot .piece { position: relative; }
@@ -92,7 +96,7 @@
     <ul>
         <li>Fit every piece onto the board. Each piece is three squares long, straight or bent, and shows spots like a die.</li>
         <li>Each outlined area has a rule on its tab: <b>Total</b> (the spots add up to it), <b>All the same</b>, <b>All different</b>, <b>Under</b> or <b>Over</b> a number.</li>
-        <li>Tap a piece to pick it up, tap <b>Turn</b> (or the piece again) to turn it, then tap the board where it should go. Tap a placed piece to pick it back up.</li>
+        <li>Drag a piece onto the board, or tap it and then tap where it should go. Tap a picked-up piece again, or <b>Turn</b>, to turn it. Drag a placed piece to move it, or back to the tray to take it off.</li>
         <li>Every puzzle has exactly one answer.</li>
     </ul>
     <button class="btn" data-close>Got it</button>
@@ -231,6 +235,7 @@
 
     // ---------- tapping ----------
     $('tray').addEventListener('click', function (e) {
+        if (swallow) { swallow = false; return; }
         var s = e.target.closest('.slot'); if (!s || done) return;
         var i = +s.dataset.p;
         if (sel === i) turn[i] = (turn[i] + 1) % 4; else sel = i;
@@ -238,6 +243,7 @@
         render();
     });
     $('board').addEventListener('click', function (e) {
+        if (swallow) { swallow = false; return; }
         if (done) return;
         var pe = e.target.closest('.piece'), ce = e.target.closest('.cell');
         var rect = $('board').getBoundingClientRect();
@@ -258,6 +264,80 @@
         }
         $('msg').textContent = "It doesn't fit there. Try turning it.";
     });
+    // would piece i, turned k, fit with its square j on cell c? (its own old squares count as free)
+    function fitAt(i, k, j, c) {
+        var sq = shape(i, k), gx = c % P.W, gy = Math.floor(c / P.W), x0 = gx - sq[j][0], y0 = gy - sq[j][1], cells = [];
+        for (var m = 0; m < 3; m++) {
+            var cx = x0 + sq[m][0], cy = y0 + sq[m][1], q = cy * P.W + cx;
+            if (cx < 0 || cx >= P.W || cy < 0 || !isCell(q)) return null;
+            var o = occupant(q); if (o >= 0 && o !== i) return null;
+            cells.push(q);
+        }
+        return cells;
+    }
+
+    // ---------- dragging: from the tray or the board; the piece grows to board size and rides above a finger ----------
+    var drag = null, swallow = false;   // swallow: the click a drag ends with isn't a tap
+    function squareUnder(i, k, el, x, y) {
+        // which of the piece's squares the finger is on (nearest, if it's on a gap)
+        var r = el.getBoundingClientRect(), sq = shape(i, k), w = Math.max.apply(null, sq.map(function (q) { return q[0]; })) + 1, h = Math.max.apply(null, sq.map(function (q) { return q[1]; })) + 1;
+        var fx = (x - r.left) / r.width * w, fy = (y - r.top) / r.height * h, best = 0, bd = Infinity;
+        sq.forEach(function (q, j) { var d = Math.pow(fx - (q[0] + 0.5), 2) + Math.pow(fy - (q[1] + 0.5), 2); if (d < bd) { bd = d; best = j; } });
+        return best;
+    }
+    document.addEventListener('pointerdown', function (e) {
+        swallow = false;
+        if (done || !P || document.querySelector('.overlay.on')) return;
+        var slot = e.target.closest('#tray .slot'), bp = e.target.closest('#board .piece');
+        if (!slot && !bp) return;
+        var i = +(slot || bp).dataset.p, k = slot ? turn[i] : placed[i].k, el = slot ? slot.querySelector('.piece') : bp;
+        drag = { i: i, k: k, from: slot ? 'tray' : 'board', el: el, sx: e.clientX, sy: e.clientY, j: squareUnder(i, k, el, e.clientX, e.clientY), moving: false, float: null, pid: e.pointerId, touch: e.pointerType === 'touch' };
+    });
+    function dropCell(x, y) {
+        // the board square under the dragged square's centre
+        var r = $('board').getBoundingClientRect(), gx = Math.floor((x - r.left) / cs) + minX, gy = Math.floor((y - r.top) / cs) + minY;
+        if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return -1;
+        var c = gy * P.W + gx; return isCell(c) ? c : -1;
+    }
+    function grabbedCentre(e, d) { var lift = (d || drag).touch ? cs * 0.6 : 0; return { x: e.clientX, y: e.clientY - lift }; }
+    function showDrop(cells, ok) {
+        Array.prototype.forEach.call(document.querySelectorAll('#board .cell.drop, #board .cell.nodrop'), function (c) { c.classList.remove('drop', 'nodrop'); });
+        (cells || []).forEach(function (c) { var el = document.querySelector('#board .cell[data-c="' + c + '"]'); if (el) el.classList.add(ok ? 'drop' : 'nodrop'); });
+    }
+    document.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.pid) return;
+        if (!drag.moving) {
+            if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+            drag.moving = true; sel = -1;
+            var ph = pieceHTML(drag.i, drag.k, cs, 0), f = document.createElement('div');
+            f.className = 'piece float'; f.style.width = ph.w + 'px'; f.style.height = ph.h + 'px'; f.innerHTML = ph.html;
+            document.body.appendChild(f); drag.float = f; drag.el.classList.add('lifted');
+        }
+        e.preventDefault();
+        var sq = shape(drag.i, drag.k), m = grabbedCentre(e);
+        drag.float.style.left = (m.x - (sq[drag.j][0] + 0.5) * cs) + 'px';
+        drag.float.style.top = (m.y - (sq[drag.j][1] + 0.5) * cs) + 'px';
+        var c = dropCell(m.x, m.y), cells = c >= 0 ? fitAt(drag.i, drag.k, drag.j, c) : null;
+        if (cells) showDrop(cells, true);
+        else if (c >= 0) showDrop([c], false);
+        else showDrop(null);
+    }, { passive: false });
+    function endDrag(e, cancel) {
+        if (!drag || (e && e.pointerId !== drag.pid)) return;
+        var d = drag; drag = null;
+        if (!d.moving) return;   // a tap: the click handlers deal with it
+        d.float.remove(); showDrop(null);
+        swallow = true;
+        var m = cancel ? null : grabbedCentre(e, d), c = m ? dropCell(m.x, m.y) : -1, cells = c >= 0 ? fitAt(d.i, d.k, d.j, c) : null;
+        var tr = $('tray').getBoundingClientRect();
+        if (cells) { placed[d.i] = { k: d.k, cells: cells }; turn[d.i] = d.k; $('msg').textContent = ''; }
+        else if (d.from === 'board' && m && m.y > tr.top - 10) { placed[d.i] = null; turn[d.i] = d.k; $('msg').textContent = ''; }   // dragged back to the tray
+        else if (m && c >= 0) $('msg').textContent = "It doesn't fit there. Try turning it.";
+        render();
+    }
+    document.addEventListener('pointerup', function (e) { endDrag(e, false); });
+    document.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+
     $('turnBtn').addEventListener('click', function () { if (sel >= 0) { turn[sel] = (turn[sel] + 1) % 4; render(); } });
     // two taps for the buttons that throw work away
     var newArmed = false, clearArmed = false, tN, tC;
