@@ -85,7 +85,7 @@
     (function () {
         var LAUNCH = new Date(2027, 0, 1), PREVIEW_FROM = new Date(2026, 11, 11);
         // each daily game's levels, as logged (one '' level for games with a single daily)
-        var LEVELS = { trickle: ['easy', 'medium', 'hard'], 'spot-on': ['easy', 'medium', 'hard'], kingdoms: ['easy', 'medium', 'hard'], balance: ['easy', 'medium', 'hard'], crackword: ['4', '5', '6'], spider: ['1', '2'] };
+        var LEVELS = { trickle: ['easy', 'medium', 'hard'], 'spot-on': ['easy', 'medium', 'hard'], kingdoms: ['easy', 'medium', 'hard'], balance: ['easy', 'medium', 'hard'], 'spot-trio': ['easy', 'medium', 'hard'], crackword: ['4', '5', '6'], spider: ['1', '2'] };
         var NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard', 4: '4 letters', 5: '5 letters', 6: '6 letters', 1: '1 suit', 2: '2 suits' };
         function midnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
         function key(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -357,7 +357,7 @@
     // cookies, no recordings. Players can switch it off on the privacy page (hub_stats_off).
     // Events wait in this phone's storage (hub_stats_q) until they're sent, so offline play still counts.
     var STATS_KEY = 'phc_mDKAiAznRQD5rjeuqeTHewGHcFZomn2rio2Wad2gcDPj', STATS_URL = 'https://eu.i.posthog.com/batch/';
-    window.HUB_VERSION = '1.67.7';
+    window.HUB_VERSION = '1.68.0';
     function uuid() {
         try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* fall through */ }
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });

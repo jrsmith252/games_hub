@@ -152,6 +152,22 @@ window.HUB_GAMES = [
   ]
  },
  {
+  "slug": "spot-trio",
+  "name": "Spot Trio",
+  "blurb": "Fit the dice pieces so every area meets its rule",
+  "about": "Fit pieces three squares long, straight or bent and showing dice spots, onto the board so every outlined area meets the rule on its tab: a total, all the same, all different, under or over a number. Three daily puzzles, Easy, Medium and Hard, the same for everyone, plus endless practice. Every puzzle can be solved by reasoning alone.",
+  "icon": "🎯",
+  "bg": "linear-gradient(135deg, #d9730d, #8a4fd0)",
+  "cat": "logic",
+  "tags": [
+   "Daily",
+   "Logic",
+   "Original"
+  ],
+  "fresh": 23,
+  "daily": "games/spot-trio/index.html?mode=daily"
+ },
+ {
   "slug": "spot-on",
   "name": "Spot On",
   "blurb": "Lay dominoes to fit every rule",

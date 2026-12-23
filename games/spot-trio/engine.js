@@ -1,4 +1,4 @@
-/* Spot On (three-square pieces) puzzle maker and solver - PROTOTYPE.
+/* Spot Trio: puzzle maker and solvers (began as a three-square-piece prototype of Spot On).
    A puzzle is an odd-shaped board, a tray of pieces three squares long (straight or L-shaped, each square showing
    1-6 spots, like a die) that exactly covers it, and outlined regions with rules: an exact total, "all the same",
    "all different", "under" or "over" a number. Pieces can be turned but not flipped over.
@@ -11,9 +11,9 @@
 
     // pieces: how many, board box, region sizes, share of rules that stay exact totals after loosening
     var LEVELS = {
-        easy: { n: 4, W: 5, H: 5, maxRegion: 3, loosen: 0.55, blank: 0.15 },
-        medium: { n: 6, W: 6, H: 6, maxRegion: 4, loosen: 0.8, blank: 0.2 },
-        hard: { n: 8, W: 6, H: 7, maxRegion: 4, loosen: 1, blank: 0.3 }
+        easy: { n: 4, W: 5, H: 5, maxRegion: 3, loosen: 0.55, blank: 0.15, maxLevel: 1, minHard: 0 },
+        medium: { n: 6, W: 6, H: 6, maxRegion: 4, loosen: 0.8, blank: 0.2, maxLevel: 2, minHard: 0 },
+        hard: { n: 8, W: 6, H: 7, maxRegion: 4, loosen: 1, blank: 0.3, maxLevel: 2, minHard: 1 }
     };
     // the two shapes, as squares [x, y] in order along the piece
     var SHAPES = { I: [[0, 0], [1, 0], [2, 0]], L: [[0, 0], [0, 1], [1, 1]] };
@@ -98,6 +98,92 @@
         return { count: found, complete: steps <= budget, steps: steps, first: first };
     }
 
+    // ---------- reasoning solver: can it be solved one forced step at a time? ----------
+    // Level 1 steps: a square only one placement can still cover, or a piece with only one place left to go.
+    // Level 2 step: "if this piece went here, the simple steps would hit a dead end", so it can't go there.
+    // Every step is forced, so a full solve also proves the answer is the only one. Returns { solved, level, hard }.
+    function logicSolve(p, maxLevel) {
+        var W = p.W, isCell = {}, regionOf = {};
+        p.cells.forEach(function (c) { isCell[c] = 1; });
+        p.regions.forEach(function (g, i) { g.cells.forEach(function (c) { regionOf[c] = i; }); });
+        var kinds = [], byKey = {};
+        p.pieces.forEach(function (pc) { var k = pc.shape + pc.v.join(''); if (byKey[k] === undefined) { byKey[k] = kinds.length; kinds.push({ piece: pc, n: 0 }); } kinds[byKey[k]].n++; });
+        // every way any piece could lie on the board
+        var cands = [];
+        kinds.forEach(function (kd, ki) {
+            turns(kd.piece).forEach(function (sq) {
+                p.cells.forEach(function (c) {
+                    var x0 = c % W - sq[0][0], y0 = Math.floor(c / W) - sq[0][1], cs = [];
+                    for (var s = 0; s < 3; s++) { var x = x0 + sq[s][0], y = y0 + sq[s][1], q = y * W + x; if (x < 0 || x >= W || !isCell[q]) return; cs.push(q); }
+                    cands.push({ k: ki, cells: cs, vals: sq.map(function (z) { return z[2]; }) });
+                });
+            });
+        });
+        function regionOk(st, ri) { var g = p.regions[ri]; return check(g.rule, g.cells.map(function (c) { return st.vals[c] === undefined ? null : st.vals[c]; })) !== 'bad'; }
+        function fitsNow(st, cd) {
+            if (!st.alive[cd.i] || !st.left[cd.k]) return false;
+            for (var s = 0; s < 3; s++) if (st.vals[cd.cells[s]] !== undefined) return false;
+            for (s = 0; s < 3; s++) st.vals[cd.cells[s]] = cd.vals[s];
+            var ok = true, seen = {};
+            for (s = 0; s < 3 && ok; s++) { var ri = regionOf[cd.cells[s]]; if (ri !== undefined && !seen[ri]) { seen[ri] = 1; ok = regionOk(st, ri); } }
+            for (s = 0; s < 3; s++) delete st.vals[cd.cells[s]];
+            return ok;
+        }
+        // would placing cd leave an empty patch whose size isn't a multiple of 3? (no set of pieces could fill it)
+        function leavesGap(st, cd) {
+            var mine = {}; cd.cells.forEach(function (c) { mine[c] = 1; });
+            var seen = {};
+            for (var i = 0; i < p.cells.length; i++) {
+                var c0 = p.cells[i]; if (seen[c0] || mine[c0] || st.vals[c0] !== undefined) continue;
+                var stack = [c0], n = 0; seen[c0] = 1;
+                while (stack.length) {
+                    var c = stack.pop(); n++; var x = c % W;
+                    var nb = [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W];
+                    for (var j = 0; j < 4; j++) { var q = nb[j]; if (q >= 0 && isCell[q] && !seen[q] && !mine[q] && st.vals[q] === undefined) { seen[q] = 1; stack.push(q); } }
+                }
+                if (n % 3) return true;
+            }
+            return false;
+        }
+        function place(st, cd) { for (var s = 0; s < 3; s++) st.vals[cd.cells[s]] = cd.vals[s]; st.left[cd.k]--; st.placed++; }
+        // simple steps until stuck; false = a dead end (a square nobody can cover, or a piece with nowhere to go)
+        function simple(st) {
+            for (;;) {
+                var live = cands.filter(function (cd) { return st.alive[cd.i] && fitsNow(st, cd) && !leavesGap(st, cd); });
+                live.forEach(function (cd) { if (!fitsNow(st, cd)) st.alive[cd.i] = 0; });
+                cands.forEach(function (cd) { if (st.alive[cd.i] && live.indexOf(cd) < 0) st.alive[cd.i] = 0; });
+                if (st.placed === p.pieces.length) return true;
+                var cover = {}, perKind = {};
+                live.forEach(function (cd) { cd.cells.forEach(function (c) { (cover[c] = cover[c] || []).push(cd); }); (perKind[cd.k] = perKind[cd.k] || []).push(cd); });
+                for (var i = 0; i < p.cells.length; i++) { var c = p.cells[i]; if (st.vals[c] === undefined && !cover[c]) return false; }
+                for (var k = 0; k < kinds.length; k++) if (st.left[k] && !perKind[k]) return false;
+                var step = null;
+                for (i = 0; i < p.cells.length && !step; i++) { c = p.cells[i]; if (st.vals[c] === undefined && cover[c].length === 1) step = cover[c][0]; }
+                for (k = 0; k < kinds.length && !step; k++) if (st.left[k] && perKind[k].length === 1) step = perKind[k][0];
+                if (!step) return 'stuck';
+                place(st, step);
+            }
+        }
+        function copy(st) { var v = {}; for (var c in st.vals) v[c] = st.vals[c]; return { vals: v, left: st.left.slice(), alive: st.alive.slice(), placed: st.placed }; }
+        cands.forEach(function (cd, i) { cd.i = i; });
+        var st = { vals: {}, left: kinds.map(function (kd) { return kd.n; }), alive: cands.map(function () { return 1; }), placed: 0 }, level = 1, hard = 0;
+        for (;;) {
+            var r = simple(st);
+            if (r === true) return { solved: true, level: level, hard: hard };
+            if (r === false || maxLevel < 2) return { solved: false, level: level, hard: hard };
+            // level 2: rule out placements that lead straight to a dead end
+            // (one round rules out every placement that dead-ends; hard counts the rounds)
+            var cut = false;
+            for (var i = 0; i < cands.length; i++) {
+                var cd = cands[i]; if (!st.alive[cd.i] || !fitsNow(st, cd)) continue;
+                var t = copy(st); place(t, cd);
+                if (simple(t) === false) { st.alive[cd.i] = 0; cut = true; }
+            }
+            if (!cut) return { solved: false, level: 2, hard: hard };
+            level = 2; hard++;
+        }
+    }
+
     // ---------- maker ----------
     function make(seed, level) {
         var L = LEVELS[level] || LEVELS.easy;
@@ -166,8 +252,7 @@
         function sum(g) { return g.cells.reduce(function (a, c) { return a + val[c]; }, 0); }
         regions.forEach(function (g) { g.rule = { type: 'sum', n: sum(g) }; });
         var p = { W: W, H: H, cells: cells, regions: regions, pieces: shuffle(pieces.slice(), r) };
-        var chk = countSolutions(p, 2);
-        if (chk.count !== 1 || !chk.complete) return null;
+        if (!logicSolve(p, L.maxLevel).solved) return null;
         shuffle(regions.slice(), r).forEach(function (g) {
             if (r() > L.loosen) return;
             var vs = g.cells.map(function (c) { return val[c]; }), s = sum(g), options = [];
@@ -181,11 +266,13 @@
                 var cand = options[o];
                 if ((cand.type === 'lt' && cand.n > 6 * vs.length) || (cand.type === 'gt' && cand.n < vs.length)) continue;
                 g.rule = cand;
-                var c2 = countSolutions(p, 2);
-                if (c2.count === 1 && c2.complete) return;   // still only one answer: keep the looser rule
+                if (logicSolve(p, L.maxLevel).solved) return;   // still solvable by reasoning alone: keep the looser rule
                 g.rule = keep;
             }
         });
+        var grade = logicSolve(p, L.maxLevel);
+        if (!grade.solved || grade.hard < L.minHard) return null;
+        p.grade = grade;
         p.solution = cells.map(function (c) { return val[c]; });
         p.answer = cellsOf.map(function (cs, i) { return { piece: i, cells: cs }; });
         // the pieces in the tray, in a fixed shuffled order; answer[] refers to the laid-out order, so map it
@@ -194,7 +281,17 @@
         return p;
     }
 
-    var api = { make: make, check: check, countSolutions: countSolutions, turns: turns, LEVELS: LEVELS, SHAPES: SHAPES };
+    // daily: one puzzle per day and difficulty, the same for everyone; practice: from any seed
+    var dcache = {}, SALT = { easy: 101, medium: 211, hard: 307 };
+    function dailyPuzzle(day, lv) {
+        var k = day + ':' + lv; if (dcache[k]) return dcache[k];
+        var pz = make((Math.imul(day, 2654435761) ^ Math.imul(SALT[lv] || 101, 40503)) >>> 0, LEVELS[lv] ? lv : 'easy');
+        if (pz) pz.daily = day;
+        return (dcache[k] = pz);
+    }
+    function practicePuzzle(lv, seed) { var pz = make(((seed >>> 0) ^ 0x5bd1e995) >>> 0, LEVELS[lv] ? lv : 'easy'); if (pz) pz.pseed = seed >>> 0; return pz; }
+
+    var api = { make: make, logicSolve: logicSolve, dailyPuzzle: dailyPuzzle, practicePuzzle: practicePuzzle, check: check, countSolutions: countSolutions, turns: turns, LEVELS: LEVELS, SHAPES: SHAPES };
     if (typeof module !== 'undefined') module.exports = api;
     root.SpotTrio = api;
 })(typeof window !== 'undefined' ? window : this);

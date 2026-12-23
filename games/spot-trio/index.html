@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Spot Trio — Kettle Break</title>
+    <link rel="stylesheet" href="../../shared/fonts.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --bg: #f4efe6; --card: #fffdf8; --deep: #23304a; --accent: #f0b429; --ink: #1c2333; --ink-soft: #5c6478;
+            --cell: #ebe4d7; --ok: #1f7a4a; --bad: #c0392b; --select: #2f6fd6; --tile: #fffaf0; --tile-edge: #3a3226; --dot: #3a3226; }
+        html, body { height: 100%; }
+        body { font-family: 'DM Sans', -apple-system, sans-serif; background: var(--bg); color: var(--ink); overflow: hidden; display: flex; flex-direction: column; height: 100dvh; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+        .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--deep); color: #fff; border-bottom: 3px solid var(--accent); }
+        .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; }
+        .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .title-block { flex: 1; text-align: center; min-width: 0; }
+        .game-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.3rem; color: var(--accent); }
+        .sub { font-size: 0.75rem; opacity: 0.85; }
+
+        main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+        .wrap { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 8px; }
+        .seg { display: flex; background: #e6dfd2; border-radius: 12px; padding: 3px; gap: 3px; flex: none; }
+        .seg button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+        .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+        .mode-row { display: flex; gap: 8px; flex: none; }
+        .mode-row .seg { flex: 1; }
+        #modeSeg { flex: 0 0 auto; }
+        #modeSeg button { padding: 0 12px; }
+        .ctrl[hidden] { display: none; }
+        .loading { color: var(--ink-soft); font-weight: 700; }
+        .st-tabs { margin-bottom: 10px; }
+        .st-lv { margin: 10px 0 6px; font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); font-weight: 800; text-align: left; }
+        .st-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .st-grid div { background: #f1ebdf; border-radius: 12px; padding: 8px 2px; font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+        .st-grid small { display: block; font-size: 0.64rem; font-weight: 500; color: var(--ink-soft); line-height: 1.2; margin-top: 2px; }
+        .st-note { font-size: 0.78rem !important; margin: 10px 0 4px !important; }
+        .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+
+        /* the board: squares in a light neutral; each region is outlined in its own colour, its rule written on a tab */
+        .board { position: relative; flex: none; touch-action: none; }
+        .piece.float { position: fixed; z-index: 300; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.3)); }
+        .piece.lifted { opacity: 0.25; }
+        .cell.drop { background: #cfe0fb; }
+        .cell.nodrop { background: #f6d4cf; }
+        .cell { position: absolute; background: var(--cell); border-radius: 4px; }
+        .cell.target { background: #dfe9fb; }
+        .rline { position: absolute; background: var(--rc); border-radius: 3px; pointer-events: none; z-index: 5; }
+        .rline.ok { background: var(--ok); }
+        .rline.bad { background: var(--bad); }
+        .tab { position: absolute; z-index: 40; transform: translateY(-55%); background: #fff; color: var(--ink); border: 2px solid var(--rc); border-radius: 8px; padding: 1px 6px; font-size: 0.72rem; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 2px rgba(0,0,0,0.15); line-height: 1.35; }
+        .tab.ok { border-color: var(--ok); background: #e7f5ec; color: var(--ok); }
+        .tab.ok::before { content: '✓ '; }
+        .tab.bad { border-color: var(--bad); background: #fbe9e7; color: var(--bad); }
+        .tab.bad::before { content: '✗ '; }
+
+        /* pieces: cream tiles showing dice faces, joined by a bridge so each reads as one piece */
+        .sq { position: absolute; background: var(--tile); border: 2px solid var(--tile-edge); border-radius: 9px; display: flex; align-items: center; justify-content: center; z-index: 20; }
+        .sq svg { width: 74%; height: 74%; }
+        .sq svg circle { fill: var(--dot); }
+        .bridge { position: absolute; background: var(--tile); z-index: 21; border-top: 2px solid var(--tile-edge); border-bottom: 2px solid var(--tile-edge); }
+        .bridge.v { border: 0; border-left: 2px solid var(--tile-edge); border-right: 2px solid var(--tile-edge); }
+        .piece { position: absolute; cursor: pointer; }
+        .piece.sel .sq, .piece.sel .bridge { border-color: var(--select); }
+        .piece.sel .sq { box-shadow: 0 0 0 2px var(--select); }
+
+        .tray { position: relative; flex: none; align-content: flex-start; touch-action: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; max-width: 100%; min-height: 60px; }
+        .slot { position: relative; border-radius: 12px; padding: 6px; cursor: grab; border: 0; background: transparent; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; }
+        .piece, .piece * { touch-action: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
+        .slot[aria-pressed="true"] { background: #dfe9fb; }
+        .slot .piece { position: relative; }
+        .msg { text-align: center; color: var(--ink-soft); font-size: 0.9rem; min-height: 1.3em; }
+        .controls { display: flex; gap: 8px; justify-content: center; flex: none; }
+        .ctrl { min-height: 46px; padding: 0 16px; border-radius: 12px; border: 2px solid #cfc6b6; background: var(--card); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .ctrl:disabled { opacity: 0.45; cursor: default; }
+        .ctrl.sure { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+        .overlay { position: fixed; inset: 0; background: rgba(20,24,36,0.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+        .overlay.on { display: flex; }
+        .box { background: var(--card); border-radius: 18px; padding: 22px; max-width: 360px; width: 100%; text-align: center; }
+        .box h2 { font-family: 'Fraunces', serif; color: var(--deep); margin-bottom: 8px; }
+        .box p { color: var(--ink-soft); margin-bottom: 14px; line-height: 1.4; }
+        .box ul { text-align: left; color: var(--ink-soft); margin: 0 0 14px 18px; line-height: 1.45; font-size: 0.92rem; }
+        .btn { width: 100%; min-height: 48px; border-radius: 12px; border: 0; background: var(--deep); color: #fff; font: inherit; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    </style>
+</head>
+<body>
+<header class="top-bar">
+    <a class="icon-btn" href="../../index.html" aria-label="Back to all games"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div class="title-block"><div class="game-title">Spot Trio</div><div class="sub" id="levelLine">&nbsp;</div></div>
+    <div style="display:flex;gap:6px">
+        <button class="icon-btn" id="statsBtn" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+        <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg></button>
+    </div>
+</header>
+<main><div class="wrap">
+    <div class="mode-row">
+        <div class="seg" id="modeSeg" role="group" aria-label="Mode"><button data-m="daily">Daily</button><button data-m="practice">Practice</button></div>
+        <div class="seg" id="lvSeg" role="group" aria-label="Difficulty"><button data-lv="easy">Easy</button><button data-lv="medium">Medium</button><button data-lv="hard">Hard</button></div>
+    </div>
+    <div class="stage">
+        <div class="board" id="board" aria-label="Board"></div>
+        <div class="msg" id="msg" aria-live="polite"></div>
+        <div class="tray" id="tray" aria-label="Pieces to place"></div>
+    </div>
+    <div class="controls">
+        <button class="ctrl" id="turnBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Turn</button>
+        <button class="ctrl" id="clearBtn">Clear</button>
+        <button class="ctrl" id="newBtn" hidden>New puzzle</button>
+    </div>
+</div></main>
+
+<div class="overlay" id="helpBox" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="box">
+    <h2 id="helpTitle">How to play</h2>
+    <ul>
+        <li>Fit every piece onto the board. Each piece is three squares long, straight or bent, and shows spots like a die.</li>
+        <li>Each outlined area has a rule on its tab: <b>Total</b> (the spots add up to it), <b>All the same</b>, <b>All different</b>, <b>Under</b> or <b>Over</b> a number.</li>
+        <li>Drag a piece onto the board, or tap it and then tap where it should go. Tap a picked-up piece again, or <b>Turn</b>, to turn it. Drag a placed piece to move it, or back to the tray to take it off.</li>
+        <li>Every puzzle has exactly one answer, and you can always reach it by reasoning, without guessing.</li>
+        <li><b>Daily</b>: Easy, Medium and Hard puzzles every day, the same for everyone. Solve them any time that day. <b>Practice</b>: endless new puzzles at the difficulty you pick.</li>
+    </ul>
+    <button class="btn" data-close>Got it</button>
+</div></div>
+<div class="overlay" id="winBox" role="dialog" aria-modal="true" aria-labelledby="winTitle"><div class="box">
+    <h2 id="winTitle">Spot on!</h2>
+    <p id="winText"></p>
+    <button class="btn" id="winNew">New puzzle</button>
+    <button class="btn" style="background:#e6dfd2;color:#1c2333" data-close>Close</button>
+</div></div>
+<div class="overlay" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle"><div class="box">
+    <h2 id="statsTitle">Statistics</h2>
+    <div class="seg st-tabs" role="group" aria-label="Which statistics"><button data-st="daily">Daily</button><button data-st="practice">Practice</button></div>
+    <div id="statsBody"></div>
+    <button class="btn" id="statsClose" data-close>Close</button>
+</div></div>
+
+<script src="../../shared/hub.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+    'use strict';
+    var E = window.SpotTrio, $ = function (id) { return document.getElementById(id); };
+    var COLOURS = ['#2f6fd6', '#d9730d', '#8a4fd0', '#12867f', '#c2417a', '#6b7a00', '#7a5230'];
+    var PIP = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+    var level = 'easy', P = null, placed = [], turn = [], sel = -1, cs = 48, t0 = 0, done = false;
+
+    // ---------- daily or practice ----------
+    // Daily: Easy, Medium and Hard each day, the same for everyone (E.dailyPuzzle); solve any time that day; saved per day
+    // under HubDaily.key, so archive days don't touch today's. Practice: endless puzzles (E.practicePuzzle from a random seed),
+    // one saved puzzle per difficulty. Puzzles are made in a worker (a Hard one can take a moment on a phone).
+    var S = window.HubStorage;
+    function getJ(k, d) { try { var v = JSON.parse(S.getString(k, 'null')); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
+    function setJ(k, v) { S.setString(k, JSON.stringify(v)); }
+    var q = new URLSearchParams(location.search), DLV = ['easy', 'medium', 'hard'], LNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+    var mode = q.get('mode') === 'daily' || q.get('mode') === 'practice' ? q.get('mode') : S.getString('spottrio_mode', 'daily') === 'practice' ? 'practice' : 'daily';
+    function dayNum() { var d = HubDaily.date(); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2026, 11, 11)) / 86400000) + 1; }
+    function dkey() { return HubDaily.dateKey(HubDaily.date()); }
+    function dstore() { var o = getJ(HubDaily.key('spottrio_daily'), null); return o && o.date === dkey() && o.levels ? o : { date: dkey(), levels: {} }; }
+    function dsolved(lv) { var r = dstore().levels[lv]; return !!(r && r.solved); }
+    function firstDaily() { return DLV.filter(function (l) { return !dsolved(l); })[0] || 'easy'; }
+    var plv = DLV.indexOf(S.getString('spottrio_plevel', 'easy')) >= 0 ? S.getString('spottrio_plevel', 'easy') : 'easy';
+    var dlv = DLV.indexOf(q.get('level')) >= 0 ? q.get('level') : firstDaily();   // a calendar link names its level
+    level = mode === 'daily' ? dlv : plv;
+    function dstats() { var o = getJ('spottrio_dstats', {}); DLV.forEach(function (l) { o[l] = o[l] || { solved: 0, fastest: 0, pending: '', unfinished: 0 }; }); return o; }
+    // a daily started but not solved by its day's end counts as missed in Success; archive days can't be missed
+    function checkMissed() { var o = dstats(), ch = false, t = HubDaily.dateKey(new Date()); DLV.forEach(function (l) { var d = o[l]; if (d.pending && d.pending < t) { d.unfinished++; d.pending = ''; ch = true; } }); if (ch) setJ('spottrio_dstats', o); return o; }
+    function markStarted() { if (!P || !P.daily || done || HubDaily.isArchive()) return; var o = dstats(); if (o[level].pending === dkey()) return; o[level].pending = dkey(); setJ('spottrio_dstats', o); }
+    function pstats() { var o = getJ('spottrio_pstats', {}); DLV.forEach(function (l) { o[l] = o[l] || { solved: 0, fastest: 0 }; }); return o; }
+    function sig() { return P.solution.join('') + ':' + P.cells.join(','); }
+    function saveState() {
+        if (!P) return;
+        var rec = { v: 1, sig: sig(), placed: placed, turn: turn, solved: done, t: Math.round((done ? doneT : Date.now() - t0) / 1000) };
+        if (P.daily) { if (P.daily !== dayNum()) return; var d = dstore(); d.levels[level] = rec; setJ(HubDaily.key('spottrio_daily'), d); }
+        else { var pr = getJ('spottrio_practice', {}); rec.seed = P.pseed; pr[level] = rec; setJ('spottrio_practice', pr); }
+    }
+    var doneT = 0;
+    function loadState() {
+        var o = P.daily ? dstore().levels[level] : getJ('spottrio_practice', {})[level];
+        if (!o || o.v !== 1 || o.sig !== sig() || !Array.isArray(o.placed) || o.placed.length !== P.pieces.length) return false;
+        placed = o.placed; turn = o.turn || P.pieces.map(function () { return 0; }); done = !!o.solved;
+        doneT = (o.t || 0) * 1000; t0 = Date.now() - doneT;
+        return true;
+    }
+    // puzzles are made in a worker; today's dailies are kept once made
+    var worker = null, reqId = 0, waiting = {};
+    try { worker = new Worker('worker.js'); worker.onmessage = function (e) { var cb = waiting[e.data.id]; delete waiting[e.data.id]; if (cb) cb(e.data.puzzle); }; } catch (e) { worker = null; }
+    function fetchPuzzle(msg, cb) {
+        if (msg.kind === 'daily') { var mem = getJ('spottrio_dcache', {}), k = msg.day + ':' + msg.level; if (mem[k] && mem[k].solution) { cb(mem[k]); return; } var cb0 = cb; cb = function (p) { var m2 = getJ('spottrio_dcache', {}), keys = Object.keys(m2); if (keys.length > 8) keys.sort(function (a, b) { return +a.split(':')[0] - +b.split(':')[0]; }).slice(0, keys.length - 8).forEach(function (x) { delete m2[x]; }); m2[k] = p; try { setJ('spottrio_dcache', m2); } catch (er) { /* full: fine */ } cb0(p); }; }
+        if (!worker) { cb(msg.kind === 'daily' ? E.dailyPuzzle(msg.day, msg.level) : E.practicePuzzle(msg.level, msg.seed)); return; }
+        msg.id = ++reqId; waiting[msg.id] = cb; worker.postMessage(msg);
+    }
+
+    function face(n) {
+        return '<svg viewBox="0 0 30 30" aria-hidden="true">' + PIP[n].map(function (k) { return '<circle cx="' + (6 + (k % 3) * 9) + '" cy="' + (6 + Math.floor(k / 3) * 9) + '" r="3.2"/>'; }).join('') + '</svg>';
+    }
+    // a piece turned k quarter turns: squares [x, y, value] with the top-left at 0,0
+    function shape(i, k) {
+        var pc = P.pieces[i], sq = E.SHAPES[pc.shape].map(function (s, j) { return [s[0], s[1], pc.v[j]]; });
+        for (var t = 0; t < k; t++) sq = sq.map(function (s) { return [-s[1], s[0], s[2]]; });
+        var mx = Math.min.apply(null, sq.map(function (s) { return s[0]; })), my = Math.min.apply(null, sq.map(function (s) { return s[1]; }));
+        return sq.map(function (s) { return [s[0] - mx, s[1] - my, s[2]]; });
+    }
+    function pieceHTML(i, k, size, pad) {
+        var sq = shape(i, k), g = Math.max(3, Math.round(size * 0.09)), h = '', has = {};
+        sq.forEach(function (s) { has[s[0] + ',' + s[1]] = 1; });
+        sq.forEach(function (s) {
+            h += '<div class="sq" style="left:' + (pad + s[0] * size + g) + 'px;top:' + (pad + s[1] * size + g) + 'px;width:' + (size - 2 * g) + 'px;height:' + (size - 2 * g) + 'px">' + face(s[2]) + '</div>';
+            if (has[(s[0] + 1) + ',' + s[1]]) h += '<div class="bridge" style="left:' + (pad + (s[0] + 1) * size - g - 4) + 'px;top:' + (pad + s[1] * size + size * 0.3) + 'px;width:' + (2 * g + 8) + 'px;height:' + (size * 0.4) + 'px"></div>';
+            if (has[s[0] + ',' + (s[1] + 1)]) h += '<div class="bridge v" style="top:' + (pad + (s[1] + 1) * size - g - 4) + 'px;left:' + (pad + s[0] * size + size * 0.3) + 'px;height:' + (2 * g + 8) + 'px;width:' + (size * 0.4) + 'px"></div>';
+        });
+        var w = Math.max.apply(null, sq.map(function (s) { return s[0]; })) + 1, hh = Math.max.apply(null, sq.map(function (s) { return s[1]; })) + 1;
+        return { html: h, w: w * size + 2 * pad, h: hh * size + 2 * pad };
+    }
+    function ruleText(r) {
+        return r.type === 'sum' ? 'Total ' + r.n : r.type === 'eq' ? 'All the same' : r.type === 'ne' ? 'All different' : r.type === 'lt' ? 'Under ' + r.n : r.type === 'gt' ? 'Over ' + r.n : '';
+    }
+    function shortText(r) { return r.type === 'eq' ? 'Same' : r.type === 'ne' ? 'Different' : ruleText(r); }
+    var meas = document.createElement('canvas').getContext('2d');
+    function textW(t) { meas.font = '800 11.5px "DM Sans", sans-serif'; return Math.ceil(meas.measureText((t ? '✓ ' : '') + t).width); }
+    function isCell(c) { return P.cells.indexOf(c) >= 0; }
+    function cellsAt(i, k, x0, y0) { return shape(i, k).map(function (s) { return (y0 + s[1]) * P.W + x0 + s[0]; }); }
+    function occupant(c) { for (var i = 0; i < placed.length; i++) if (placed[i] && placed[i].cells.indexOf(c) >= 0) return i; return -1; }
+    function values() { var v = {}; placed.forEach(function (pl, i) { if (!pl) return; var sq = shape(i, pl.k); pl.cells.forEach(function (c, j) { v[c] = sq[j][2]; }); }); return v; }
+
+    var loadingFor = 0;
+    // fresh: practice only, a new puzzle rather than the saved one
+    function startPuzzle(fresh) {
+        if (P) saveState();
+        level = mode === 'daily' ? dlv : plv;
+        armNew(false); armClear(false); sel = -1;
+        paintLevels();
+        var my = ++loadingFor, saved = getJ('spottrio_practice', {})[level];
+        var msg = mode === 'daily' ? { kind: 'daily', day: dayNum(), level: level } : { kind: 'practice', level: level, seed: !fresh && saved && saved.seed >= 0 ? saved.seed : (Math.random() * 4294967296) >>> 0 };
+        P = null; $('board').innerHTML = ''; $('tray').innerHTML = ''; $('msg').innerHTML = '<span class="loading">Laying out the pieces…</span>';
+        $('turnBtn').disabled = true; $('clearBtn').disabled = true;
+        fetchPuzzle(msg, function (pz) {
+            if (my !== loadingFor) return;   // the player moved on before it arrived
+            P = pz;
+            if (!loadState()) { placed = P.pieces.map(function () { return null; }); turn = P.pieces.map(function () { return 0; }); done = false; doneT = 0; t0 = Date.now(); }
+            $('msg').textContent = done ? 'Solved!' : 'Drag a piece onto the board, or tap it.';
+            layout(); render();
+        });
+    }
+    function newPuzzle() { startPuzzle(true); }
+    function paintLevels() {
+        Array.prototype.forEach.call(document.querySelectorAll('#modeSeg button'), function (b) { b.setAttribute('aria-pressed', b.dataset.m === mode ? 'true' : 'false'); });
+        Array.prototype.forEach.call(document.querySelectorAll('#lvSeg button'), function (b) {
+            var lv = b.dataset.lv, ok = mode === 'daily' && dsolved(lv);
+            b.textContent = LNAME[lv] + (ok ? ' ✓' : ''); b.setAttribute('aria-pressed', lv === level ? 'true' : 'false'); b.setAttribute('aria-label', LNAME[lv] + (ok ? ', solved today' : ''));
+        });
+        $('levelLine').textContent = (mode === 'daily' ? HubDaily.title() : 'Practice') + ' · ' + LNAME[level];
+        $('newBtn').hidden = mode === 'daily';
+    }
+    var minX, minY, maxX, maxY;
+    function layout() {
+        minX = Infinity; minY = Infinity; maxX = -1; maxY = -1;
+        P.cells.forEach(function (c) { var x = c % P.W, y = Math.floor(c / P.W); minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); });
+        var cols = maxX - minX + 1, rows = maxY - minY + 1;
+        // the tray is drawn first (its pieces are a fixed size), and the board takes the room that's left
+        renderTray();
+        var st = document.querySelector('.stage'), gap = 12;
+        var availW = Math.min(window.innerWidth, 560) - 30, availH = st.clientHeight - $('tray').offsetHeight - $('msg').offsetHeight - 2 * gap - 14;
+        cs = Math.max(30, Math.min(64, Math.floor(availW / cols), Math.floor(availH / rows)));
+        $('board').style.width = cols * cs + 'px'; $('board').style.height = rows * cs + 'px';
+    }
+    function pos(c) { return { x: (c % P.W - minX) * cs, y: (Math.floor(c / P.W) - minY) * cs }; }
+
+    function render() {
+        var b = $('board'), h = '', vals = values();
+        var regionAt = {}; P.regions.forEach(function (g, i) { g.cells.forEach(function (c) { regionAt[c] = i; }); });
+        // squares
+        P.cells.forEach(function (c) { var p = pos(c); h += '<div class="cell" data-c="' + c + '" style="left:' + (p.x + 1) + 'px;top:' + (p.y + 1) + 'px;width:' + (cs - 2) + 'px;height:' + (cs - 2) + 'px"></div>'; });
+        // region outlines (drawn just inside each region's edge) and rule tabs
+        var full = placed.every(function (pl) { return pl; }), tabsDone = [];
+        var boardW = (maxX - minX + 1) * cs;
+        P.regions.forEach(function (g, i) {
+            if (g.rule.type === 'none') return;
+            var st = E.check(g.rule, g.cells.map(function (c) { return vals[c] === undefined ? null : vals[c]; }));
+            var cls = st === 'bad' ? ' bad' : st === 'ok' ? ' ok' : '', col = COLOURS[i % COLOURS.length], t = Math.max(3, Math.round(cs * 0.08));
+            g.cells.forEach(function (c) {
+                var p = pos(c), x = c % P.W;
+                if (regionAt[c - P.W] !== i) h += '<div class="rline' + cls + '" style="--rc:' + col + ';left:' + p.x + 'px;top:' + p.y + 'px;width:' + cs + 'px;height:' + t + 'px"></div>';
+                if (regionAt[c + P.W] !== i) h += '<div class="rline' + cls + '" style="--rc:' + col + ';left:' + p.x + 'px;top:' + (p.y + cs - t) + 'px;width:' + cs + 'px;height:' + t + 'px"></div>';
+                if (x === 0 || regionAt[c - 1] !== i) h += '<div class="rline' + cls + '" style="--rc:' + col + ';left:' + p.x + 'px;top:' + p.y + 'px;width:' + t + 'px;height:' + cs + 'px"></div>';
+                if (x === P.W - 1 || regionAt[c + 1] !== i) h += '<div class="rline' + cls + '" style="--rc:' + col + ';left:' + (p.x + cs - t) + 'px;top:' + p.y + 'px;width:' + t + 'px;height:' + cs + 'px"></div>';
+            });
+            // the tab sits on the area's top edge, at the first spot along it that's clear of other tabs
+            var txt = ruleText(g.rule), th = 20, spot = null, first = null, tw;
+            // try each top edge (left end, then right end), then each bottom edge, for a spot clear of other tabs
+            var tops = g.cells.filter(function (c) { return regionAt[c - P.W] !== i; }), bots = g.cells.filter(function (c) { return regionAt[c + P.W] !== i; }).reverse();
+            // last resorts: any square's top edge inside the area, then the short wording
+            [txt, shortText(g.rule)].forEach(function (label) {
+              if (spot) return;
+              tw = textW(label) + 18;
+              [[tops, 0], [bots, 1], [g.cells, 0]].forEach(function (set) {
+                set[0].forEach(function (c) {
+                    [4, cs - tw - 4, (cs - tw) / 2].forEach(function (dx) {
+                        if (spot) return;
+                        var p2 = pos(c), box = { x: Math.max(0, Math.min(p2.x + dx, boardW - tw)), y: p2.y + (set[1] ? cs : 0) - th / 2, w: tw, h: th };
+                        if (!first) first = box;
+                        if (!tabsDone.some(function (o) { return box.x < o.x + o.w + 3 && o.x < box.x + box.w + 3 && box.y < o.y + o.h + 2 && o.y < box.y + box.h + 2; })) { spot = box; txt = label; }
+                    });
+                });
+              });
+            });
+            if (!spot) spot = first;
+            tabsDone.push(spot);
+            var tp = { x: spot.x - 4, y: spot.y + th / 2 };
+            h += '<div class="tab' + cls + '" style="--rc:' + col + ';left:' + (tp.x + 4) + 'px;top:' + tp.y + 'px" aria-label="Area rule: ' + ruleText(g.rule) + (st === 'ok' ? ', met' : st === 'bad' ? ', broken' : '') + '">' + txt + '</div>';
+        });
+        // placed pieces
+        placed.forEach(function (pl, i) {
+            if (!pl) return;
+            var ph = pieceHTML(i, pl.k, cs, 0), sq = shape(i, pl.k), p0 = pos(pl.cells[0]);
+            var ox = p0.x - sq[0][0] * cs, oy = p0.y - sq[0][1] * cs;
+            h += '<div class="piece' + (sel === i ? ' sel' : '') + '" data-p="' + i + '" style="left:' + ox + 'px;top:' + oy + 'px;width:' + ph.w + 'px;height:' + ph.h + 'px">' + ph.html + '</div>';
+        });
+        b.innerHTML = h;
+        renderTray();
+        if (placed.some(function (pl) { return pl; })) markStarted();
+        saveState();
+        $('turnBtn').disabled = sel < 0 || done;
+        $('clearBtn').disabled = done || !placed.some(function (pl) { return pl; });
+        if (full && !done && P.regions.every(function (g) { return E.check(g.rule, g.cells.map(function (c) { return vals[c]; })) !== 'bad'; })) win();
+        else if (full && !done) $('msg').textContent = 'Every piece is down, but a rule is broken (marked ✗).';
+    }
+    function renderTray() {
+        var tr = '', ts = level === 'hard' ? 26 : level === 'medium' ? 30 : 34;
+        P.pieces.forEach(function (pc, i) {
+            if (placed[i]) return;
+            var ph = pieceHTML(i, turn[i], ts, 0);
+            tr += '<button class="slot" data-p="' + i + '" aria-pressed="' + (sel === i ? 'true' : 'false') + '" aria-label="Piece: ' + pc.v.join(', ') + ' spots' + '"><div class="piece' + (sel === i ? ' sel' : '') + '" style="width:' + ph.w + 'px;height:' + ph.h + 'px">' + ph.html + '</div></button>';
+        });
+        $('tray').innerHTML = tr;
+    }
+    function fmt(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+    function win() {
+        done = true; sel = -1; doneT = Date.now() - t0;
+        var s = Math.round(doneT / 1000), txt;
+        if (P.daily) {
+            var o = checkMissed(), d = o[level];
+            d.pending = '';
+            if (!HubDaily.result('spot-trio', level)) { d.solved++; if (!d.fastest || s < d.fastest) d.fastest = s; }
+            setJ('spottrio_dstats', o);
+            HubDaily.log('spot-trio', level, true);   // the archive and streaks (shared/hub.js)
+            saveState();
+            var k = HubDaily.streak('spot-trio', level), left = DLV.filter(function (l) { return !dsolved(l); });
+            $('winTitle').textContent = LNAME[level] + ' daily solved!';
+            txt = 'Solved in ' + fmt(s) + '. Day streak: ' + k.current + (k.best > k.current ? ' (longest ' + k.best + ')' : '') + '.' +
+                (left.length ? '' : HubDaily.isArchive() ? ' That\'s all three for ' + HubDaily.short() + '!' : ' That\'s all three for today!');
+            $('winNew').textContent = left.length ? 'Play ' + LNAME[left[0]] : 'Practise a puzzle';
+        } else {
+            var p = pstats(), ps = p[level]; ps.solved++; if (!ps.fastest || s < ps.fastest) ps.fastest = s; setJ('spottrio_pstats', p);
+            saveState();
+            $('winTitle').textContent = 'Spot on!';
+            txt = 'Solved in ' + fmt(s) + '.';
+            $('winNew').textContent = 'New ' + LNAME[level] + ' puzzle';
+        }
+        $('winText').textContent = txt;
+        $('msg').textContent = 'Solved!';
+        paintLevels();
+        setTimeout(function () { $('winBox').classList.add('on'); }, 500);
+    }
+
+    // ---------- tapping ----------
+    $('tray').addEventListener('click', function (e) {
+        if (swallow) { swallow = false; return; }
+        var s = e.target.closest('.slot'); if (!s || done || !P) return;
+        var i = +s.dataset.p;
+        if (sel === i) turn[i] = (turn[i] + 1) % 4; else sel = i;
+        $('msg').textContent = 'Tap the board to place it. Tap it again, or Turn, to turn it.';
+        render();
+    });
+    $('board').addEventListener('click', function (e) {
+        if (swallow) { swallow = false; return; }
+        if (done || !P) return;
+        var pe = e.target.closest('.piece'), ce = e.target.closest('.cell');
+        var rect = $('board').getBoundingClientRect();
+        var gx = Math.floor((e.clientX - rect.left) / cs) + minX, gy = Math.floor((e.clientY - rect.top) / cs) + minY, c = gy * P.W + gx;
+        if (pe && sel < 0) { var i0 = +pe.dataset.p; turn[i0] = placed[i0].k; placed[i0] = null; sel = i0; $('msg').textContent = 'Picked up. Tap where it should go.'; render(); return; }
+        if (sel < 0) { if (pe) { /* handled above */ } $('msg').textContent = 'Pick a piece from below first.'; return; }
+        if (!isCell(c)) return;
+        // put the chosen piece so it covers the tapped square, trying each of its squares there
+        var sq = shape(sel, turn[sel]);
+        for (var a = 0; a < 3; a++) {
+            var x0 = gx - sq[a][0], y0 = gy - sq[a][1], cells = cellsAt(sel, turn[sel], x0, y0), okk = true;
+            for (var j = 0; j < 3; j++) {
+                var cx = x0 + sq[j][0];
+                if (cx < 0 || cx >= P.W || !isCell(cells[j])) { okk = false; break; }
+                var o = occupant(cells[j]); if (o >= 0 && o !== sel) { okk = false; break; }
+            }
+            if (okk) { placed[sel] = { k: turn[sel], cells: cells }; sel = -1; $('msg').textContent = ''; render(); return; }
+        }
+        $('msg').textContent = "It doesn't fit there. Try turning it.";
+    });
+    // would piece i, turned k, fit with its square j on cell c? (its own old squares count as free)
+    function fitAt(i, k, j, c) {
+        var sq = shape(i, k), gx = c % P.W, gy = Math.floor(c / P.W), x0 = gx - sq[j][0], y0 = gy - sq[j][1], cells = [];
+        for (var m = 0; m < 3; m++) {
+            var cx = x0 + sq[m][0], cy = y0 + sq[m][1], q = cy * P.W + cx;
+            if (cx < 0 || cx >= P.W || cy < 0 || !isCell(q)) return null;
+            var o = occupant(q); if (o >= 0 && o !== i) return null;
+            cells.push(q);
+        }
+        return cells;
+    }
+
+    // ---------- dragging: from the tray or the board; the piece grows to board size and rides above a finger ----------
+    var drag = null, swallow = false;   // swallow: the click a drag ends with isn't a tap
+    function squareUnder(i, k, el, x, y) {
+        // which of the piece's squares the finger is on (nearest, if it's on a gap)
+        var r = el.getBoundingClientRect(), sq = shape(i, k), w = Math.max.apply(null, sq.map(function (q) { return q[0]; })) + 1, h = Math.max.apply(null, sq.map(function (q) { return q[1]; })) + 1;
+        var fx = (x - r.left) / r.width * w, fy = (y - r.top) / r.height * h, best = 0, bd = Infinity;
+        sq.forEach(function (q, j) { var d = Math.pow(fx - (q[0] + 0.5), 2) + Math.pow(fy - (q[1] + 0.5), 2); if (d < bd) { bd = d; best = j; } });
+        return best;
+    }
+    document.addEventListener('pointerdown', function (e) {
+        swallow = false;
+        if (done || !P || document.querySelector('.overlay.on')) return;
+        var slot = e.target.closest('#tray .slot'), bp = e.target.closest('#board .piece');
+        if (!slot && !bp) return;
+        var i = +(slot || bp).dataset.p, k = slot ? turn[i] : placed[i].k, el = slot ? slot.querySelector('.piece') : bp;
+        drag = { i: i, k: k, from: slot ? 'tray' : 'board', el: el, sx: e.clientX, sy: e.clientY, j: squareUnder(i, k, el, e.clientX, e.clientY), moving: false, float: null, pid: e.pointerId, touch: e.pointerType === 'touch' };
+    });
+    function dropCell(x, y) {
+        // the board square under the dragged square's centre
+        var r = $('board').getBoundingClientRect(), gx = Math.floor((x - r.left) / cs) + minX, gy = Math.floor((y - r.top) / cs) + minY;
+        if (x < r.left || y < r.top || x >= r.right || y >= r.bottom) return -1;
+        var c = gy * P.W + gx; return isCell(c) ? c : -1;
+    }
+    function grabbedCentre(e, d) { var lift = (d || drag).touch ? cs * 0.6 : 0; return { x: e.clientX, y: e.clientY - lift }; }
+    function showDrop(cells, ok) {
+        Array.prototype.forEach.call(document.querySelectorAll('#board .cell.drop, #board .cell.nodrop'), function (c) { c.classList.remove('drop', 'nodrop'); });
+        (cells || []).forEach(function (c) { var el = document.querySelector('#board .cell[data-c="' + c + '"]'); if (el) el.classList.add(ok ? 'drop' : 'nodrop'); });
+    }
+    document.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.pid) return;
+        if (!drag.moving) {
+            if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+            drag.moving = true; sel = -1;
+            var ph = pieceHTML(drag.i, drag.k, cs, 0), f = document.createElement('div');
+            f.className = 'piece float'; f.style.width = ph.w + 'px'; f.style.height = ph.h + 'px'; f.innerHTML = ph.html;
+            document.body.appendChild(f); drag.float = f; drag.el.classList.add('lifted');
+        }
+        e.preventDefault();
+        var sq = shape(drag.i, drag.k), m = grabbedCentre(e);
+        drag.float.style.left = (m.x - (sq[drag.j][0] + 0.5) * cs) + 'px';
+        drag.float.style.top = (m.y - (sq[drag.j][1] + 0.5) * cs) + 'px';
+        var c = dropCell(m.x, m.y), cells = c >= 0 ? fitAt(drag.i, drag.k, drag.j, c) : null;
+        if (cells) showDrop(cells, true);
+        else if (c >= 0) showDrop([c], false);
+        else showDrop(null);
+    }, { passive: false });
+    function endDrag(e, cancel) {
+        if (!drag || (e && e.pointerId !== drag.pid)) return;
+        var d = drag; drag = null;
+        if (!d.moving) return;   // a tap: the click handlers deal with it
+        d.float.remove(); showDrop(null);
+        swallow = true;
+        var m = cancel ? null : grabbedCentre(e, d), c = m ? dropCell(m.x, m.y) : -1, cells = c >= 0 ? fitAt(d.i, d.k, d.j, c) : null;
+        var tr = $('tray').getBoundingClientRect();
+        if (cells) { placed[d.i] = { k: d.k, cells: cells }; turn[d.i] = d.k; $('msg').textContent = ''; }
+        else if (d.from === 'board' && m && m.y > tr.top - 10) { placed[d.i] = null; turn[d.i] = d.k; $('msg').textContent = ''; }   // dragged back to the tray
+        else if (m && c >= 0) $('msg').textContent = "It doesn't fit there. Try turning it.";
+        render();
+    }
+    // iPhones: while a piece is held, the page must not scroll, or Safari cancels the drag
+    document.addEventListener('touchmove', function (e) { if (drag) e.preventDefault(); }, { passive: false });
+    document.addEventListener('pointerup', function (e) { endDrag(e, false); });
+    document.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+
+    $('turnBtn').addEventListener('click', function () { if (sel >= 0) { turn[sel] = (turn[sel] + 1) % 4; render(); } });
+    // two taps for the buttons that throw work away
+    var newArmed = false, clearArmed = false, tN, tC;
+    function started() { return !done && placed.some(function (pl) { return pl; }); }
+    function armNew(on) { newArmed = on; clearTimeout(tN); $('newBtn').textContent = on ? 'Sure?' : 'New puzzle'; $('newBtn').classList.toggle('sure', on); if (on) tN = setTimeout(function () { armNew(false); }, 3000); }
+    function armClear(on) { clearArmed = on; clearTimeout(tC); $('clearBtn').textContent = on ? 'Sure?' : 'Clear'; $('clearBtn').classList.toggle('sure', on); if (on) tC = setTimeout(function () { armClear(false); }, 3000); }
+    $('newBtn').addEventListener('click', function () { if (started() && !newArmed) { armNew(true); return; } newPuzzle(); });
+    $('clearBtn').addEventListener('click', function () { if (!clearArmed) { armClear(true); return; } armClear(false); placed = placed.map(function () { return null; }); sel = -1; render(); });
+    $('lvSeg').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b || b.dataset.lv === level) return;
+        if (mode === 'daily') dlv = b.dataset.lv; else { plv = b.dataset.lv; S.setString('spottrio_plevel', plv); }
+        startPuzzle(false);
+    });
+    $('modeSeg').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b || b.dataset.m === mode) return;
+        if (P) saveState();
+        mode = b.dataset.m; S.setString('spottrio_mode', mode);
+        if (mode === 'daily') dlv = firstDaily();
+        startPuzzle(false);
+    });
+    // ---------- statistics ----------
+    var statTab = 'daily';
+    function cell(v, l) { return '<div>' + v + '<small>' + l + '</small></div>'; }
+    function drawStats() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function (b) { b.setAttribute('aria-pressed', b.dataset.st === statTab ? 'true' : 'false'); });
+        var h = '';
+        if (statTab === 'daily') {
+            var o = checkMissed();
+            DLV.forEach(function (l) {
+                var d = o[l], k = HubDaily.streak('spot-trio', l), tot = d.solved + d.unfinished;
+                h += '<p class="st-lv">' + LNAME[l] + '</p><div class="st-grid">' + cell(d.solved, 'Solved') + cell(tot ? Math.round(100 * d.solved / tot) + '%' : '–', 'Success') +
+                    cell(k.current + ' / ' + k.best, 'Streak / longest') + cell(d.fastest ? fmt(d.fastest) : '–', 'Fastest') + '</div>';
+            });
+            h += '<p class="st-note">Success counts dailies solved out of those started. One left unfinished at midnight counts as missed.</p>';
+        } else {
+            var p = pstats();
+            DLV.forEach(function (l) { h += '<p class="st-lv">' + LNAME[l] + '</p><div class="st-grid" style="grid-template-columns:repeat(2,1fr)">' + cell(p[l].solved, 'Solved') + cell(p[l].fastest ? fmt(p[l].fastest) : '–', 'Fastest') + '</div>'; });
+        }
+        $('statsBody').innerHTML = h;
+    }
+    $('statsBtn').addEventListener('click', function () { statTab = mode; drawStats(); $('statsModal').classList.add('on'); });
+    document.querySelector('.st-tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { statTab = b.dataset.st; drawStats(); } });
+    $('helpBtn').addEventListener('click', function () { $('helpBox').classList.add('on'); });
+    $('winNew').addEventListener('click', function () {
+        $('winBox').classList.remove('on');
+        if (P && P.daily) {
+            var left = DLV.filter(function (l) { return !dsolved(l); });
+            if (left.length) { dlv = left[0]; startPuzzle(false); }
+            else { mode = 'practice'; S.setString('spottrio_mode', mode); startPuzzle(false); }
+            return;
+        }
+        newPuzzle();
+    });
+    document.addEventListener('click', function (e) { if (e.target.closest('[data-close]') || e.target.classList.contains('overlay')) Array.prototype.forEach.call(document.querySelectorAll('.overlay'), function (o) { o.classList.remove('on'); }); });
+    window.addEventListener('resize', function () { if (P) { layout(); render(); } });
+    window.__trio = function () { return { P: P, placed: placed, turn: turn, sel: sel, done: done, mode: mode, level: level }; };
+    startPuzzle(false);
+    if (!S.getString('spottrio_seen', '')) { $('helpBox').classList.add('on'); S.setString('spottrio_seen', '1'); }
+    // your calendar of daily wins, from the statistics window (shared/hub.js)
+    HubDaily.calendar('spot-trio', function () { return mode === 'daily' ? level : 'easy'; });
+})();
+</script>
+</body>
+</html>

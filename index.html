@@ -177,7 +177,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.67.7"></script>
+    <script src="catalogue.js?v=1.68.0"></script>
 </head>
 <body>
     <div class="app">
@@ -231,7 +231,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.67.7</footer>
+        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.68.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -407,6 +407,10 @@
             var bd = json('balance_daily', null), bl = bd && bd.date === HubDaily.dateKey(new Date()) && bd.levels ? bd.levels : {}, bn = 0;
             var bText = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function (l) { var w = bl[l[0]] && bl[l[0]].solved; if (w) bn++; return l[1] + (w ? ' ✓' : ''); }).join(' · ');
             out['balance'] = { text: bn === 3 ? 'All three done today ✓' : bn ? bText : 'Easy, Medium and Hard to play', done: bn, total: 3 };
+            // Spot Trio: the same, from its own daily save
+            var td = json('spottrio_daily', null), tl = td && td.date === HubDaily.dateKey(new Date()) && td.levels ? td.levels : {}, tn = 0;
+            var tText = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function (l) { var w = tl[l[0]] && tl[l[0]].solved; if (w) tn++; return l[1] + (w ? ' ✓' : ''); }).join(' · ');
+            out['spot-trio'] = { text: tn === 3 ? 'All three done today ✓' : tn ? tText : 'Easy, Medium and Hard to play', done: tn, total: 3 };
             return out;
         }
         function dailyCards() {
