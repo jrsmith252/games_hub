@@ -157,6 +157,18 @@ checks.balance = () => {
     let ok = 0; const P = 300; for (let i = 1; i <= P; i++) { const pz = E.practicePuzzle(['easy', 'medium', 'hard'][i % 3], i * 7919); if (pz && E.solveHuman(pz, 99).solved) ok++; }
     report('balance', 'practice puzzles (sample of ' + P + ')', ok, P, '');
 };
+checks['spot-trio'] = () => {
+    const E = require(G('spot-trio/engine.js'));
+    for (const lv of ['easy', 'medium', 'hard']) {
+        let ok = 0, bad = [];
+        for (let d = 1; d <= DAYS_AHEAD; d++) {
+            const pz = E.dailyPuzzle(d, lv);
+            // solvable by reasoning alone (which proves one answer), and a full search agrees there's only one
+            if (pz && E.logicSolve(pz, 2).solved && E.countSolutions(pz, 2, 5000000).count === 1) ok++; else bad.push(d);
+        }
+        report('spot-trio', lv + ' dailies 1-' + DAYS_AHEAD, ok, DAYS_AHEAD, bad.slice(0, 6).join(' '));
+    }
+};
 checks.kingdoms = () => {
     const E = require(G('kingdoms/engine.js'));
     for (const lv of ['easy', 'medium', 'hard']) {

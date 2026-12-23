@@ -125,6 +125,7 @@ NEW CHALLENGES EVERY DAY
 The same puzzles for everyone, every day:
 • Trickle: place the ramps so the water reaches every garden
 • Spot On: lay the dominoes so every rule is met
+• Spot Trio: fit the dice pieces so every area meets its rule
 • Kingdoms: crown every row, column and kingdom, with no two crowns touching
 • Leaf & Drop: balance the leaves and drops in every row and column
 • Crackword: find the hidden word in six guesses, at 4, 5 and 6 letters
@@ -136,7 +137,7 @@ Every daily puzzle is checked by a solver before it's released, so each one can 
 NEVER MISS A DAY
 Missed one? Play it from the archive: it still counts towards your streak. Track your current and longest streaks for every game.
 
-26 GAMES TO PLAY ANY TIME
+27 GAMES TO PLAY ANY TIME
 FreeCell, Solitaire, Spider, Pyramid and TriPeaks, Deduce logic grids, Sudoku, Word Search, Mine Finder, Kindred, Kingdoms, Way Out, Moving In and more, with endless levels and deals to work through.
 
 MADE TO BE COMFORTABLE
