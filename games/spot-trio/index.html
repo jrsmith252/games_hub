@@ -21,9 +21,9 @@
         main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
         .wrap { width: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 8px; }
         .seg { display: flex; background: #e6dfd2; border-radius: 12px; padding: 3px; gap: 3px; flex: none; }
-        .seg button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
+        .seg button { flex: 1; min-height: 40px; white-space: nowrap; padding: 0 6px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 700; color: var(--ink-soft); cursor: pointer; }
         .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
-        .mode-row { display: flex; gap: 8px; flex: none; }
+        .mode-row { display: flex; gap: 8px; flex: none; position: relative; z-index: 60; }
         .mode-row .seg { flex: 1; }
         #modeSeg { flex: 0 0 auto; }
         #modeSeg button { padding: 0 12px; }
@@ -35,7 +35,7 @@
         .st-grid div { background: #f1ebdf; border-radius: 12px; padding: 8px 2px; font-size: 1.05rem; font-weight: 800; color: var(--ink); }
         .st-grid small { display: block; font-size: 0.64rem; font-weight: 500; color: var(--ink-soft); line-height: 1.2; margin-top: 2px; }
         .st-note { font-size: 0.78rem !important; margin: 10px 0 4px !important; }
-        .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+        .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; overflow: hidden; padding-top: 12px; }
 
         /* the board: squares in a light neutral; each region is outlined in its own colour, its rule written on a tab */
         .board { position: relative; flex: none; touch-action: none; }
@@ -256,11 +256,13 @@
         minX = Infinity; minY = Infinity; maxX = -1; maxY = -1;
         P.cells.forEach(function (c) { var x = c % P.W, y = Math.floor(c / P.W); minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); });
         var cols = maxX - minX + 1, rows = maxY - minY + 1;
-        // the tray is drawn first (its pieces are a fixed size), and the board takes the room that's left
-        renderTray();
+        // the tray is measured with every piece in it (its biggest), and the board takes the room that's left,
+        // so taking pieces off the board never makes the tray push the board into the buttons above
+        var keep = placed; placed = P.pieces.map(function () { return null; }); renderTray(); placed = keep;
         var st = document.querySelector('.stage'), gap = 12;
-        var availW = Math.min(window.innerWidth, 560) - 30, availH = st.clientHeight - $('tray').offsetHeight - $('msg').offsetHeight - 2 * gap - 14;
-        cs = Math.max(30, Math.min(64, Math.floor(availW / cols), Math.floor(availH / rows)));
+        var availW = Math.min(window.innerWidth, 560) - 30, availH = st.clientHeight - $('tray').offsetHeight - Math.max(22, $('msg').offsetHeight) - 2 * gap - 12 - 14;
+        cs = Math.max(24, Math.min(64, Math.floor(availW / cols), Math.floor(availH / rows)));
+        renderTray();
         $('board').style.width = cols * cs + 'px'; $('board').style.height = rows * cs + 'px';
     }
     function pos(c) { return { x: (c % P.W - minX) * cs, y: (Math.floor(c / P.W) - minY) * cs }; }
