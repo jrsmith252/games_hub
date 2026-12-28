@@ -70,6 +70,8 @@
         .slot { position: relative; border-radius: 12px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: grab; border: 0; background: transparent; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; }
         .piece, .piece * { touch-action: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
         .slot[aria-pressed="true"] { background: #dfe9fb; }
+        .slot.gap { border: 2px dashed var(--select); background: transparent; }
+        .tray.over { outline: 2px dashed #b9ab92; outline-offset: 4px; border-radius: 12px; }
         .slot .piece { position: relative; }
         .msg { text-align: center; color: var(--ink-soft); font-size: 0.9rem; min-height: 1.3em; }
         .controls { display: flex; gap: 8px; justify-content: center; flex: none; }
@@ -118,6 +120,7 @@
         <li>Fit every piece onto the board. Each piece is three squares long, straight or bent, and shows spots like a die.</li>
         <li>Each outlined area has a rule on its tab: <b>Total</b> (the spots add up to it), <b>All the same</b>, <b>All different</b>, <b>Under</b> or <b>Over</b> a number. Squares outside any outline still need covering, but anything can go there.</li>
         <li>Drag a piece onto the board, or tap it and then tap where it should go. Tap a picked-up piece again, or <b>Turn</b>, to turn it. Drag a placed piece to move it, or back to the tray to take it off.</li>
+        <li>Drag pieces <b>around the tray</b> to sort them however you like.</li>
         <li>Every puzzle has exactly one answer, and you can always reach it by reasoning, without guessing.</li>
         <li><b>Daily</b>: Easy, Medium and Hard puzzles every day, the same for everyone. Solve them any time that day. <b>Practice</b>: endless new puzzles at the difficulty you pick.</li>
     </ul>
@@ -144,7 +147,7 @@
     var E = window.SpotTrio, $ = function (id) { return document.getElementById(id); };
     var COLOURS = ['#2f6fd6', '#d9730d', '#8a4fd0', '#12867f', '#c2417a', '#6b7a00', '#7a5230'];
     var PIP = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-    var level = 'easy', P = null, placed = [], turn = [], sel = -1, cs = 48, t0 = 0, done = false;
+    var level = 'easy', P = null, placed = [], turn = [], trayOrder = [], sel = -1, cs = 48, t0 = 0, done = false;
 
     // ---------- daily or practice ----------
     // Daily: Easy, Medium and Hard each day, the same for everyone (E.dailyPuzzle); solve any time that day; saved per day
@@ -171,7 +174,7 @@
     function sig() { return P.solution.join('') + ':' + P.cells.join(','); }
     function saveState() {
         if (!P) return;
-        var rec = { v: 1, sig: sig(), placed: placed, turn: turn, solved: done, t: Math.round((done ? doneT : Date.now() - t0) / 1000) };
+        var rec = { v: 1, sig: sig(), placed: placed, turn: turn, order: trayOrder, solved: done, t: Math.round((done ? doneT : Date.now() - t0) / 1000) };
         if (P.daily) { if (P.daily !== dayNum()) return; var d = dstore(); d.levels[level] = rec; setJ(HubDaily.key('spottrio_daily'), d); }
         else { var pr = getJ('spottrio_practice', {}); rec.seed = P.pseed; pr[level] = rec; setJ('spottrio_practice', pr); }
     }
@@ -180,6 +183,9 @@
         var o = P.daily ? dstore().levels[level] : getJ('spottrio_practice', {})[level];
         if (!o || o.v !== 1 || o.sig !== sig() || !Array.isArray(o.placed) || o.placed.length !== P.pieces.length) return false;
         placed = o.placed; turn = o.turn || P.pieces.map(function () { return 0; }); done = !!o.solved;
+        // the order you've sorted the tray into (every piece once)
+        var ord = o.order, n0 = P.pieces.length;
+        trayOrder = Array.isArray(ord) && ord.length === n0 && ord.slice().sort(function (x, y) { return x - y; }).every(function (v, i) { return v === i; }) ? ord.slice() : P.pieces.map(function (v, i) { return i; });
         doneT = (o.t || 0) * 1000; t0 = Date.now() - doneT;
         return true;
     }
@@ -238,7 +244,7 @@
         fetchPuzzle(msg, function (pz) {
             if (my !== loadingFor) return;   // the player moved on before it arrived
             P = pz;
-            if (!loadState()) { placed = P.pieces.map(function () { return null; }); turn = P.pieces.map(function () { return 0; }); done = false; doneT = 0; t0 = Date.now(); }
+            if (!loadState()) { placed = P.pieces.map(function () { return null; }); turn = P.pieces.map(function () { return 0; }); trayOrder = P.pieces.map(function (v, i) { return i; }); done = false; doneT = 0; t0 = Date.now(); }
             $('msg').textContent = done ? 'Solved!' : 'Drag a piece onto the board, or tap it.';
             layout(); render();
         });
@@ -333,7 +339,8 @@
         // sized so the pieces fit in at most two rows
         var tr = '', perRow = Math.ceil(P.pieces.length / 2), room = Math.min(window.innerWidth, 560) - 24;
         var ts = Math.max(18, Math.min(34, Math.floor(((room - 8 * (perRow - 1)) / perRow - 8) / 3))), box = 3 * ts + 8;
-        P.pieces.forEach(function (pc, i) {
+        trayOrder.forEach(function (i) {
+            var pc = P.pieces[i];
             if (placed[i]) return;
             var ph = pieceHTML(i, turn[i], ts, 0);
             tr += '<button class="slot" style="width:' + box + 'px;height:' + box + 'px" data-p="' + i + '" aria-pressed="' + (sel === i ? 'true' : 'false') + '" aria-label="Piece: ' + pc.v.join(', ') + ' spots' + '"><div class="piece' + (sel === i ? ' sel' : '') + '" style="width:' + ph.w + 'px;height:' + ph.h + 'px">' + ph.html + '</div></button>';
@@ -457,17 +464,65 @@
         if (cells) showDrop(cells, true);
         else if (c >= 0) showDrop([c], false);
         else showDrop(null);
+        if (overTray(e.clientX, e.clientY)) { $('tray').classList.add('over'); moveGap(e.clientX, e.clientY); }
+        else { $('tray').classList.remove('over'); if (drag.from === 'board') dropGap(); }
     }, { passive: false });
+
+    // ---------- sorting the tray ----------
+    // While a piece is dragged over the tray, a dashed gap shows where it will land and the others slide aside.
+    // A piece dragged from the tray leaves its own space as the gap.
+    function overTray(x, y) { var r = $('tray').getBoundingClientRect(); return x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 20 && y <= r.bottom + 30; }
+    function slotsNow() { return Array.prototype.slice.call(document.querySelectorAll('#tray .slot')); }
+    function theGap() {
+        if (drag.gap) return drag.gap;
+        if (drag.from === 'tray') { drag.gap = drag.el.parentNode; drag.gap.classList.add('gap'); drag.el.style.visibility = 'hidden'; return drag.gap; }
+        var g = document.createElement('div'), any = slotsNow()[0];
+        g.className = 'slot gap';
+        var box = any ? any.offsetWidth : Math.round(cs * 0.6) * 3 + 8; g.style.width = box + 'px'; g.style.height = box + 'px';
+        drag.gap = g; return g;
+    }
+    function dropGap() { if (drag && drag.gap && drag.from === 'board') { drag.gap.remove(); drag.gap = null; } }
+    function moveGap(x, y) {
+        var gap = theGap(), slots = slotsNow().filter(function (sl) { return sl !== gap; }), before = null;
+        // reading order: the first piece that sits below the finger's row, or in it to the right of the finger
+        for (var i = 0; i < slots.length; i++) { var r = slots[i].getBoundingClientRect(); if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) { before = slots[i]; break; } }
+        if ((before && gap.nextSibling === before) || (!before && gap.parentNode && !gap.nextSibling)) return;   // already there
+        var all = slotsNow(), was = all.map(function (sl) { return sl.getBoundingClientRect(); });
+        if (before) $('tray').insertBefore(gap, before); else $('tray').appendChild(gap);
+        // slide the others from where they were to where they now are
+        all.forEach(function (sl, k) {
+            if (sl === gap) return;
+            var r2 = sl.getBoundingClientRect(), dx = was[k].left - r2.left, dy = was[k].top - r2.top;
+            if (!dx && !dy) return;
+            sl.style.transition = 'none'; sl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            requestAnimationFrame(function () { sl.style.transition = 'transform 0.15s ease'; sl.style.transform = ''; });
+        });
+    }
+    function gapOrder() {
+        // the tray as shown, the gap marked G (where the dragged piece goes)
+        var ids = [];
+        Array.prototype.forEach.call($('tray').children, function (sl) { if (sl.classList.contains('gap')) ids.push('G'); else ids.push(+sl.dataset.p); });
+        return ids;
+    }
     function endDrag(e, cancel) {
         if (!drag || (e && e.pointerId !== drag.pid)) return;
-        var d = drag; drag = null;
-        if (!d.moving) return;   // a tap: the click handlers deal with it
-        d.float.remove(); showDrop(null);
+        var d = drag;
+        if (!d.moving) { drag = null; return; }   // a tap: the click handlers deal with it
+        d.float.remove(); showDrop(null); $('tray').classList.remove('over');
         swallow = true;
         var m = cancel ? null : grabbedCentre(e, d), c = m ? dropCell(m.x, m.y) : -1, cells = c >= 0 ? fitAt(d.i, d.k, d.j, c) : null;
-        var tr = $('tray').getBoundingClientRect();
+        var onTray = !cancel && overTray(e.clientX, e.clientY) && d.gap;
+        var order = onTray ? gapOrder() : null;
+        drag = null;
         if (cells) { placed[d.i] = { k: d.k, cells: cells }; turn[d.i] = d.k; $('msg').textContent = ''; }
-        else if (d.from === 'board' && m && m.y > tr.top - 10) { placed[d.i] = null; turn[d.i] = d.k; $('msg').textContent = ''; }   // dragged back to the tray
+        else if (onTray) {
+            // into the tray (from the board, or sorted within it), where the gap was: the tray's pieces take the order
+            // shown on screen, and pieces on the board keep their places in the list
+            var seq = order.map(function (x) { return x === 'G' ? d.i : x; }), n = 0;
+            trayOrder = trayOrder.map(function (x) { return seq.indexOf(x) >= 0 ? seq[n++] : x; });
+            if (d.from === 'board') { placed[d.i] = null; turn[d.i] = d.k; }
+            $('msg').textContent = '';
+        }
         else if (m && c >= 0) $('msg').textContent = "It doesn't fit there. Try turning it.";
         render();
     }
