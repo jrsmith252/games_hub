@@ -43,7 +43,8 @@
         .piece.lifted { opacity: 0.25; }
         .cell.drop { background: #cfe0fb; }
         .cell.nodrop { background: #f6d4cf; }
-        .cell { position: absolute; background: var(--cell); border-radius: 4px; }
+        /* every board square has its own edge, so squares with no rule still read as part of the board */
+        .cell { position: absolute; background: #e2d8c6; border-radius: 5px; box-shadow: inset 0 0 0 1.5px #c3b293; }
         .cell.target { background: #dfe9fb; }
         .rline { position: absolute; background: var(--rc); border-radius: 3px; pointer-events: none; z-index: 5; }
         .rline.ok { background: var(--ok); }
@@ -114,7 +115,7 @@
     <h2 id="helpTitle">How to play</h2>
     <ul>
         <li>Fit every piece onto the board. Each piece is three squares long, straight or bent, and shows spots like a die.</li>
-        <li>Each outlined area has a rule on its tab: <b>Total</b> (the spots add up to it), <b>All the same</b>, <b>All different</b>, <b>Under</b> or <b>Over</b> a number.</li>
+        <li>Each outlined area has a rule on its tab: <b>Total</b> (the spots add up to it), <b>All the same</b>, <b>All different</b>, <b>Under</b> or <b>Over</b> a number. Squares outside any outline still need covering, but anything can go there.</li>
         <li>Drag a piece onto the board, or tap it and then tap where it should go. Tap a picked-up piece again, or <b>Turn</b>, to turn it. Drag a placed piece to move it, or back to the tray to take it off.</li>
         <li>Every puzzle has exactly one answer, and you can always reach it by reasoning, without guessing.</li>
         <li><b>Daily</b>: Easy, Medium and Hard puzzles every day, the same for everyone. Solve them any time that day. <b>Practice</b>: endless new puzzles at the difficulty you pick.</li>
