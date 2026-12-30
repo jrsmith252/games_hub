@@ -471,6 +471,7 @@
     // ---------- sorting the tray ----------
     // While a piece is dragged over the tray, a dashed gap shows where it will land and the others slide aside.
     // A piece dragged from the tray leaves its own space as the gap.
+    function overBoard(x, y) { var r = $('board').getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }
     function overTray(x, y) { var r = $('tray').getBoundingClientRect(); return x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 20 && y <= r.bottom + 30; }
     function slotsNow() { return Array.prototype.slice.call(document.querySelectorAll('#tray .slot')); }
     function theGap() {
@@ -515,6 +516,10 @@
         var order = onTray ? gapOrder() : null;
         drag = null;
         if (cells) { placed[d.i] = { k: d.k, cells: cells }; turn[d.i] = d.k; $('msg').textContent = ''; }
+        else if (d.from === 'board' && !onTray && m && !overBoard(e.clientX, e.clientY)) {
+            // dropped anywhere off the board: back to the tray, in its old place in the order
+            placed[d.i] = null; turn[d.i] = d.k; $('msg').textContent = '';
+        }
         else if (onTray) {
             // into the tray (from the board, or sorted within it), where the gap was: the tray's pieces take the order
             // shown on screen, and pieces on the board keep their places in the list
