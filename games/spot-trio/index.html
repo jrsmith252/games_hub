@@ -65,6 +65,11 @@
         .piece { position: absolute; cursor: pointer; }
         .piece.sel .sq, .piece.sel .bridge { border-color: var(--select); }
         .piece.sel .sq { box-shadow: 0 0 0 2px var(--select); }
+        /* a locked-in piece: deeper edge, a warmer face and a padlock */
+        .piece.locked .sq, .piece.locked .bridge { border-color: var(--deep); }
+        .piece.locked .sq { background: #f6ecd2; }
+        .lockmark { position: absolute; z-index: 45; width: 22px; height: 22px; box-shadow: 0 0 0 2px #fff; border-radius: 50%; background: var(--deep); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+        .lockmark svg { width: 13px; height: 13px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
         .tray { position: relative; flex: none; align-content: flex-start; touch-action: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: 100%; min-height: 60px; }
         .slot { position: relative; border-radius: 12px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: grab; border: 0; background: transparent; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; }
@@ -75,6 +80,7 @@
         .slot .piece { position: relative; }
         .msg { text-align: center; color: var(--ink-soft); font-size: 0.9rem; min-height: 1.3em; }
         .controls { display: flex; gap: 8px; justify-content: center; flex: none; }
+        @media (max-width: 400px) { .controls { gap: 6px; } .controls .ctrl { padding: 0 9px; font-size: 0.9rem; gap: 4px; } }
         .ctrl { min-height: 46px; padding: 0 16px; border-radius: 12px; border: 2px solid #cfc6b6; background: var(--card); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: 6px; }
         .ctrl:disabled { opacity: 0.45; cursor: default; }
         .ctrl.sure { background: var(--bad); border-color: var(--bad); color: #fff; }
@@ -109,6 +115,7 @@
     </div>
     <div class="controls">
         <button class="ctrl" id="turnBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Turn</button>
+        <button class="ctrl" id="lockBtn" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="lockLabel">Lock</span></button>
         <button class="ctrl" id="clearBtn">Clear</button>
         <button class="ctrl" id="newBtn" hidden>New puzzle</button>
     </div>
@@ -121,6 +128,7 @@
         <li>Each outlined area has a rule on its tab: <b>Total</b> (the spots add up to it), <b>All the same</b>, <b>All different</b>, <b>Under</b> or <b>Over</b> a number. Squares outside any outline still need covering, but anything can go there.</li>
         <li>Drag a piece onto the board, or tap it and then tap where it should go. Tap a picked-up piece again, or <b>Turn</b>, to turn it. Drag a placed piece to move it, or back to the tray to take it off.</li>
         <li>Drag pieces <b>around the tray</b> to sort them however you like.</li>
+        <li>Sure about a piece? Tap it on the board and press <b>Lock</b>. It stays put (even through Clear) until you tap it and press <b>Unlock</b>.</li>
         <li>Every puzzle has exactly one answer, and you can always reach it by reasoning, without guessing.</li>
         <li><b>Daily</b>: Easy, Medium and Hard puzzles every day, the same for everyone. Solve them any time that day. <b>Practice</b>: endless new puzzles at the difficulty you pick.</li>
     </ul>
@@ -147,7 +155,7 @@
     var E = window.SpotTrio, $ = function (id) { return document.getElementById(id); };
     var COLOURS = ['#2f6fd6', '#d9730d', '#8a4fd0', '#12867f', '#c2417a', '#6b7a00', '#7a5230'];
     var PIP = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-    var level = 'easy', P = null, placed = [], turn = [], trayOrder = [], sel = -1, cs = 48, t0 = 0, done = false;
+    var level = 'easy', P = null, placed = [], turn = [], trayOrder = [], locked = [], sel = -1, cs = 48, t0 = 0, done = false;
 
     // ---------- daily or practice ----------
     // Daily: Easy, Medium and Hard each day, the same for everyone (E.dailyPuzzle); solve any time that day; saved per day
@@ -174,7 +182,7 @@
     function sig() { return P.solution.join('') + ':' + P.cells.join(','); }
     function saveState() {
         if (!P) return;
-        var rec = { v: 1, sig: sig(), placed: placed, turn: turn, order: trayOrder, solved: done, t: Math.round((done ? doneT : Date.now() - t0) / 1000) };
+        var rec = { v: 1, sig: sig(), placed: placed, turn: turn, order: trayOrder, locked: locked, solved: done, t: Math.round((done ? doneT : Date.now() - t0) / 1000) };
         if (P.daily) { if (P.daily !== dayNum()) return; var d = dstore(); d.levels[level] = rec; setJ(HubDaily.key('spottrio_daily'), d); }
         else { var pr = getJ('spottrio_practice', {}); rec.seed = P.pseed; pr[level] = rec; setJ('spottrio_practice', pr); }
     }
@@ -183,6 +191,7 @@
         var o = P.daily ? dstore().levels[level] : getJ('spottrio_practice', {})[level];
         if (!o || o.v !== 1 || o.sig !== sig() || !Array.isArray(o.placed) || o.placed.length !== P.pieces.length) return false;
         placed = o.placed; turn = o.turn || P.pieces.map(function () { return 0; }); done = !!o.solved;
+        locked = P.pieces.map(function (x, i) { return !!(Array.isArray(o.locked) && o.locked[i] && placed[i]); });
         // the order you've sorted the tray into (every piece once)
         var ord = o.order, n0 = P.pieces.length;
         trayOrder = Array.isArray(ord) && ord.length === n0 && ord.slice().sort(function (x, y) { return x - y; }).every(function (v, i) { return v === i; }) ? ord.slice() : P.pieces.map(function (v, i) { return i; });
@@ -244,7 +253,7 @@
         fetchPuzzle(msg, function (pz) {
             if (my !== loadingFor) return;   // the player moved on before it arrived
             P = pz;
-            if (!loadState()) { placed = P.pieces.map(function () { return null; }); turn = P.pieces.map(function () { return 0; }); trayOrder = P.pieces.map(function (v, i) { return i; }); done = false; doneT = 0; t0 = Date.now(); }
+            if (!loadState()) { placed = P.pieces.map(function () { return null; }); turn = P.pieces.map(function () { return 0; }); trayOrder = P.pieces.map(function (v, i) { return i; }); locked = P.pieces.map(function () { return false; }); done = false; doneT = 0; t0 = Date.now(); }
             $('msg').textContent = done ? 'Solved!' : 'Drag a piece onto the board, or tap it.';
             layout(); render();
         });
@@ -323,14 +332,18 @@
             if (!pl) return;
             var ph = pieceHTML(i, pl.k, cs, 0), sq = shape(i, pl.k), p0 = pos(pl.cells[0]);
             var ox = p0.x - sq[0][0] * cs, oy = p0.y - sq[0][1] * cs;
-            h += '<div class="piece' + (sel === i ? ' sel' : '') + '" data-p="' + i + '" style="left:' + ox + 'px;top:' + oy + 'px;width:' + ph.w + 'px;height:' + ph.h + 'px">' + ph.html + '</div>';
+            h += '<div class="piece' + (sel === i ? ' sel' : '') + (locked[i] ? ' locked' : '') + '" data-p="' + i + '" style="left:' + ox + 'px;top:' + oy + 'px;width:' + ph.w + 'px;height:' + ph.h + 'px"' + (locked[i] ? ' aria-label="Locked in"' : '') + '>' + ph.html + '</div>';
+            if (locked[i]) { var lp = pos(pl.cells[0]); h += '<div class="lockmark" style="left:' + (lp.x + cs - 24) + 'px;top:' + (lp.y + cs - 24) + 'px"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>'; }
         });
         b.innerHTML = h;
         renderTray();
         if (placed.some(function (pl) { return pl; })) markStarted();
         saveState();
-        $('turnBtn').disabled = sel < 0 || done;
-        $('clearBtn').disabled = done || !placed.some(function (pl) { return pl; });
+        var onBoard = sel >= 0 && !!placed[sel];
+        $('turnBtn').disabled = sel < 0 || done || onBoard;
+        $('lockBtn').disabled = !onBoard || done;
+        $('lockLabel').textContent = onBoard && locked[sel] ? 'Unlock' : 'Lock';
+        $('clearBtn').disabled = done || !placed.some(function (pl, i) { return pl && !locked[i]; });
         if (full && !done && P.regions.every(function (g) { return E.check(g.rule, g.cells.map(function (c) { return vals[c]; })) !== 'bad'; })) win();
         else if (full && !done) $('msg').textContent = 'Every piece is down, but a rule is broken (marked ✗).';
     }
@@ -391,9 +404,18 @@
         var pe = e.target.closest('.piece'), ce = e.target.closest('.cell');
         var rect = $('board').getBoundingClientRect();
         var gx = Math.floor((e.clientX - rect.left) / cs) + minX, gy = Math.floor((e.clientY - rect.top) / cs) + minY, c = gy * P.W + gx;
-        if (pe && sel < 0) { var i0 = +pe.dataset.p; turn[i0] = placed[i0].k; placed[i0] = null; sel = i0; $('msg').textContent = 'Picked up. Tap where it should go.'; render(); return; }
-        if (sel < 0) { if (pe) { /* handled above */ } $('msg').textContent = 'Pick a piece from below first.'; return; }
+        if (pe) {
+            var i0 = +pe.dataset.p;
+            if (sel === i0) { sel = -1; $('msg').textContent = ''; render(); return; }   // tapped again: let go
+            if (sel < 0 || placed[sel] || locked[i0]) {
+                sel = i0; turn[i0] = placed[i0].k;
+                $('msg').textContent = locked[i0] ? 'Locked in. Press Unlock to move it.' : 'Tap another square to move it, or Lock it in.';
+                render(); return;
+            }
+        }
+        if (sel < 0) { $('msg').textContent = 'Pick a piece from below first.'; return; }
         if (!isCell(c)) return;
+        if (locked[sel]) { $('msg').textContent = 'Locked in. Press Unlock to move it.'; return; }
         // put the chosen piece so it covers the tapped square, trying each of its squares there
         var sq = shape(sel, turn[sel]);
         for (var a = 0; a < 3; a++) {
@@ -433,7 +455,9 @@
         if (done || !P || document.querySelector('.overlay.on')) return;
         var slot = e.target.closest('#tray .slot'), bp = e.target.closest('#board .piece');
         if (!slot && !bp) return;
-        var i = +(slot || bp).dataset.p, k = slot ? turn[i] : placed[i].k, el = slot ? slot.querySelector('.piece') : bp;
+        var i = +(slot || bp).dataset.p;
+        if (bp && locked[i]) return;   // locked in: a tap still selects it, so it can be unlocked
+        var k = slot ? turn[i] : placed[i].k, el = slot ? slot.querySelector('.piece') : bp;
         drag = { i: i, k: k, from: slot ? 'tray' : 'board', el: el, sx: e.clientX, sy: e.clientY, j: squareUnder(i, k, el, e.clientX, e.clientY), moving: false, float: null, pid: e.pointerId, touch: e.pointerType === 'touch' };
     });
     function dropCell(x, y) {
@@ -543,7 +567,13 @@
     function armNew(on) { newArmed = on; clearTimeout(tN); $('newBtn').textContent = on ? 'Sure?' : 'New puzzle'; $('newBtn').classList.toggle('sure', on); if (on) tN = setTimeout(function () { armNew(false); }, 3000); }
     function armClear(on) { clearArmed = on; clearTimeout(tC); $('clearBtn').textContent = on ? 'Sure?' : 'Clear'; $('clearBtn').classList.toggle('sure', on); if (on) tC = setTimeout(function () { armClear(false); }, 3000); }
     $('newBtn').addEventListener('click', function () { if (started() && !newArmed) { armNew(true); return; } newPuzzle(); });
-    $('clearBtn').addEventListener('click', function () { if (!clearArmed) { armClear(true); return; } armClear(false); placed = placed.map(function () { return null; }); sel = -1; render(); });
+    $('clearBtn').addEventListener('click', function () { if (!clearArmed) { armClear(true); return; } armClear(false); placed = placed.map(function (pl, i) { return locked[i] ? pl : null; }); sel = -1; render(); });
+    $('lockBtn').addEventListener('click', function () {
+        if (sel < 0 || !placed[sel] || done) return;
+        locked[sel] = !locked[sel];
+        $('msg').textContent = locked[sel] ? 'Locked in. It stays put until you unlock it.' : 'Unlocked.';
+        sel = -1; render();
+    });
     $('lvSeg').addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b || b.dataset.lv === level) return;
         if (mode === 'daily') dlv = b.dataset.lv; else { plv = b.dataset.lv; S.setString('spottrio_plevel', plv); }
