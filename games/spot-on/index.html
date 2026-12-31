@@ -56,7 +56,7 @@
         .dom.sel { box-shadow: 0 0 0 3px var(--select), 0 2px 6px rgba(0,0,0,0.3); }
         /* a locked-in domino: deeper edge, warmer face, a padlock; it can't be turned, dragged or cleared until unlocked */
         .dom.locked { border-color: var(--deep, #23304a); background: #f6ecd2; cursor: default; }
-        .dom .lockmark { position: absolute; right: -6px; bottom: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--deep, #23304a); box-shadow: 0 0 0 2px #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; }
+        .dom .lockmark { position: absolute; left: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--deep, #23304a); box-shadow: 0 0 0 2px #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; }
         .dom .lockmark svg { width: 12px; height: 12px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
         .dom.float { z-index: 100; transition: none; cursor: grabbing; box-shadow: 0 8px 18px rgba(0,0,0,0.35); opacity: 0.95; }
         .dom.hint { animation: pulse 1s 3; }
@@ -146,6 +146,7 @@
     </main>
     <div class="bar">
         <button class="ctrl" id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
+        <button class="ctrl" id="lockBtn" disabled><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="lockLabel">Lock</span></button>
         <button class="ctrl" id="clearBtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Clear</button>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -164,9 +165,9 @@
             <ol start="3" style="margin-top:10px">
                 <li>Squares with no colour have no rule.</li>
                 <li><b>Drag</b> a domino onto the board. Or tap a domino, then tap a square.</li>
-                <li><b>Tap a domino to turn it</b>, in the tray or on the board. Drag it off the board to take it back.</li>
+                <li><b>Tap a domino to pick it, then tap it again to turn it</b>, in the tray or on the board. Drag it off the board to take it back.</li>
                 <li>Drag dominoes <b>around the tray</b> to sort them however you like.</li>
-                <li>Sure about one? <b>Press and hold</b> it on the board to lock it in. It won't turn, move or clear until you hold it again to unlock it.</li>
+                <li>Sure about one? Tap it on the board and press <b>Lock</b>. It won't turn, move or clear until you tap it and press <b>Unlock</b>.</li>
                 <li>A rule's diamond turns <b style="color:var(--ok)">green</b> when it's met and <b style="color:var(--bad)">red</b> if it can't be.</li>
             </ol>
             <h3>Settings</h3>
@@ -461,6 +462,7 @@
                 var el = makeDom(d, p.r, cs - 4), a = p.a, bb = partner(p.a, p.r), tl = Math.min(a, bb);
                 el.style.left = (tl % P.W * cs + 2) + 'px'; el.style.top = (Math.floor(tl / P.W) * cs + 2) + 'px';
                 if (done) el.style.cursor = 'default';
+                if (sel === d && !done) el.classList.add('sel');
                 if (locked[d] && !done) { el.classList.add('locked'); el.setAttribute('aria-label', (el.getAttribute('aria-label') || 'Domino') + ', locked in'); var lm = document.createElement('span'); lm.className = 'lockmark'; lm.innerHTML = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'; el.appendChild(lm); }
                 b.appendChild(el);
             });
@@ -485,6 +487,8 @@
             if (quitArmed && mode === 'practice' && !done) gb.textContent = 'Tap again to quit'; else gb.textContent = mode === 'practice' ? (done ? 'Next ' + LNAME[level] + ' puzzle →' : 'Quit and try another') : nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
             $('undoBtn').disabled = !history.length || done;
             $('clearBtn').disabled = done || !placed.some(function (p, d) { return p && !locked[d]; });
+            var picked = sel >= 0 && !!placed[sel] && !done;
+            $('lockBtn').disabled = !picked; $('lockLabel').textContent = picked && locked[sel] ? 'Unlock' : 'Lock';
             Array.prototype.forEach.call(document.querySelectorAll('.levels button'), function (bt) { var lv = bt.dataset.level; bt.classList.toggle('on', lv === level); bt.classList.toggle('done', mode === 'daily' && !!dailyRecord(lv)); });
             $('dailyTab').classList.toggle('on', mode === 'daily'); $('practiceTab').classList.toggle('on', mode === 'practice');
             sub();
@@ -507,9 +511,10 @@
             if (!placed[d] || done) return;
             locked[d] = !locked[d]; saveProgress(); render();
             if (navigator.vibrate) { try { navigator.vibrate(15); } catch (er) { /* ignore */ } }
-            toast(locked[d] ? 'Locked in. Hold it again to unlock.' : 'Unlocked');
+            sel = -1; render();
+            toast(locked[d] ? 'Locked in. Tap it and press Unlock to free it.' : 'Unlocked');
         }
-        function unplace(d) { if (!placed[d]) return; if (locked[d]) { toast('Locked in. Hold it to unlock.'); return; } var before = snapshot(); trayRot[d] = placed[d].r; placed[d] = null; commit(before); }
+        function unplace(d) { if (!placed[d]) return; if (locked[d]) { toast('Locked in. Press Unlock first.'); return; } var before = snapshot(); trayRot[d] = placed[d].r; placed[d] = null; commit(before); }
         // a square was tapped while a tray domino is picked: put it there, turned whichever way fits
         function placeAt(d, c) {
             var r = trayRot[d], tries = [[c, r]], ofs = DIRS();
@@ -520,7 +525,7 @@
         }
         // a domino on the board was tapped: turn it a quarter turn, about its first half
         function turnPlaced(d) {
-            if (locked[d]) { toast('Locked in. Hold it to unlock.'); return; }
+            if (locked[d]) { toast('Locked in. Press Unlock first.'); return; }
             var p = placed[d];
             for (var k = 1; k < 4; k++) { var r = (p.r + k) % 4; if (fits(d, p.a, r)) { var before = snapshot(); placed[d] = { a: p.a, r: r }; commit(before); return; } }
             // no room: try turning about the other half
@@ -544,16 +549,13 @@
             var el = e.target.closest('.dom'); if (!el || el.classList.contains('float')) return;
             var d = +el.dataset.d, from = placed[d] ? 'board' : 'tray', r = el.getBoundingClientRect();
             drag = { d: d, from: from, el: el, sx: e.clientX, sy: e.clientY, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height, pid: e.pointerId, moving: false, float: null, rot: from === 'board' ? placed[d].r : trayRot[d] };
-            // press and hold a domino on the board (without moving) to lock it in, or unlock it
-            if (from === 'board') { var me = drag; me.holdT = setTimeout(function () { if (drag === me && !me.moving) { me.held = true; toggleLock(me.d); } }, 450); }
             e.preventDefault();
         });
         document.addEventListener('pointermove', function (e) {
             if (!drag || e.pointerId !== drag.pid) return;
-            if (drag.held || (drag.from === 'board' && locked[drag.d])) return;   // held to lock, or locked in: it doesn't move
+            if (drag.from === 'board' && locked[drag.d]) return;   // locked in: it doesn't move
             if (!drag.moving) {
                 if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
-                clearTimeout(drag.holdT);
                 drag.moving = true; sel = -1;
                 var f = makeDom(drag.d, drag.rot, cs - 4); f.classList.add('float'); f.style.position = 'fixed'; document.body.appendChild(f); drag.float = f;
                 drag.el.classList.add('hidden');
@@ -633,8 +635,7 @@
         }
         document.addEventListener('pointerup', function (e) {
             if (!drag || e.pointerId !== drag.pid) return;
-            var d = drag; drag = null; clearTimeout(d.holdT);
-            if (d.held) return;   // that was a hold (lock or unlock), not a tap
+            var d = drag; drag = null;
             if (!d.moving) { tap(d.d, d.from); return; }
             var sp = (function () { drag = d; var s = dropSpot(); drag = null; return s; })();
             var fr = d.float.getBoundingClientRect(), inTray = !sp && overTray(fr.left + fr.width / 2, fr.top + fr.height / 2);
@@ -648,9 +649,9 @@
             // dropped off the board: back to the tray
             if (d.from === 'board') unplace(d.d); else { saveProgress(); render(); }
         });
-        document.addEventListener('pointercancel', function () { if (drag) clearTimeout(drag.holdT); if (drag && drag.float) drag.float.remove(); if (drag && drag.gap) drag.gap.remove(); drag = null; $('tray').classList.remove('over'); render(); });
+        document.addEventListener('pointercancel', function () { if (drag && drag.float) drag.float.remove(); if (drag && drag.gap) drag.gap.remove(); drag = null; $('tray').classList.remove('over'); render(); });
         function tap(d, from) {
-            if (from === 'board') { turnPlaced(d); return; }
+            if (from === 'board') { if (sel === d) turnPlaced(d); else { sel = d; render(); } return; }
             if (sel === d) { trayRot[d] = (trayRot[d] + 1) % 4; saveProgress(); fit(); return; }
             sel = d; render();
         }
@@ -658,6 +659,7 @@
             if (sel < 0 || done) return;
             var c = boardCellAt(e.clientX, e.clientY); if (c < 0 || !isCell(c)) return;
             if (occupant(c) >= 0) return;
+            if (placed[sel]) { sel = -1; render(); return; }   // a board domino was picked: tapping elsewhere lets it go
             placeAt(sel, c);
         });
         $('tray').addEventListener('keydown', function (e) { var el = e.target.closest('.dom'); if (!el || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); tap(+el.dataset.d, 'tray'); });
@@ -754,6 +756,7 @@
         Array.prototype.forEach.call(document.querySelectorAll('.levels button'), function (bt) { bt.addEventListener('click', function () { if (bt.dataset.level !== level) setLevel(bt.dataset.level); }); });
         $('undoBtn').addEventListener('click', undo);
         $('clearBtn').addEventListener('click', clearBoard);
+        $('lockBtn').addEventListener('click', function () { if (sel >= 0 && placed[sel]) toggleLock(sel); });
         $('giveUpBtn').addEventListener('click', function () { if (mode === 'daily') { var nx = nextDaily(); if (nx) setLevel(nx); else setMode('practice'); return; } if (done) newPractice(); else if (quitArmed) quitPuzzle(); else armQuit(); });
         $('menuBtn').addEventListener('click', function () { $('mistakeToggle').checked = showBad; open('helpModal'); });
         $('mistakeToggle').addEventListener('change', function () { showBad = this.checked; S.setString('spoton_mistakes', showBad ? 'true' : 'false'); render(); });

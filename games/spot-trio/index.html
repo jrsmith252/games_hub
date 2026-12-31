@@ -407,7 +407,7 @@
         if (pe) {
             var i0 = +pe.dataset.p;
             if (sel === i0) { sel = -1; $('msg').textContent = ''; render(); return; }   // tapped again: let go
-            if (sel < 0 || placed[sel] || locked[i0]) {
+            {   // a placed piece is always selectable, even when a tray piece is picked up (its squares are taken anyway)
                 sel = i0; turn[i0] = placed[i0].k;
                 $('msg').textContent = locked[i0] ? 'Locked in. Press Unlock to move it.' : 'Tap another square to move it, or Lock it in.';
                 render(); return;
