@@ -186,7 +186,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.69.3"></script>
+    <script src="catalogue.js?v=1.69.4"></script>
 </head>
 <body>
     <div class="app">
@@ -207,10 +207,6 @@
                 <div class="sec-head"><h2>Jump back in</h2></div>
                 <div class="row" id="recentRow"></div>
             </div>
-            <div class="sec">
-                <div class="sec-head"><h2>New</h2><button class="link" data-sort="new">See all</button></div>
-                <div class="row" id="newRow"></div>
-            </div>
             <div class="sec" id="suggestSec">
                 <div class="sec-head"><h2 id="suggestTitle">You might like</h2></div>
                 <div class="row" id="suggestRow"></div>
@@ -226,7 +222,7 @@
         <section class="view" id="view-library" aria-label="Library">
             <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off"><button class="clear" id="qClear" aria-label="Clear search">✕</button></div>
             <div class="chips" id="chips" role="group" aria-label="Show"></div>
-            <div class="libbar"><span id="libCount" aria-live="polite"></span><label>Sort <select id="sort"><option value="az">A to Z</option><option value="recent">Recently played</option><option value="most">Most played</option><option value="new">Newest</option></select></label></div>
+            <div class="libbar"><span id="libCount" aria-live="polite"></span><label>Sort <select id="sort"><option value="az">A to Z</option><option value="recent">Recently played</option><option value="most">Most played</option></select></label></div>
             <div class="grid" id="grid"></div>
         </section>
 
@@ -240,7 +236,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.69.3</footer>
+        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.69.4</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -314,7 +310,9 @@
                 '<span class="nm">' + esc(g.name) + '</span>' + (meta ? '<span class="meta">' + esc(meta) + '</span>' : '') + '</' + (opts.play ? 'a' : 'button') + '>';
         }
         var NEWEST = GAMES.filter(function (g) { return g.fresh; }).sort(function (a, b) { return b.fresh - a.fresh; });
-        var NEWSET = {}; NEWEST.slice(0, 6).forEach(function (g) { NEWSET[g.slug] = 1; });
+        // Everything launched together, so nothing is marked new. When a game is added later,
+        // set SHOW_NEW = true to bring back the New row, NEW badges and the Newest sort.
+        var SHOW_NEW = false, NEWSET = {}; if (SHOW_NEW) NEWEST.slice(0, 6).forEach(function (g) { NEWSET[g.slug] = 1; });
 
         // ---------- Home ----------
         function renderHome() {
@@ -327,7 +325,7 @@
             var recent = GAMES.filter(function (g) { return P[g.slug] && P[g.slug].last; }).sort(function (a, b) { return P[b.slug].last - P[a.slug].last; }).slice(0, 10);
             $('recentSec').style.display = recent.length ? '' : 'none';
             $('recentRow').innerHTML = recent.map(function (g) { return tile(g, { play: true, meta: where(g) || ago(P[g.slug].last) }); }).join('');
-            $('newRow').innerHTML = NEWEST.slice(0, 8).map(function (g) { return tile(g, { badge: NEWSET[g.slug] && !tried(g) ? 'NEW' : '', heart: true }); }).join('');
+            if ($('newRow')) $('newRow').innerHTML = NEWEST.slice(0, 8).map(function (g) { return tile(g, { badge: NEWSET[g.slug] && !tried(g) ? 'NEW' : '', heart: true }); }).join('');
             // suggestions: more from the category you play most (or favourite), that you play least
             var score = {}; GAMES.forEach(function (g) { var n = (P[g.slug] && P[g.slug].n) || 0; score[g.cat] = (score[g.cat] || 0) + n + (isFav(g.slug) ? 5 : 0); });
             var top = Object.keys(score).sort(function (a, b) { return score[b] - score[a]; })[0];
