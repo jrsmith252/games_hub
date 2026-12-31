@@ -46,7 +46,7 @@
         .badge.bad i { background: var(--bad); animation: wob 0.4s; }
         @keyframes wob { 0%, 100% { transform: rotate(45deg); } 30% { transform: rotate(35deg); } 60% { transform: rotate(55deg); } }
 
-        .dom { position: absolute; display: flex; background: #fffef9; border: 2px solid #2c2f38; border-radius: 9px; box-shadow: 0 2px 4px rgba(0,0,0,0.25); cursor: grab; touch-action: none; z-index: 20; transition: left 0.15s, top 0.15s; }
+        .dom { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; position: absolute; display: flex; background: #fffef9; border: 2px solid #2c2f38; border-radius: 9px; box-shadow: 0 2px 4px rgba(0,0,0,0.25); cursor: grab; touch-action: none; z-index: 20; transition: left 0.15s, top 0.15s; }
         .dom.v { flex-direction: column; }
         .dom .half { flex: 1; display: flex; align-items: center; justify-content: center; }
         .dom .half + .half { border-left: 2px solid #c9c3b6; }
@@ -54,6 +54,10 @@
         .dom svg { width: 78%; height: 78%; }
         .dom svg circle { fill: #2c2f38; }
         .dom.sel { box-shadow: 0 0 0 3px var(--select), 0 2px 6px rgba(0,0,0,0.3); }
+        /* a locked-in domino: deeper edge, warmer face, a padlock; it can't be turned, dragged or cleared until unlocked */
+        .dom.locked { border-color: var(--deep, #23304a); background: #f6ecd2; cursor: default; }
+        .dom .lockmark { position: absolute; right: -6px; bottom: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--deep, #23304a); box-shadow: 0 0 0 2px #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; }
+        .dom .lockmark svg { width: 12px; height: 12px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
         .dom.float { z-index: 100; transition: none; cursor: grabbing; box-shadow: 0 8px 18px rgba(0,0,0,0.35); opacity: 0.95; }
         .dom.hint { animation: pulse 1s 3; }
         @keyframes pulse { 0%, 100% { box-shadow: 0 2px 4px rgba(0,0,0,0.25); } 50% { box-shadow: 0 0 0 5px var(--accent); } }
@@ -162,6 +166,7 @@
                 <li><b>Drag</b> a domino onto the board. Or tap a domino, then tap a square.</li>
                 <li><b>Tap a domino to turn it</b>, in the tray or on the board. Drag it off the board to take it back.</li>
                 <li>Drag dominoes <b>around the tray</b> to sort them however you like.</li>
+                <li>Sure about one? <b>Press and hold</b> it on the board to lock it in. It won't turn, move or clear until you hold it again to unlock it.</li>
                 <li>A rule's diamond turns <b style="color:var(--ok)">green</b> when it's met and <b style="color:var(--bad)">red</b> if it can't be.</li>
             </ol>
             <h3>Settings</h3>
@@ -227,7 +232,7 @@
         var level = S.getString('spoton_level', 'easy'); if (LEVELS.indexOf(level) < 0) level = 'easy';
         var showBad = S.getString('spoton_mistakes', 'true') !== 'false';
         var today = Math.max(1, E.dayNumber(HubDaily.date()));
-        var P = null, pid = '', placed = [], trayRot = [], trayOrder = [], history = [], hints = 0, elapsed = 0, done = false, sel = -1;
+        var P = null, pid = '', placed = [], locked = [], trayRot = [], trayOrder = [], history = [], hints = 0, elapsed = 0, done = false, sel = -1;
         var colourOf = [];
         // a clock that only runs while you're looking at an unfinished puzzle
         var last = Date.now();
@@ -272,6 +277,7 @@
             P = puzzle; pid = id; code0 = code; sel = -1; history = [];
             var prog = getJSON('spoton_progress', {})[id];
             var dayRec = mode === 'daily' ? dailyRecord(level) : practiceRecord(level, num);
+            locked = prog && Array.isArray(prog.locked) ? prog.locked.slice() : [];
             if (prog && Array.isArray(prog.placed) && prog.placed.length === P.dominoes.length) { placed = prog.placed; trayRot = prog.trayRot || P.dominoes.map(function () { return 0; }); hints = prog.hints | 0; elapsed = prog.elapsed || 0; }
             else { placed = P.dominoes.map(function () { return null; }); trayRot = P.dominoes.map(function () { return 0; }); hints = 0; elapsed = 0; }
             // the order you've sorted the tray into (every domino once)
@@ -335,7 +341,7 @@
         });
         function saveProgress() {
             if (!P || done) return;
-            var all = getJSON('spoton_progress', {}); all[pid] = { placed: placed, trayRot: trayRot, trayOrder: trayOrder, hints: hints, elapsed: elapsed };
+            var all = getJSON('spoton_progress', {}); all[pid] = { placed: placed, locked: locked, trayRot: trayRot, trayOrder: trayOrder, hints: hints, elapsed: elapsed };
             var keys = Object.keys(all); if (keys.length > 6) delete all[keys[0]];
             setJSON('spoton_progress', all);
         }
@@ -412,6 +418,7 @@
             if (!P) return;
             var b = $('board'); b.innerHTML = '';
             var regionAt = {}; P.regions.forEach(function (g, i) { g.cells.forEach(function (c) { regionAt[c] = i; }); });
+            locked = placed.map(function (p, d) { return !!(p && locked[d]); });   // only dominoes on the board can be locked
             var vals = values(), full = placed.every(function (p) { return p; });
             P.cells.forEach(function (c) {
                 var x = c % P.W, y = Math.floor(c / P.W), el = document.createElement('div'), ri = regionAt[c], col = ri === undefined ? -1 : colourOf[ri];
@@ -454,6 +461,7 @@
                 var el = makeDom(d, p.r, cs - 4), a = p.a, bb = partner(p.a, p.r), tl = Math.min(a, bb);
                 el.style.left = (tl % P.W * cs + 2) + 'px'; el.style.top = (Math.floor(tl / P.W) * cs + 2) + 'px';
                 if (done) el.style.cursor = 'default';
+                if (locked[d] && !done) { el.classList.add('locked'); el.setAttribute('aria-label', (el.getAttribute('aria-label') || 'Domino') + ', locked in'); var lm = document.createElement('span'); lm.className = 'lockmark'; lm.innerHTML = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'; el.appendChild(lm); }
                 b.appendChild(el);
             });
             // the tray
@@ -476,7 +484,7 @@
             gb.hidden = mode === 'daily' && !done;
             if (quitArmed && mode === 'practice' && !done) gb.textContent = 'Tap again to quit'; else gb.textContent = mode === 'practice' ? (done ? 'Next ' + LNAME[level] + ' puzzle →' : 'Quit and try another') : nx ? 'Play today\'s ' + LNAME[nx] + ' →' : 'Go to practice →';
             $('undoBtn').disabled = !history.length || done;
-            $('clearBtn').disabled = done || !placed.some(function (p) { return p; });
+            $('clearBtn').disabled = done || !placed.some(function (p, d) { return p && !locked[d]; });
             Array.prototype.forEach.call(document.querySelectorAll('.levels button'), function (bt) { var lv = bt.dataset.level; bt.classList.toggle('on', lv === level); bt.classList.toggle('done', mode === 'daily' && !!dailyRecord(lv)); });
             $('dailyTab').classList.toggle('on', mode === 'daily'); $('practiceTab').classList.toggle('on', mode === 'practice');
             sub();
@@ -495,7 +503,13 @@
         function snapshot() { return { placed: placed.map(function (p) { return p ? { a: p.a, r: p.r } : null; }), trayRot: trayRot.slice() }; }
         function commit(before) { markStarted(); history.push(before); if (history.length > 200) history.shift(); saveProgress(); render(); checkWin(); }
         function place(d, a, r) { if (!fits(d, a, r)) return false; var before = snapshot(); placed[d] = { a: a, r: r }; sel = -1; commit(before); var v = P.dominoes[d]; announce('Placed ' + v[0] + ' and ' + v[1] + '.'); return true; }
-        function unplace(d) { if (!placed[d]) return; var before = snapshot(); trayRot[d] = placed[d].r; placed[d] = null; commit(before); }
+        function toggleLock(d) {
+            if (!placed[d] || done) return;
+            locked[d] = !locked[d]; saveProgress(); render();
+            if (navigator.vibrate) { try { navigator.vibrate(15); } catch (er) { /* ignore */ } }
+            toast(locked[d] ? 'Locked in. Hold it again to unlock.' : 'Unlocked');
+        }
+        function unplace(d) { if (!placed[d]) return; if (locked[d]) { toast('Locked in. Hold it to unlock.'); return; } var before = snapshot(); trayRot[d] = placed[d].r; placed[d] = null; commit(before); }
         // a square was tapped while a tray domino is picked: put it there, turned whichever way fits
         function placeAt(d, c) {
             var r = trayRot[d], tries = [[c, r]], ofs = DIRS();
@@ -506,6 +520,7 @@
         }
         // a domino on the board was tapped: turn it a quarter turn, about its first half
         function turnPlaced(d) {
+            if (locked[d]) { toast('Locked in. Hold it to unlock.'); return; }
             var p = placed[d];
             for (var k = 1; k < 4; k++) { var r = (p.r + k) % 4; if (fits(d, p.a, r)) { var before = snapshot(); placed[d] = { a: p.a, r: r }; commit(before); return; } }
             // no room: try turning about the other half
@@ -513,8 +528,13 @@
             for (k = 0; k < 4; k++) { var a2 = partner(b, k); if (a2 < 0 || a2 === p.a) continue; var r2 = (k + 2) % 4; if (fits(d, a2, r2)) { var bf = snapshot(); placed[d] = { a: a2, r: r2 }; commit(bf); return; } }
             toast('No room to turn it here');
         }
-        function undo() { if (!history.length || done) return; var h = history.pop(); placed = h.placed; trayRot = h.trayRot; sel = -1; saveProgress(); render(); announce('Undone.'); }
-        function clearBoard() { if (done || !placed.some(function (p) { return p; })) return; var before = snapshot(); placed = placed.map(function () { return null; }); sel = -1; commit(before); }
+        function undo() {
+            if (!history.length || done) return; var h = history.pop();
+            // locked dominoes stay where they are; anything the older state had on their squares goes back to the tray
+            var keep = {}; placed.forEach(function (p, d) { if (p && locked[d]) { h.placed[d] = { a: p.a, r: p.r }; keep[p.a] = d; keep[partner(p.a, p.r)] = d; } });
+            h.placed.forEach(function (p, d) { if (p && !locked[d] && (keep[p.a] !== undefined || keep[partner(p.a, p.r)] !== undefined)) { h.trayRot[d] = p.r; h.placed[d] = null; } });
+            placed = h.placed; trayRot = h.trayRot; sel = -1; saveProgress(); render(); announce('Undone.'); }
+        function clearBoard() { if (done || !placed.some(function (p, d) { return p && !locked[d]; })) return; var before = snapshot(); placed = placed.map(function (p, d) { return locked[d] ? p : null; }); sel = -1; commit(before); }
 
         // ---------- pointer: drag a domino, or tap it ----------
         var drag = null;
@@ -524,12 +544,16 @@
             var el = e.target.closest('.dom'); if (!el || el.classList.contains('float')) return;
             var d = +el.dataset.d, from = placed[d] ? 'board' : 'tray', r = el.getBoundingClientRect();
             drag = { d: d, from: from, el: el, sx: e.clientX, sy: e.clientY, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height, pid: e.pointerId, moving: false, float: null, rot: from === 'board' ? placed[d].r : trayRot[d] };
+            // press and hold a domino on the board (without moving) to lock it in, or unlock it
+            if (from === 'board') { var me = drag; me.holdT = setTimeout(function () { if (drag === me && !me.moving) { me.held = true; toggleLock(me.d); } }, 450); }
             e.preventDefault();
         });
         document.addEventListener('pointermove', function (e) {
             if (!drag || e.pointerId !== drag.pid) return;
+            if (drag.held || (drag.from === 'board' && locked[drag.d])) return;   // held to lock, or locked in: it doesn't move
             if (!drag.moving) {
                 if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+                clearTimeout(drag.holdT);
                 drag.moving = true; sel = -1;
                 var f = makeDom(drag.d, drag.rot, cs - 4); f.classList.add('float'); f.style.position = 'fixed'; document.body.appendChild(f); drag.float = f;
                 drag.el.classList.add('hidden');
@@ -609,7 +633,8 @@
         }
         document.addEventListener('pointerup', function (e) {
             if (!drag || e.pointerId !== drag.pid) return;
-            var d = drag; drag = null;
+            var d = drag; drag = null; clearTimeout(d.holdT);
+            if (d.held) return;   // that was a hold (lock or unlock), not a tap
             if (!d.moving) { tap(d.d, d.from); return; }
             var sp = (function () { drag = d; var s = dropSpot(); drag = null; return s; })();
             var fr = d.float.getBoundingClientRect(), inTray = !sp && overTray(fr.left + fr.width / 2, fr.top + fr.height / 2);
@@ -623,7 +648,7 @@
             // dropped off the board: back to the tray
             if (d.from === 'board') unplace(d.d); else { saveProgress(); render(); }
         });
-        document.addEventListener('pointercancel', function () { if (drag && drag.float) drag.float.remove(); if (drag && drag.gap) drag.gap.remove(); drag = null; $('tray').classList.remove('over'); render(); });
+        document.addEventListener('pointercancel', function () { if (drag) clearTimeout(drag.holdT); if (drag && drag.float) drag.float.remove(); if (drag && drag.gap) drag.gap.remove(); drag = null; $('tray').classList.remove('over'); render(); });
         function tap(d, from) {
             if (from === 'board') { turnPlaced(d); return; }
             if (sel === d) { trayRot[d] = (trayRot[d] + 1) % 4; saveProgress(); fit(); return; }
@@ -636,7 +661,7 @@
             placeAt(sel, c);
         });
         $('tray').addEventListener('keydown', function (e) { var el = e.target.closest('.dom'); if (!el || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); tap(+el.dataset.d, 'tray'); });
-        $('board').addEventListener('keydown', function (e) { var el = e.target.closest('.dom'); if (!el) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turnPlaced(+el.dataset.d); } else if (e.key === 'Backspace' || e.key === 'Delete') unplace(+el.dataset.d); });
+        $('board').addEventListener('keydown', function (e) { var el = e.target.closest('.dom'); if (!el) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turnPlaced(+el.dataset.d); } else if (e.key === 'Backspace' || e.key === 'Delete') unplace(+el.dataset.d); else if (e.key === 'l' || e.key === 'L') toggleLock(+el.dataset.d); });
         document.addEventListener('keydown', function (e) { if (anyOpen()) return; if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } });
 
         function pulse(d) { setTimeout(function () { var el = document.querySelector('.board .dom[data-d="' + d + '"]'); if (el) el.classList.add('hint'); }, 30); }
