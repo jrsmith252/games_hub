@@ -76,11 +76,20 @@
         .dcard .dheart { flex: none; width: 44px; height: 44px; margin-right: 0; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); font-size: 1.35rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
         .dcard .dheart[aria-pressed="true"] { color: var(--heart); }
         .dcard .dheart:active { transform: scale(0.9); }
-        .dlink { display: flex; align-items: center; gap: 12px; width: 100%; margin: 10px 0 4px; padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(99,102,241,0.35); background: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(99,102,241,0.06)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-        .dlink .ring { width: 44px; height: 44px; flex: none; }
+        /* today's daily challenges: the big card at the top of Home */
+        .dlink { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; width: 100%; margin: 14px 0 4px; padding: 16px; border-radius: 20px; border: 0; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+        .dlink .ring { width: 64px; height: 64px; flex: none; }
         .dlink .tx { flex: 1; min-width: 0; }
-        .dlink b { display: block; font-size: 1rem; }
-        .dlink small { display: block; color: var(--text-secondary); font-size: 0.82rem; }
+        .dlink .kick { display: block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.9; }
+        .dlink b { display: block; font-size: 1.15rem; font-family: 'Fraunces', serif; margin: 1px 0 2px; white-space: nowrap; }
+        .dlink small { display: block; color: rgba(255,255,255,0.9); font-size: 0.85rem; }
+        @media (max-width: 380px) { .dlink .go { display: none; } }
+    .dlink .kick { white-space: nowrap; }
+    .dlink .icons { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding-left: 78px; }
+        .dlink .icons i { position: relative; width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 0.8rem; }
+        .dlink .icons i.done { box-shadow: 0 0 0 2px #4caf7a; }
+        .dlink .icons i.done::after { content: '✓'; position: absolute; right: -5px; bottom: -5px; width: 15px; height: 15px; border-radius: 50%; background: #4caf7a; color: #fff; font-size: 0.6rem; box-shadow: 0 0 0 1.5px #5b3fd9; font-weight: 800; display: flex; align-items: center; justify-content: center; opacity: 1; }
+        .dlink .go { flex: none; align-self: center; background: #fff; color: #3b2fa8; font-weight: 800; font-size: 0.8rem; border-radius: 999px; padding: 8px 12px; white-space: nowrap; }
         .dlink .arr { font-size: 1.3rem; opacity: 0.8; }
         .explore { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 22px 0 8px; min-height: 54px; border-radius: 16px; border: 1px solid var(--border, rgba(255,255,255,0.14)); background: rgba(255,255,255,0.06); color: inherit; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
         .dsum { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, rgba(99,102,241,0.25), rgba(99,102,241,0.05)); border: 1px solid rgba(99,102,241,0.3); border-radius: 16px; padding: 14px; margin: 6px 0 14px; }
@@ -177,7 +186,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.69.2"></script>
+    <script src="catalogue.js?v=1.69.3"></script>
 </head>
 <body>
     <div class="app">
@@ -231,7 +240,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.69.2</footer>
+        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.69.3</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -333,9 +342,10 @@
             $('untriedRow').innerHTML = untried.slice(0, 10).map(function (g) { return tile(g, { heart: true }); }).join('');
             // a link to today's challenges, near the top
             var dst = dailyState(), dd = 0, dt = 0; Object.keys(dst).forEach(function (k) { dd += dst[k].done; dt += dst[k].total; });
-            var fr = dt ? dd / dt : 0, RC = 2 * Math.PI * 18;
-            $('dailyLink').innerHTML = '<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="' + (fr === 1 ? '#4caf7a' : '#6366f1') + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (RC * fr) + ' ' + RC + '" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">' + dd + '/' + dt + '</text></svg>' +
-                '<span class="tx"><b>Daily challenges</b><small>' + (dd === dt ? 'All done today ✓ New puzzles tomorrow' : dd ? (dt - dd) + ' still to play today' : dt + ' new puzzles today') + '</small></span><span class="arr" aria-hidden="true">›</span>';
+            var fr = dt ? dd / dt : 0, RC = 2 * Math.PI * 18, now = new Date();
+            var icons = GAMES.filter(function (g) { return g.daily && dst[g.slug]; }).map(function (g) { var s2 = dst[g.slug], ok = s2.done >= s2.total; return '<i class="' + (ok ? 'done' : '') + '" style="background:' + g.bg + '" title="' + esc(g.name) + '">' + g.icon + '</i>'; }).join('');
+            $('dailyLink').innerHTML = '<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="' + (fr === 1 ? '#4caf7a' : '#fff') + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (RC * fr) + ' ' + RC + '" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">' + dd + '/' + dt + '</text></svg>' +
+                '<span class="tx"><span class="kick">' + esc(HubDaily.title(now).replace(/^Preview.*/, 'Preview')) + ' · ' + now.getDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][now.getMonth()] + '</span><b>Daily challenges</b><small>' + (dd === dt ? 'All done today ✓ New puzzles tomorrow' : dd ? (dt - dd) + ' still to play today' : dt + ' new puzzles today') + '</small></span><span class="go" aria-hidden="true">' + (dd === dt ? 'See' : dd ? 'Carry on' : 'Play') + '</span><span class="icons" aria-hidden="true">' + icons + '</span>';
             $('dailyLink').setAttribute('aria-label', 'Daily challenges: ' + dd + ' of ' + dt + ' done today');
             $('exploreBtn').textContent = 'Explore all ' + GAMES.length + ' games →';
             // the flagship game, up top

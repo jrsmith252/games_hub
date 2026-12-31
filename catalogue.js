@@ -22,7 +22,6 @@ window.HUB_GAMES = [
    "Original"
   ],
   "fresh": 22,
-  "featured": true,
   "daily": "games/trickle/index.html?mode=daily"
  },
 
