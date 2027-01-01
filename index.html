@@ -186,7 +186,7 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/base.css">
     <script src="shared/hub.js"></script>
-    <script src="catalogue.js?v=1.69.4"></script>
+    <script src="catalogue.js?v=1.70.0"></script>
 </head>
 <body>
     <div class="app">
@@ -236,7 +236,7 @@
             </div>
         </section>
 
-        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.69.4</footer>
+        <footer class="footer"><a href="support.html">Help</a> · <a href="privacy.html">Privacy &amp; statistics</a> · v1.70.0</footer>
     </div>
 
     <nav class="tabbar" aria-label="Sections"><div class="in" role="tablist">
@@ -419,6 +419,10 @@
             var td = json('spottrio_daily', null), tl = td && td.date === HubDaily.dateKey(new Date()) && td.levels ? td.levels : {}, tn = 0;
             var tText = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function (l) { var w = tl[l[0]] && tl[l[0]].solved; if (w) tn++; return l[1] + (w ? ' ✓' : ''); }).join(' · ');
             out['spot-trio'] = { text: tn === 3 ? 'All three done today ✓' : tn ? tText : 'Easy, Medium and Hard to play', done: tn, total: 3 };
+            // Stitchwork: the same, from its own daily save
+            var sd = json('stitchwork_daily', null), sl = sd && sd.date === HubDaily.dateKey(new Date()) && sd.levels ? sd.levels : {}, sn = 0;
+            var sText = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']].map(function (l) { var w = sl[l[0]] && sl[l[0]].solved; if (w) sn++; return l[1] + (w ? ' ✓' : ''); }).join(' · ');
+            out['stitchwork'] = { text: sn === 3 ? 'All three done today ✓' : sn ? sText : 'Easy, Medium and Hard to play', done: sn, total: 3 };
             return out;
         }
         function dailyCards() {
