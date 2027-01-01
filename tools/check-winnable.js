@@ -169,6 +169,17 @@ checks['spot-trio'] = () => {
         report('spot-trio', lv + ' dailies 1-' + DAYS_AHEAD, ok, DAYS_AHEAD, bad.slice(0, 6).join(' '));
     }
 };
+// Stitchwork: each daily and practice level is solved line by line, which proves it has exactly one answer.
+checks.stitchwork = () => {
+    const E = require(G('stitchwork/engine.js'));
+    for (const lv of ['easy', 'medium', 'hard']) {
+        let ok = 0, bad = [], easier = 0; const want = E.DAILY[lv].want;
+        for (let d = 1; d <= DAYS_AHEAD; d++) { const pz = E.dailyPuzzle(d, lv); if (pz && E.lineSolve(pz).solved) ok++; else bad.push(d); if (pz.rounds < want.min) easier++; }
+        report('stitchwork', lv + ' dailies 1-' + DAYS_AHEAD, ok, DAYS_AHEAD, (easier ? easier + ' easier than planned ' : '') + bad.slice(0, 6).join(' '));
+    }
+    const [r, t] = timed(() => { let ok = 0, bad = []; for (let n = 1; n <= LEVELS; n++) { const pz = E.generate(n); if (pz && E.lineSolve(pz).solved) ok++; else bad.push(n); } return [ok, bad]; });
+    report('stitchwork', 'levels 1-' + LEVELS, r[0], LEVELS, r[1].slice(0, 8).join(' ') + ' ' + t);
+};
 checks.kingdoms = () => {
     const E = require(G('kingdoms/engine.js'));
     for (const lv of ['easy', 'medium', 'hard']) {

@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Stitchwork — Kettle Break</title>
+    <link rel="stylesheet" href="../../shared/fonts.css">
+    <style>
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #f3ede2;
+            --card: #fffdf8;
+            --royal: #24335a;
+            --royal-2: #34477a;
+            --gold: #f08a6c;
+            --ink: #1c2235;
+            --ink-soft: #5b6275;
+            --line: #d8cfbf;
+            --wall: #24335a;
+            --thread: #24335a;
+            --hint: #2563eb;
+            --wrong: #dc2626;
+            --ok: #15803d;
+        }
+        html, body.stitch { height: 100%; }
+        body {
+            font-family: 'DM Sans', -apple-system, sans-serif; background: var(--bg); color: var(--ink);
+        }
+        body.stitch { overflow: hidden !important; display: flex; flex-direction: column; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); min-height: 0 !important; }
+        .top-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none;
+            padding: 6px 12px; background: var(--royal); color: #fff; border-bottom: 3px solid var(--gold); position: relative; z-index: 20;
+        }
+        .icon-btn {
+            width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25);
+            background: rgba(255,255,255,0.08); color: #fff; display: flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer;
+        }
+        .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .title-block { flex: 1; text-align: center; }
+        .game-title { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.3rem; color: var(--gold); letter-spacing: 0.5px; }
+        .level-btn { background: none; border: 0; font: inherit; color: #fff; font-size: 0.85rem; min-height: 26px; padding: 0 8px; cursor: pointer; opacity: 0.92; }
+        .level-btn .tough { color: var(--gold); font-weight: 700; }
+        .right-btns { display: flex; gap: 6px; }
+        /* Daily | Practice, and the daily's Easy | Medium | Hard */
+        .mode-row { flex: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 8px 10px 0; }
+        .seg { display: inline-flex; background: rgba(36,51,90,0.08); border-radius: 12px; padding: 3px; }
+        .seg button { border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.88rem; color: var(--ink-soft); padding: 0 14px; min-height: 36px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+        .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+        .seg[hidden], .ctrl[hidden] { display: none !important; }
+        .st-tabs { margin-bottom: 12px; }
+        .st-lv { margin: 12px 0 6px; font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; text-align: center; }
+        .st-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .st-grid div { background: rgba(36,51,90,0.06); border-radius: 12px; padding: 8px 2px; text-align: center; font-size: 1.15rem; font-weight: 800; color: var(--ink); }
+        .st-grid small { display: block; font-size: 0.66rem; font-weight: 500; color: var(--ink-soft); line-height: 1.2; margin-top: 2px; }
+        .st-note { font-size: 0.8rem; color: var(--ink-soft); text-align: center; margin-top: 10px; }
+
+
+        main { flex: 1; min-height: 0; width: 100%; max-width: 560px; margin: 0 auto; padding: 8px 8px 4px; display: flex; flex-direction: column; align-items: center; }
+        .goal { font-size: 0.86rem; color: var(--ink-soft); text-align: center; margin-bottom: 6px; line-height: 1.35; }
+        .goal b { color: var(--ink); }
+        .board-area { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; padding-bottom: 4px; }
+        .pz { display: grid; touch-action: none; user-select: none; -webkit-user-select: none; }
+        .corner { }
+        .clue { display: flex; color: var(--ink); font-weight: 700; line-height: 1; transition: opacity 0.2s, color 0.2s; }
+        .clue.col { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; gap: 2px; }
+        .clue.row { justify-content: flex-end; align-items: center; padding-right: 6px; gap: 0.42em; }
+        .clue.done { opacity: 0.32; }
+        .clue.on { color: #c2410c; }
+        .clue.on.done { opacity: 0.55; }
+        .grid { display: grid; background: var(--wall); border: 2px solid var(--wall); border-radius: 4px; box-shadow: 0 6px 18px rgba(36,51,90,0.18); }
+        .cell { position: relative; border: 0; padding: 0; margin: 0; background: #fbf7ef; cursor: pointer; display: flex; align-items: center; justify-content: center; outline-offset: -3px; font: inherit; }
+        .cell.line { background: #f2ead9; }
+        .cell.s { background: var(--thread); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+        .cell .x { width: 46%; height: 46%; opacity: 0.6; }
+        .cell .x path { stroke: var(--ink-soft); stroke-width: 3; stroke-linecap: round; fill: none; }
+        .cell.hinted { box-shadow: inset 0 0 0 3px var(--hint); animation: pulse 1s ease-in-out infinite; }
+        .cell.wrong { box-shadow: inset 0 0 0 3px var(--wrong); }
+        .cell.focusline { background: #e6eefc; }
+        @keyframes pulse { 50% { box-shadow: inset 0 0 0 3px rgba(37,99,235,0.3); } }
+        .pz.won .cell.s { background: var(--win, var(--thread)); transition: background 0.5s; }
+        .pz.won .grid { animation: shine 0.8s ease-in-out; }
+        @keyframes shine { 50% { transform: scale(1.03); } }
+
+        .controls { flex: none; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); background: rgba(243,237,226,0.97); border-top: 1px solid var(--line); position: relative; z-index: 20; }
+        .controls .row { max-width: 560px; margin: 0 auto; display: flex; gap: 8px; }
+        .ctrl {
+            flex: 1; min-height: 48px; border-radius: 12px; border: 2px solid rgba(28,34,53,0.18); background: var(--card); color: var(--ink);
+            font: inherit; font-weight: 700; font-size: 0.88rem; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; padding: 0 6px;
+        }
+        .ctrl svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+        .ctrl:disabled { opacity: 0.4; cursor: default; }
+        .ctrl.primary { background: var(--royal); color: #fff; border-color: var(--royal); }
+        .ctrl small { font-weight: 500; opacity: 0.8; font-size: 0.72rem; }
+        /* the tool: what a tap does */
+        .tool { flex: 1.6; display: flex; background: rgba(36,51,90,0.08); border-radius: 12px; padding: 3px; gap: 3px; }
+        .tool button { flex: 1; border: 0; background: none; font: inherit; font-weight: 700; font-size: 0.88rem; color: var(--ink-soft); border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; }
+        .tool button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+        .tool .sq { width: 14px; height: 14px; border-radius: 3px; background: var(--thread); }
+        .tool .xx { width: 14px; height: 14px; }
+        .tool .xx path { stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; }
+        .hint-bar { display: none; max-width: 560px; margin: 0 auto 8px; background: #eff6ff; border: 2px solid var(--hint); border-radius: 12px; padding: 10px 12px; font-size: 0.9rem; line-height: 1.4; color: #1e3a8a; }
+        .hint-bar.show { display: block; }
+        .hint-bar.mistake { background: #fef2f2; border-color: var(--wrong); color: #7f1d1d; }
+        .hint-bar.info { background: #fff7ed; border-color: #ea580c; color: #7c2d12; }
+        .hint-bar b { display: block; margin-bottom: 2px; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(28,34,53,0.6); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+        .modal-overlay.active { display: flex; }
+        .modal { position: relative; width: 100%; max-width: 390px; background: var(--card); border-radius: 18px; padding: 22px 20px 18px; text-align: center; max-height: 90vh; overflow-y: auto; }
+        .modal h2 { font-family: 'Fraunces', serif; font-size: 1.4rem; margin-bottom: 8px; color: var(--royal); }
+        .modal p { color: var(--ink-soft); font-size: 0.95rem; line-height: 1.5; margin-bottom: 14px; }
+        .modal ol { text-align: left; color: var(--ink-soft); font-size: 0.93rem; line-height: 1.5; padding-left: 20px; margin-bottom: 14px; }
+        .modal ol li { margin-bottom: 6px; }
+        .modal ol b { color: var(--ink); }
+        .modal-x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; background: none; font-size: 1.5rem; color: var(--ink-soft); cursor: pointer; border-radius: 10px; }
+        .example { display: flex; justify-content: center; margin: 4px 0 12px; }
+        .stars { font-size: 2.2rem; letter-spacing: 6px; margin: 2px 0 10px; color: #d6cdb9; }
+        .stars .lit { color: #d97706; }
+        .btn { display: block; width: 100%; min-height: 48px; border-radius: 12px; border: 0; margin-top: 8px; background: var(--royal); color: #fff; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; }
+        .btn.secondary { background: transparent; color: var(--ink); border: 2px solid rgba(28,34,53,0.22); }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; }
+        .toggle-row b { display: block; font-size: 0.95rem; color: var(--ink); }
+        .toggle-row small { display: block; color: var(--ink-soft); font-size: 0.8rem; margin-top: 2px; }
+        .switch { position: relative; flex: none; width: 50px; height: 30px; }
+        .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+        .switch .track { position: absolute; inset: 0; border-radius: 999px; background: #cbd5e1; transition: background 0.2s; pointer-events: none; }
+        .switch .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+        .switch input:checked + .track { background: var(--ok); }
+        .switch input:checked + .track::after { transform: translateX(20px); }
+        .level-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 50vh; overflow-y: auto; margin-bottom: 8px; padding: 2px; }
+        .level-cell { min-height: 52px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .level-cell small { font-size: 0.6rem; color: #d97706; letter-spacing: 1px; min-height: 0.8em; }
+        .level-cell.current { border: 2px solid var(--royal); }
+        .win-pic { display: grid; margin: 2px auto 10px; gap: 1px; width: max-content; padding: 6px; background: #fbf7ef; border-radius: 8px; border: 1px solid var(--line); }
+        .win-pic i { display: block; border-radius: 1px; }
+        .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; white-space: nowrap; z-index: 40; }
+        .toast.show { opacity: 1; }
+        .confetti { position: fixed; top: -12px; width: 8px; height: 12px; border-radius: 2px; z-index: 70; pointer-events: none; }
+        @media (max-width: 440px) { #undoBtn .lbl, #clearBtn .lbl { display: none; } #undoBtn, #clearBtn { flex: 0.7; } }
+        @media (max-width: 400px) { #hintBtn .lbl { display: none; } #hintBtn { flex: 0.8; } .tool { flex: 2; } .tool button { gap: 4px; padding: 0 2px; } }
+        @media (max-width: 340px) { .tool .sq, .tool .xx { display: none; } }
+        .ctrl, .tool { min-width: 0; }
+        @media (max-height: 640px) { .goal { display: none; } .ctrl, .tool button { min-height: 42px; } }
+    </style>
+
+    <meta name="theme-color" content="#0a0f1a">
+    <meta name="hub-root" content="../../">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="../../manifest.webmanifest">
+    <link rel="icon" href="../../icons/icon-192.png">
+    <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+    <link rel="stylesheet" href="../../shared/base.css">
+    <script src="../../shared/hub.js"></script>
+</head>
+<body>
+    <header class="top-bar">
+        <a href="../../index.html" class="icon-btn" aria-label="Back to Kettle Break">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </a>
+        <div class="title-block">
+            <div class="game-title" id="gameTitle">Stitchwork</div>
+            <button class="level-btn" id="levelBtn" aria-label="Choose level">Level 1</button>
+        </div>
+        <div class="right-btns">
+            <button class="icon-btn" id="statsBtn" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+            <button class="icon-btn" id="helpBtn" aria-label="How to play">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/></svg>
+            </button>
+        </div>
+    </header>
+    <div class="mode-row">
+        <div class="seg" id="modeSeg" role="group" aria-label="Mode"><button data-m="daily">Daily</button><button data-m="practice">Practice</button></div>
+        <div class="seg" id="lvSeg" role="group" aria-label="Daily level"><button data-lv="easy">Easy</button><button data-lv="medium">Medium</button><button data-lv="hard">Hard</button></div>
+    </div>
+
+    <main>
+        <p class="goal" id="goal">Each number is a run of stitched squares, in order, with a gap between runs.</p>
+        <div class="board-area" id="boardArea">
+            <div class="pz" id="pz" aria-label="Stitchwork puzzle"></div>
+        </div>
+    </main>
+
+    <div class="controls">
+        <div class="hint-bar" id="hintBar" role="status" aria-live="polite"></div>
+        <div class="row">
+            <button class="ctrl" id="undoBtn" aria-label="Undo">
+                <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="lbl">Undo</span>
+            </button>
+            <div class="tool" id="tool" role="group" aria-label="What a tap does">
+                <button data-t="1" aria-pressed="true"><span class="sq" aria-hidden="true"></span>Stitch</button>
+                <button data-t="2" aria-pressed="false"><svg class="xx" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Cross</button>
+            </div>
+            <button class="ctrl primary" id="hintBtn">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg><span class="lbl">Hint</span> <small id="hintLeft">2</small>
+            </button>
+            <button class="ctrl" id="clearBtn" aria-label="Clear">
+                <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="lbl">Clear</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="modal-overlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="modal">
+            <button class="modal-x" id="helpX" aria-label="Close">✕</button>
+            <h2 id="helpTitle">How to play</h2>
+            <div class="example" id="example" aria-hidden="true"></div>
+            <ol>
+                <li>Stitch squares to reveal a hidden pattern. The numbers beside each <b>row</b> and above each <b>column</b> are its <b>runs</b> of stitched squares, in order.</li>
+                <li>"3 1" means a run of 3, then a run of 1, with <b>at least one gap</b> between them. "0" means the line is empty.</li>
+                <li>Pick <b>Stitch</b> or <b>Cross</b>, then tap squares. Tap again to clear. Drag along a row or column to do several at once. Crosses are just notes for squares you know are empty.</li>
+                <li>A clue fades when its line matches it.</li>
+                <li>Every puzzle has exactly one answer, and you can always reach it one line at a time. You never need to guess.</li>
+                <li><b>Daily</b>: three puzzles a day, Easy, Medium and Hard, the same for everyone (no hints). <b>Practice</b>: endless levels, with hints.</li>
+            </ol>
+            <p>Stuck? <b>Hint</b> points out a wrong square or shows the next line to work on. You get <b>2 hints</b> per level: no hints for 3 stars, one for 2 stars, two for 1 star.</p>
+            <label class="toggle-row" for="autoToggle">
+                <span><b>Auto-cross</b><small>When a row or column matches its clue, cross out the rest of it.</small></span>
+                <span class="switch"><input type="checkbox" id="autoToggle" role="switch"><span class="track"></span></span>
+            </label>
+            <button class="btn" id="helpClose">Let's play</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+        <div class="modal">
+            <div class="win-pic" id="winPic" aria-hidden="true"></div>
+            <h2 id="winTitle">Pattern complete!</h2>
+            <div class="stars" id="winStars"></div>
+            <p id="winText"></p>
+            <button class="btn" id="nextBtn">Next level</button>
+            <button class="btn secondary" id="replayBtn">Replay for 3 stars</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="statsModal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+        <div class="modal">
+            <button class="modal-x" id="statsX" aria-label="Close">✕</button>
+            <h2 id="statsTitle">Statistics</h2>
+            <div class="seg st-tabs" role="group" aria-label="Which statistics"><button data-st="daily">Daily</button><button data-st="practice">Practice</button></div>
+            <div id="statsBody"></div>
+            <button class="btn secondary" id="statsClose">Close</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="clearModal" role="dialog" aria-modal="true" aria-labelledby="clearTitle">
+        <div class="modal">
+            <h2 id="clearTitle">Clear the board?</h2>
+            <p>This removes all your stitches and crosses. Hints already used still count.</p>
+            <button class="btn" id="clearYes">Clear board</button>
+            <button class="btn secondary" id="clearNo">Keep going</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="levelModal" role="dialog" aria-modal="true" aria-labelledby="levelTitle">
+        <div class="modal">
+            <button class="modal-x" id="levelX" aria-label="Close">✕</button>
+            <h2 id="levelTitle">Levels</h2>
+            <div class="level-grid" id="levelGrid"></div>
+            <button class="btn secondary" id="levelClose">Close</button>
+        </div>
+    </div>
+
+    <script src="engine.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var GAME_NAME = 'Stitchwork';   // one place to rename the game
+        var E = window.StitchworkEngine, S = window.HubStorage;
+        var KEY_PROGRESS = 'stitchwork_progress', KEY_STARS = 'stitchwork_stars', KEY_STATE = 'stitchwork_state',
+            KEY_SEEN = 'stitchwork_seen', KEY_AUTO = 'stitchwork_autocross', KEY_TOOL = 'stitchwork_tool';
+        var $ = function (id) { return document.getElementById(id); };
+        var XMARK = '<svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+        // thread colours the finished pattern changes to (all dark enough to stand out on linen)
+        var THREADS = ['#c2410c', '#0f766e', '#7c3aed', '#be185d', '#1d4ed8', '#15803d', '#b45309', '#9d174d'];
+
+        document.body.classList.add('stitch');
+        document.title = GAME_NAME + ' — Kettle Break';
+
+        // ---------- saved data ----------
+        var progress = S.getObject(KEY_PROGRESS, { level: 1 }, { level: S.isPosInt });
+        var stars = (function () {
+            var out = {};
+            try {
+                var o = JSON.parse(S.getString(KEY_STARS, '{}'));
+                if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (/^\d+$/.test(k) && [1, 2, 3].indexOf(o[k]) !== -1) out[k] = o[k]; });
+            } catch (e) { /* ignore */ }
+            return out;
+        })();
+        var autoCross = S.getString(KEY_AUTO, 'true') !== 'false';
+        var tool = S.getString(KEY_TOOL, '1') === '2' ? 2 : 1;
+
+        // ---------- daily or practice ----------
+        var q = new URLSearchParams(location.search);
+        var mode = q.get('mode') === 'daily' || q.get('mode') === 'practice' ? q.get('mode') : S.getString('stitchwork_mode', 'daily') === 'practice' ? 'practice' : 'daily';
+        var DLV = ['easy', 'medium', 'hard'], LNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+        function dayNum() { var d = HubDaily.date(); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(2026, 11, 11)) / 86400000) + 1; }
+        function dkey() { return HubDaily.dateKey(HubDaily.date()); }
+        function dstore() { var o = null; try { o = JSON.parse(S.getString(HubDaily.key('stitchwork_daily'), 'null')); } catch (e) { /* ignore */ } return o && o.date === dkey() && o.levels ? o : { date: dkey(), levels: {} }; }
+        function dsolved(lv) { var r = dstore().levels[lv]; return !!(r && r.solved); }
+        function firstDaily() { return DLV.filter(function (l) { return !dsolved(l); })[0] || 'easy'; }
+        var dlv = DLV.indexOf(q.get('level')) >= 0 ? q.get('level') : firstDaily();
+        function dstats() { var o = null; try { o = JSON.parse(S.getString('stitchwork_dstats', 'null')); } catch (e) { /* ignore */ } o = o && typeof o === 'object' ? o : {}; DLV.forEach(function (l) { o[l] = o[l] || { solved: 0, fastest: 0, pending: '', unfinished: 0 }; }); return o; }
+        function checkMissed() { var o = dstats(), ch = false, t = HubDaily.dateKey(new Date()); DLV.forEach(function (l) { var d = o[l]; if (d.pending && d.pending < t) { d.unfinished++; d.pending = ''; ch = true; } }); if (ch) S.setString('stitchwork_dstats', JSON.stringify(o)); return o; }
+        function markStarted() { if (mode !== 'daily' || solved || HubDaily.isArchive()) return; var o = dstats(); if (o[dlv].pending === dkey()) return; o[dlv].pending = dkey(); S.setString('stitchwork_dstats', JSON.stringify(o)); }
+
+        var MAX_HINTS = 2;
+        var levelNo = progress.level, pz = null, marks = [], history = [], hintsUsed = 0, solved = false;
+        var hintInfo = null, elapsed = 0, lastTick = 0, hover = -1;
+
+        // ---------- helpers ----------
+        function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 1600); }
+        function openModal(id) { $(id).classList.add('active'); var b = $(id).querySelector('.btn'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } } var m = $(id).querySelector('.modal'); if (m) m.scrollTop = 0; }
+        function closeModal(id) { $(id).classList.remove('active'); }
+        function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function fmtTime(ms) { var s = Math.round(ms / 1000), m = Math.floor(s / 60); s %= 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+        function threadFor() { var k = pz.daily ? pz.daily * 3 + DLV.indexOf(pz.dlevel) : levelNo; return THREADS[((k * 7) % THREADS.length + THREADS.length) % THREADS.length]; }
+
+        // ---------- state ----------
+        function sig() { return pz.rows.map(function (r) { return r.join('.'); }).join('/'); }
+        function saveState() {
+            if (pz && pz.daily) {
+                if (pz.daily !== dayNum()) return;
+                var d = dstore(); d.levels[pz.dlevel] = { v: 1, sig: sig(), marks: marks, hints: 0, solved: solved, t: Math.round(elapsed) };
+                S.setString(HubDaily.key('stitchwork_daily'), JSON.stringify(d)); return;
+            }
+            S.setString(KEY_STATE, JSON.stringify({ v: 1, level: levelNo, marks: marks, hints: hintsUsed, solved: solved, t: Math.round(elapsed) }));
+        }
+        function loadState(n) {
+            try {
+                var o = pz.daily ? dstore().levels[pz.dlevel] : JSON.parse(S.getString(KEY_STATE, 'null'));
+                if (!o || o.v !== 1 || (!pz.daily && o.level !== n) || (pz.daily && o.sig !== sig()) || !Array.isArray(o.marks) || o.marks.length !== pz.N * pz.N) return false;
+                if (o.marks.some(function (m) { return m !== 0 && m !== 1 && m !== 2; })) return false;
+                marks = o.marks; hintsUsed = Math.min(MAX_HINTS, Math.max(0, o.hints | 0)); solved = !!o.solved; elapsed = Math.max(0, +o.t || 0);
+                return true;
+            } catch (e) { return false; }
+        }
+
+        // ---------- play ----------
+        function startLevel(n) {
+            levelNo = n;
+            pz = mode === 'daily' ? E.dailyPuzzle(dayNum(), dlv) : E.generate(n);
+            history = []; hintInfo = null; hover = -1;
+            if (!loadState(n)) { marks = []; for (var i = 0; i < pz.N * pz.N; i++) marks.push(0); hintsUsed = 0; solved = false; elapsed = 0; }
+            ['winModal', 'levelModal', 'clearModal'].forEach(closeModal);
+            hideHint();
+            if (hintsUsed > 0 && !solved) {
+                var nb = $('hintBar'); nb.className = 'hint-bar show info';
+                nb.innerHTML = '<b>Welcome back</b>You\'ve already used ' + hintsUsed + ' of your ' + MAX_HINTS + ' hints here, so the best you can get this time is ' +
+                    (3 - hintsUsed) + ' star' + (3 - hintsUsed === 1 ? '' : 's') + '. Once it\'s solved you can replay it for a fresh try at 3 stars.';
+            }
+            $('levelBtn').innerHTML = pz.daily ? esc(HubDaily.title() + ' · ' + LNAME[dlv]) : 'Level ' + n + ' · ' + pz.N + '×' + pz.N + ' ▾';
+            $('levelBtn').setAttribute('aria-label', pz.daily ? HubDaily.title() + ', ' + LNAME[dlv] : 'Level ' + n + '. Choose level');
+            paintModes();
+            buildBoard(); paint(); renderControls(); saveState();
+            lastTick = Date.now();
+        }
+        // the clue numbers go above and to the left, so size the squares to fit everything in the space
+        var cellPx = 30;
+        function buildBoard() {
+            var N = pz.N, area = $('boardArea'), W = Math.min(area.clientWidth, 540), H = area.clientHeight;
+            var rowMax = Math.max.apply(null, pz.rows.map(function (r) { return Math.max(1, r.length) + r.filter(function (x) { return x > 9; }).length * 0.6; }));
+            var colMax = Math.max.apply(null, pz.cols.map(function (c) { return Math.max(1, c.length); }));
+            var c = 30, fs = 14;
+            for (var k = 0; k < 3; k++) {
+                fs = Math.max(10, Math.min(16, c * 0.52));
+                var rowW = rowMax * fs * 1.05 + 10, colH = colMax * (fs + 2) + 8;
+                c = Math.floor(Math.min((W - rowW - 6) / N, (H - colH - 6) / N, 44));
+            }
+            cellPx = c;
+            var el = $('pz');
+            el.style.gridTemplateColumns = 'auto ' + (c * N + N + 3) + 'px';
+            el.style.gridTemplateRows = 'auto ' + (c * N + N + 3) + 'px';
+            el.style.fontSize = fs + 'px';
+            var top = '<div class="corner"></div><div style="display:grid;grid-template-columns:repeat(' + N + ',' + c + 'px);gap:1px;padding:0 2px">';
+            pz.cols.forEach(function (cl, i) { top += '<div class="clue col" id="cc' + i + '" aria-label="Column ' + (i + 1) + ' clue ' + (cl.length ? cl.join(' ') : '0') + '">' + (cl.length ? cl : [0]).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; });
+            top += '</div>';
+            var left = '<div style="display:grid;grid-template-rows:repeat(' + N + ',' + c + 'px);gap:1px;padding:2px 0">';
+            pz.rows.forEach(function (cl, i) { left += '<div class="clue row" id="rc' + i + '" aria-label="Row ' + (i + 1) + ' clue ' + (cl.length ? cl.join(' ') : '0') + '">' + (cl.length ? cl : [0]).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; });
+            left += '</div>';
+            // thicker guide lines every few squares make counting easier
+            var step = N % 5 === 0 ? 5 : N % 4 === 0 ? 4 : N % 3 === 0 ? 3 : 0;
+            var grid = '<div class="grid" id="grid" role="grid" aria-label="Puzzle squares" style="grid-template-columns:repeat(' + N + ',' + c + 'px);grid-template-rows:repeat(' + N + ',' + c + 'px);gap:1px">';
+            for (var i = 0; i < N * N; i++) {
+                var r = Math.floor(i / N), cc = i % N, st = '';
+                if (step && cc && cc % step === 0) st += 'margin-left:1px;';
+                if (step && r && r % step === 0) st += 'margin-top:1px;';
+                grid += '<button class="cell" role="gridcell" data-i="' + i + '" style="' + st + '"></button>';
+            }
+            grid += '</div>';
+            el.innerHTML = top + left + grid;
+            // make room for the guide-line margins
+            if (step) { var extra = Math.floor((N - 1) / step); el.style.gridTemplateColumns = 'auto ' + (c * N + N + 3 + extra) + 'px'; el.style.gridTemplateRows = 'auto ' + (c * N + N + 3 + extra) + 'px'; }
+            el.classList.toggle('won', solved);
+            el.style.setProperty('--win', threadFor());
+        }
+        function paint() {
+            var N = pz.N, cells = $('grid').children, hr = hover >= 0 ? Math.floor(hover / N) : -1, hc = hover >= 0 ? hover % N : -1;
+            for (var i = 0; i < N * N; i++) {
+                var el = cells[i], m = marks[i], r = Math.floor(i / N), c = i % N;
+                el.innerHTML = m === 2 ? XMARK : '';
+                el.className = 'cell' + (m === 1 ? ' s' : '') + (!solved && m !== 1 && (r === hr || c === hc) ? ' line' : '');
+                el.setAttribute('aria-label', 'Row ' + (r + 1) + ', column ' + (c + 1) + ', ' + (m === 1 ? 'stitched' : m === 2 ? 'crossed out' : 'blank'));
+            }
+            if (hintInfo) {
+                (hintInfo.focus || []).forEach(function (j) { if (hintInfo.cells.indexOf(j) < 0) cells[j].classList.add('focusline'); });
+                hintInfo.cells.forEach(function (j) { cells[j].classList.add(hintInfo.mistake ? 'wrong' : 'hinted'); });
+            }
+            for (var k = 0; k < N; k++) {
+                $('rc' + k).className = 'clue row' + (E.lineDone(pz, marks, true, k) ? ' done' : '') + (k === hr ? ' on' : '');
+                $('cc' + k).className = 'clue col' + (E.lineDone(pz, marks, false, k) ? ' done' : '') + (k === hc ? ' on' : '');
+            }
+        }
+        function renderControls() {
+            $('undoBtn').disabled = history.length === 0 || solved;
+            var left = Math.max(0, MAX_HINTS - hintsUsed);
+            $('hintBtn').disabled = solved || left === 0;
+            $('hintLeft').textContent = left;
+            $('hintBtn').setAttribute('aria-label', 'Hint, ' + left + ' of ' + MAX_HINTS + ' left. Each hint costs a star.');
+            $('clearBtn').disabled = solved;
+            Array.prototype.forEach.call(document.querySelectorAll('#tool button'), function (b) { b.setAttribute('aria-pressed', +b.dataset.t === tool ? 'true' : 'false'); });
+        }
+        function pushHistory() { history.push(marks.slice()); if (history.length > 400) history.shift(); }
+        // a row or column that now matches its clue has its blank squares crossed out
+        function autoCrossLines(touched) {
+            if (!autoCross) return;
+            var N = pz.N, rows = {}, cols = {};
+            touched.forEach(function (i) { rows[Math.floor(i / N)] = 1; cols[i % N] = 1; });
+            Object.keys(rows).forEach(function (r) { r = +r; if (E.lineDone(pz, marks, true, r)) for (var c = 0; c < N; c++) if (marks[r * N + c] === 0) marks[r * N + c] = 2; });
+            Object.keys(cols).forEach(function (c) { c = +c; if (E.lineDone(pz, marks, false, c)) for (var r = 0; r < N; r++) if (marks[r * N + c] === 0) marks[r * N + c] = 2; });
+        }
+        function afterChange(touched) {
+            markStarted();
+            if (hintInfo) { hintInfo = null; hideHint(); }
+            autoCrossLines(touched || []);
+            paint(); renderControls(); saveState();
+            if (E.isSolved(pz, marks)) onWin();
+        }
+        function tapCell(i, t) {
+            if (solved) return;
+            t = t || tool;
+            pushHistory();
+            marks[i] = marks[i] === t ? 0 : t;
+            buzz(marks[i] === 1 ? 10 : 5);
+            afterChange([i]);
+        }
+        function undo() {
+            if (!history.length || solved) return;
+            marks = history.pop();
+            hintInfo = null; hideHint(); paint(); renderControls(); saveState();
+        }
+
+        // ---------- touch: tap to stitch or cross, drag along a line to do several ----------
+        var drag = null;
+        function cellAt(x, y) { var el = document.elementFromPoint(x, y); el = el && el.closest ? el.closest('.cell') : null; return el && el.parentNode === $('grid') ? +el.dataset.i : -1; }
+        $('pz').addEventListener('pointerdown', function (e) {
+            if (solved || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            var i = cellAt(e.clientX, e.clientY); if (i < 0) return;
+            // what the drag does comes from the first square: set the tool's mark, or clear it
+            drag = { start: i, last: i, id: e.pointerId, axis: null, set: marks[i] !== tool, moved: false, touched: [] };
+            hover = i; paint();
+            e.preventDefault();
+        });
+        $('pz').addEventListener('pointermove', function (e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            var i = cellAt(e.clientX, e.clientY); if (i < 0 || i === drag.last) return;
+            var N = pz.N, sr = Math.floor(drag.start / N), sc = drag.start % N;
+            if (!drag.axis) drag.axis = Math.floor(i / N) === sr ? 'r' : i % N === sc ? 'c' : Math.abs(Math.floor(i / N) - sr) < Math.abs(i % N - sc) ? 'r' : 'c';
+            // stay on the starting row or column, filling every square between
+            var to = drag.axis === 'r' ? sr * N + (i % N) : Math.floor(i / N) * N + sc;
+            if (to === drag.last) return;
+            if (!drag.moved) { drag.moved = true; pushHistory(); apply(drag.start); }
+            var a = drag.axis === 'r' ? drag.start % N : Math.floor(drag.start / N), b = drag.axis === 'r' ? to % N : Math.floor(to / N);
+            for (var k = Math.min(a, b); k <= Math.max(a, b); k++) apply(drag.axis === 'r' ? sr * N + k : k * N + sc);
+            drag.last = to; hover = to;
+            paint();
+        });
+        function apply(i) {
+            if (drag.set && marks[i] === 0) { marks[i] = tool; drag.touched.push(i); buzz(4); }
+            else if (!drag.set && marks[i] === tool) { marks[i] = 0; drag.touched.push(i); buzz(4); }
+        }
+        function endDrag(e) {
+            if (!drag || (e && e.pointerId !== drag.id)) return;
+            var d = drag; drag = null;
+            if (!d.moved) { if (e && e.type === 'pointerup') tapCell(d.start); }
+            else afterChange(d.touched);
+        }
+        $('pz').addEventListener('pointerup', endDrag);
+        $('pz').addEventListener('pointercancel', endDrag);
+        // Keyboard: arrows move, Enter/Space uses the tool, X crosses, S stitches
+        $('pz').addEventListener('click', function (e) { if (e.detail !== 0) return; var b = e.target.closest('.cell'); if (b) tapCell(+b.dataset.i); });
+        $('pz').addEventListener('keydown', function (e) {
+            var b = e.target.closest('.cell'); if (!b) return;
+            var i = +b.dataset.i, N = pz.N, to = -1;
+            if (e.key === 'ArrowRight' && i % N < N - 1) to = i + 1;
+            if (e.key === 'ArrowLeft' && i % N > 0) to = i - 1;
+            if (e.key === 'ArrowDown' && i + N < N * N) to = i + N;
+            if (e.key === 'ArrowUp' && i - N >= 0) to = i - N;
+            if (e.key === 'x' || e.key === 'X') { e.preventDefault(); tapCell(i, 2); }
+            if (e.key === 's' || e.key === 'S') { e.preventDefault(); tapCell(i, 1); }
+            if (to >= 0) { e.preventDefault(); hover = to; paint(); $('grid').children[to].focus(); }
+        });
+        $('pz').addEventListener('focusin', function (e) { var b = e.target.closest('.cell'); if (b && !drag) { hover = +b.dataset.i; paint(); } });
+
+        // ---------- hints ----------
+        function showHint() {
+            if (solved || hintsUsed >= MAX_HINTS) return;
+            var h = E.hint(pz, marks);
+            if (!h) { toast('Nothing to add'); return; }
+            hintsUsed++;
+            hintInfo = h;
+            renderControls();
+            var bar = $('hintBar');
+            bar.className = 'hint-bar show' + (h.mistake ? ' mistake' : '');
+            var head = h.mistake ? 'Something\'s not right' : h.kind === 'fill' ? 'Next step: stitch ' + (h.cells.length === 1 ? 'this square' : 'these squares') : 'Next step: cross ' + (h.cells.length === 1 ? 'this square' : 'these squares') + ' out';
+            bar.innerHTML = '<b>' + head + '</b>' + esc(h.why);
+            paint(); saveState();
+        }
+        function hideHint() { $('hintBar').className = 'hint-bar'; }
+        function starsFor() { return hintsUsed === 0 ? 3 : hintsUsed === 1 ? 2 : 1; }
+
+        // ---------- winning ----------
+        function confetti() {
+            try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { /* ignore */ }
+            var colours = [threadFor(), '#24335a', '#f08a6c', '#93d9cf', '#f2de7a', '#c9b5ee'];
+            for (var i = 0; i < 50; i++) {
+                var c = document.createElement('span');
+                c.className = 'confetti'; c.style.left = (Math.random() * 100) + 'vw'; c.style.background = colours[i % colours.length];
+                document.body.appendChild(c);
+                if (!c.animate) { c.remove(); continue; }
+                var a = c.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(' + ((Math.random() - 0.5) * 160) + 'px,' + (innerHeight * (0.7 + Math.random() * 0.4)) + 'px) rotate(' + ((Math.random() - 0.5) * 900) + 'deg)' }],
+                    { duration: 1400 + Math.random() * 900, delay: Math.random() * 250, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'forwards' });
+                a.onfinish = (function (el) { return function () { el.remove(); }; })(c);
+            }
+        }
+        function drawWinPic() {
+            var N = pz.N, s = Math.max(4, Math.floor(84 / N)), col = threadFor(), h = '';
+            for (var i = 0; i < N * N; i++) h += '<i style="width:' + s + 'px;height:' + s + 'px;background:' + (pz.sol[i] ? col : 'transparent') + '"></i>';
+            $('winPic').style.gridTemplateColumns = 'repeat(' + N + ',' + s + 'px)';
+            $('winPic').innerHTML = h;
+        }
+        function paintModes() {
+            Array.prototype.forEach.call(document.querySelectorAll('#modeSeg button'), function (b) { b.setAttribute('aria-pressed', b.dataset.m === mode ? 'true' : 'false'); });
+            $('lvSeg').hidden = mode !== 'daily';
+            Array.prototype.forEach.call(document.querySelectorAll('#lvSeg button'), function (b) {
+                var done = dsolved(b.dataset.lv); b.textContent = LNAME[b.dataset.lv] + (done ? ' ✓' : '');
+                b.setAttribute('aria-pressed', b.dataset.lv === dlv ? 'true' : 'false'); b.setAttribute('aria-label', LNAME[b.dataset.lv] + (done ? ', solved' : ''));
+            });
+            $('hintBtn').hidden = mode === 'daily';
+        }
+        function setMode(m, lv) {
+            tick(); if (pz) saveState();
+            mode = m; S.setString('stitchwork_mode', m);
+            if (m === 'daily') dlv = lv || firstDaily();
+            startLevel(levelNo);
+        }
+        function tidyWin() {
+            for (var i = 0; i < marks.length; i++) if (marks[i] === 2) marks[i] = 0;
+            hintInfo = null; hover = -1;
+            saveState(); renderControls(); paint(); paintModes();
+            $('pz').classList.add('won'); buzz(40); confetti(); drawWinPic();
+        }
+        function onDailyWin() {
+            solved = true; hideHint();
+            var o = checkMissed(), d = o[dlv];
+            d.pending = '';
+            if (!HubDaily.result('stitchwork', dlv)) { d.solved++; if (!d.fastest || elapsed < d.fastest) d.fastest = Math.round(elapsed); }
+            S.setString('stitchwork_dstats', JSON.stringify(o));
+            HubDaily.log('stitchwork', dlv, true);
+            tidyWin();
+            var k = HubDaily.streak('stitchwork', dlv), left = DLV.filter(function (l) { return !dsolved(l); });
+            $('winStars').innerHTML = ''; $('winStars').removeAttribute('aria-label');
+            $('winTitle').textContent = LNAME[dlv] + ' daily solved!';
+            $('winText').textContent = 'Solved in ' + fmtTime(elapsed) + '. Day streak: ' + k.current + (k.best > k.current ? ' (longest ' + k.best + ')' : '') + '.' +
+                (left.length ? '' : HubDaily.isArchive() ? ' That\'s all three for ' + HubDaily.short() + '!' : ' That\'s all three for today!');
+            $('nextBtn').textContent = left.length ? 'Play ' + LNAME[left[0]] : 'Practise a level';
+            $('replayBtn').style.display = 'none';
+            setTimeout(function () { openModal('winModal'); }, 800);
+        }
+        function onWin() {
+            tick();
+            if (pz.daily) return onDailyWin();
+            $('winTitle').textContent = 'Pattern complete!'; $('nextBtn').textContent = 'Next level';
+            solved = true; hideHint();
+            var s = starsFor();
+            if (s > (stars[levelNo] || 0)) stars[levelNo] = s;
+            if (levelNo + 1 > progress.level) progress.level = levelNo + 1;
+            S.setObject(KEY_PROGRESS, progress);
+            S.setString(KEY_STARS, JSON.stringify(stars));
+            tidyWin();
+            var html = ''; for (var i = 1; i <= 3; i++) html += '<span class="' + (i <= s ? 'lit' : '') + '">★</span>';
+            $('winStars').innerHTML = html; $('winStars').setAttribute('aria-label', s + ' of 3 stars');
+            $('winText').textContent = (s === 3 ? 'Solved with no hints' : 'Solved with ' + hintsUsed + ' hint' + (hintsUsed === 1 ? '' : 's')) +
+                ' in ' + fmtTime(elapsed) + '.' + (s === 3 ? '' : ' Try again without for 3 stars.');
+            $('replayBtn').style.display = s === 3 ? 'none' : '';
+            setTimeout(function () { openModal('winModal'); }, 800);
+        }
+        function tick() {
+            var now = Date.now();
+            if (!solved && !document.hidden && lastTick) elapsed += Math.min(now - lastTick, 5000);
+            lastTick = now;
+        }
+        setInterval(function () { tick(); }, 1000);
+        document.addEventListener('visibilitychange', function () { tick(); if (document.hidden && pz) saveState(); });
+
+        // ---------- levels ----------
+        function openLevels() {
+            var html = '', max = Math.max(progress.level, levelNo);
+            for (var n = 1; n <= max; n++) {
+                var s = stars[n] || 0, str = ''; for (var i = 0; i < s; i++) str += '★';
+                html += '<button class="level-cell' + (n === levelNo ? ' current' : '') + '" data-level="' + n + '" aria-label="Level ' + n + (s ? ', ' + s + ' stars' : '') + '">' + n + '<small>' + str + '</small></button>';
+            }
+            $('levelGrid').innerHTML = html;
+            openModal('levelModal');
+            var cur = $('levelGrid').querySelector('.current'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center' });
+        }
+        // a tiny solved example for the help screen: a little heart
+        function drawExample() {
+            var N = 5, sol = [0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0], cl = E.cluesOf(sol, N), s = 24;
+            var h = '<div style="display:grid;grid-template-columns:auto ' + (s * N + N + 3) + 'px;font-size:12px"><div></div><div style="display:grid;grid-template-columns:repeat(5,' + s + 'px);gap:1px;padding:0 2px">';
+            cl.cols.forEach(function (c) { h += '<div class="clue col">' + c.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; });
+            h += '</div><div style="display:grid;grid-template-rows:repeat(5,' + s + 'px);gap:1px;padding:2px 0">';
+            cl.rows.forEach(function (c) { h += '<div class="clue row">' + c.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>'; });
+            h += '</div><div class="grid" style="grid-template-columns:repeat(5,' + s + 'px);grid-template-rows:repeat(5,' + s + 'px);gap:1px;box-shadow:none">';
+            for (var i = 0; i < 25; i++) h += '<div class="cell' + (sol[i] ? ' s' : '') + '" style="cursor:default">' + (sol[i] ? '' : XMARK) + '</div>';
+            $('example').innerHTML = h + '</div></div>';
+        }
+
+        // ---------- wiring ----------
+        $('undoBtn').addEventListener('click', undo);
+        $('hintBtn').addEventListener('click', showHint);
+        $('tool').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; tool = +b.dataset.t; S.setString(KEY_TOOL, String(tool)); renderControls(); });
+        $('clearBtn').addEventListener('click', function () { openModal('clearModal'); });
+        $('clearYes').addEventListener('click', function () {
+            pushHistory(); for (var i = 0; i < marks.length; i++) marks[i] = 0; hintInfo = null; hideHint();
+            closeModal('clearModal'); paint(); renderControls(); saveState();
+        });
+        $('clearNo').addEventListener('click', function () { closeModal('clearModal'); });
+        $('nextBtn').addEventListener('click', function () {
+            if (pz.daily) { var left = DLV.filter(function (l) { return !dsolved(l); }); closeModal('winModal'); if (left.length) { dlv = left[0]; startLevel(levelNo); } else setMode('practice'); return; }
+            S.setString(KEY_STATE, 'null'); startLevel(levelNo + 1);
+        });
+        $('replayBtn').addEventListener('click', function () { S.setString(KEY_STATE, 'null'); startLevel(levelNo); });
+        function closeHelp() { closeModal('helpModal'); S.setFlag(KEY_SEEN, true); }
+        $('helpBtn').addEventListener('click', function () { openModal('helpModal'); });
+        $('helpClose').addEventListener('click', closeHelp);
+        $('helpX').addEventListener('click', closeHelp);
+        $('autoToggle').checked = autoCross;
+        $('autoToggle').addEventListener('change', function () { autoCross = this.checked; S.setString(KEY_AUTO, autoCross ? 'true' : 'false'); });
+        $('levelBtn').addEventListener('click', function () { if (mode === 'practice') openLevels(); });
+        $('modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m); });
+        $('lvSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.lv !== dlv) { tick(); saveState(); dlv = b.dataset.lv; startLevel(levelNo); } });
+        // ---------- statistics ----------
+        var statTab = 'daily';
+        function cell(v, l) { return '<div>' + v + '<small>' + l + '</small></div>'; }
+        function drawStats() {
+            Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function (b) { b.setAttribute('aria-pressed', b.dataset.st === statTab ? 'true' : 'false'); });
+            var h = '';
+            if (statTab === 'daily') {
+                var o = checkMissed();
+                DLV.forEach(function (l) {
+                    var d = o[l], k = HubDaily.streak('stitchwork', l), tot = d.solved + d.unfinished;
+                    h += '<p class="st-lv">' + LNAME[l] + '</p><div class="st-grid">' + cell(d.solved, 'Solved') + cell(tot ? Math.round(100 * d.solved / tot) + '%' : '–', 'Success') +
+                        cell(k.current + ' / ' + k.best, 'Streak / longest') + cell(d.fastest ? fmtTime(d.fastest) : '–', 'Fastest') + '</div>';
+                });
+                h += '<p class="st-note">Success counts dailies solved out of those started. One left unfinished at midnight counts as missed.</p>';
+            } else {
+                var n = Object.keys(stars).length, tot2 = 0, three = 0; Object.keys(stars).forEach(function (k) { tot2 += stars[k]; if (stars[k] === 3) three++; });
+                h += '<div class="st-grid">' + cell(n, 'Solved') + cell(tot2, 'Stars of ' + n * 3) + cell(n ? Math.round(100 * three / n) + '%' : '–', 'No hints') + cell(progress.level, 'Up to level') + '</div>';
+            }
+            $('statsBody').innerHTML = h;
+        }
+        $('statsBtn').addEventListener('click', function () { statTab = mode === 'daily' ? 'daily' : 'practice'; drawStats(); openModal('statsModal'); });
+        document.querySelector('.st-tabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { statTab = b.dataset.st; drawStats(); } });
+        $('statsClose').addEventListener('click', function () { closeModal('statsModal'); });
+        $('statsX').addEventListener('click', function () { closeModal('statsModal'); });
+        $('levelClose').addEventListener('click', function () { closeModal('levelModal'); });
+        $('levelX').addEventListener('click', function () { closeModal('levelModal'); });
+        $('levelGrid').addEventListener('click', function (e) {
+            var b = e.target.closest('.level-cell'); if (!b) return;
+            var n = +b.dataset.level;
+            if (n === levelNo) { closeModal('levelModal'); return; }
+            S.setString(KEY_STATE, 'null');
+            startLevel(n);
+        });
+        ['helpModal', 'levelModal', 'clearModal', 'statsModal'].forEach(function (id) {
+            $(id).addEventListener('click', function (e) { if (e.target === $(id)) { if (id === 'helpModal') closeHelp(); else closeModal(id); } });
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { if ($('helpModal').classList.contains('active')) closeHelp(); ['levelModal', 'clearModal', 'statsModal'].forEach(closeModal); }
+        });
+        var rt = null;
+        window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { buildBoard(); paint(); }, 150); });
+
+        drawExample();
+        startLevel(levelNo);
+        if (!S.getFlag(KEY_SEEN)) openModal('helpModal');
+        window.__stitch = function () { return { pz: pz, marks: marks, mode: mode, dlv: dlv, solved: solved, cell: cellPx }; };   // read by the automated play-tests
+        HubDaily.calendar('stitchwork', function () { return mode === 'daily' ? dlv : 'easy'; });
+    })();
+    </script>
+</body>
+</html>

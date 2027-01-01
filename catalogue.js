@@ -218,6 +218,27 @@ window.HUB_GAMES = [
   "daily": "games/kingdoms/index.html?mode=daily"
  },
  {
+  "slug": "stitchwork",
+  "name": "Stitchwork",
+  "blurb": "Stitch squares to reveal a hidden pattern",
+  "about": "Nonogram-style picture logic. The numbers beside each row and above each column tell you its runs of stitched squares: work them out line by line to reveal the pattern. Three daily puzzles, Easy, Medium and Hard, the same for everyone, plus endless practice levels.",
+  "icon": "🧵",
+  "bg": "linear-gradient(135deg, #24335a, #f08a6c)",
+  "cat": "logic",
+  "tags": [
+   "Daily",
+   "Logic",
+   "Endless Levels"
+  ],
+  "fresh": 24,
+  "progress": [
+   "stitchwork_progress",
+   "level",
+   "Level"
+  ],
+  "daily": "games/stitchwork/index.html?mode=daily"
+ },
+ {
   "slug": "memory-match",
   "name": "Memory Match",
   "blurb": "Flip cards, find pairs",
